@@ -26,6 +26,11 @@ entregan por voz y web.
 Python 3.13, gestionado con **uv** (workspace en el `pyproject.toml` raíz).
 Node existe solo como runtime de herramientas MCP, no es lenguaje del proyecto.
 
+## Antes de empezar
+Lee `docs/CONTEXTO-INICIAL.md`: tiene las decisiones tomadas y por qué, el
+estado del repo, el hallazgo del endpoint `urlAward`, las trampas conocidas del
+dataset y las dependencias entre issues.
+
 ## Reglas para Claude
 - **`~/Desktop/hackkk` (LicitaCheck) es SOLO LECTURA. Nunca escribas ahí, ni
   crees ramas ni commits en ese repo.** Es el proyecto anterior del que
