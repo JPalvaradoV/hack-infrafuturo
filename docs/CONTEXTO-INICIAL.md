@@ -166,6 +166,10 @@ organismo, no de la licitación.
   no tiene certificados instalados: `urllib` falla con
   `CERTIFICATE_VERIFY_FAILED`, `requests` usa certifi y funciona.
 - Las URLs del listado vienen en `http://`; forzar `https://`.
+- **`ModuleNotFoundError: No module named 'core'`** con los fuentes en su
+  sitio: el editable install del venv se desincronizó (pasa si corres `uv run`
+  desde subdirectorios distintos). Se arregla con `uv sync --reinstall`. No
+  pierdas tiempo buscando el bug en el código.
 - **No clonar dentro de `~/Desktop/hackkk`.** Pasó dos veces: deja un repo git
   anidado dentro de LicitaCheck y un `git add -A` descuidado se lo traga.
   Trabajar siempre en `~/Desktop/hack-infrafuturo`.
