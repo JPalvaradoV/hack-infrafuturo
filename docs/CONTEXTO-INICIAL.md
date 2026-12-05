@@ -180,6 +180,11 @@ organismo, no de la licitación.
   sitio: el editable install del venv se desincronizó (pasa si corres `uv run`
   desde subdirectorios distintos). Se arregla con `uv sync --reinstall`. No
   pierdas tiempo buscando el bug en el código.
+- **No exportar `ANTHROPIC_API_KEY` al shell.** Si está en el entorno, Claude
+  Code factura por token a la cuenta de API en vez de usar la suscripción
+  (`Auth conflict: Using ANTHROPIC_API_KEY`). Las llaves van en `.env` y los
+  scripts las cargan con `python-dotenv`. Por eso el comando
+  `set -a; source .env; set +a; claude` que traía la guía original **no se usa**.
 - **No clonar dentro de `~/Desktop/hackkk`.** Pasó dos veces: deja un repo git
   anidado dentro de LicitaCheck y un `git add -A` descuidado se lo traga.
   Trabajar siempre en `~/Desktop/hack-infrafuturo`.
@@ -223,7 +228,7 @@ uv run ruff check .         # lint
 uv run ruff format .        # formato
 uv run pyright              # tipos
 uv run contrato > docs/contrato.json   # exportar el contrato a JSON Schema
-set -a; source .env; set +a; claude    # cargar las llaves antes de abrir Claude
+claude                      # lanzar Claude SIN sourcear .env (ver abajo)
 ```
 
 ## 11 · Pendientes (humanos)

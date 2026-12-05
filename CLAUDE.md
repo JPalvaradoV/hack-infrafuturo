@@ -65,6 +65,26 @@ uv run ruff format .          # formato
 uv run contrato > docs/contrato.json   # exportar contrato
 ```
 
+### Las llaves y Claude Code
+**No exportes `ANTHROPIC_API_KEY` al shell antes de lanzar `claude`.** Si está
+en el entorno, Claude Code factura por token a la cuenta de API en vez de usar
+la suscripción, y avisa con `Auth conflict: Using ANTHROPIC_API_KEY`.
+
+Las llaves viven en `.env` y **los scripts las cargan solos** con `python-dotenv`
+(ya es dependencia del workspace):
+
+```python
+from dotenv import load_dotenv
+load_dotenv()          # busca .env desde la raíz del repo
+```
+
+Así `uv run` tiene las llaves y Claude Code no se confunde. Lanza Claude sin
+sourcear nada:
+
+```bash
+cd ~/Desktop/hack-infrafuturo && claude
+```
+
 ## Datos de arranque
 `data/seed/` tiene un snapshot real de LicitaCheck: 9.120 licitaciones únicas y
 882 organismos ya scoreados (5 CRÍTICO, 56 ALTO, 651 MEDIO, 8.408 BAJO).
