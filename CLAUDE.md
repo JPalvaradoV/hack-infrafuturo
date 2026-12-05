@@ -1,10 +1,20 @@
 # Proyecto: hack-infrafuturo — Hack Infra Futuro 2026
 
 ## Qué es
-Detección de señales de riesgo en licitaciones públicas de Chile. Sobre un
-pipeline de datos que ya corre (LicitaCheck), construimos agentes que leen las
-bases de licitación, explican por qué una licitación es sospechosa y lo
-entregan por voz y web.
+**Track: Sociedad, Ciudades y Territorio.**
+
+Las licitaciones públicas son el instrumento con que se construye y mantiene
+cada ciudad de Chile, pero esa información está dispersa en Mercado Público y
+es ilegible para quien no sea experto. Ordenamos 9.120 licitaciones de 882
+organismos —45% de ellos municipales— y mostramos, **por región y por comuna**,
+dónde se contrata con señales de riesgo y por qué.
+
+El riesgo no está repartido parejo por territorio: Maule tiene 15,3% de sus
+licitaciones marcadas MEDIO+ y Araucanía 11,2%, contra ~9% del resto. Esa es la
+historia que la demo tiene que contar.
+
+**El eje es territorial.** Ante cualquier duda de diseño o de priorización, gana
+la opción que haga más legible el dato a nivel de comuna y región.
 <!-- TODO sábado 16:55: ajustar estas 3 líneas al track elegido -->
 
 ## Equipo y dueños

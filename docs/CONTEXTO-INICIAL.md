@@ -16,9 +16,19 @@ Sobre un pipeline de datos que **ya funciona**, construimos agentes que leen las
 bases de licitación, explican por qué una licitación es sospechosa, y lo
 entregan por voz y web.
 
-> ⚠️ El "qué es" definitivo se escribe el sábado a las 16:55, cuando se conozca
-> el track. En `CLAUDE.md` hay un `TODO` marcado para eso. Esas tres líneas son
-> las que alinean a los dos Claudes toda la noche: no dejarlas vacías.
+**Track elegido: Sociedad, Ciudades y Territorio.** El desafío pide ordenar la
+información con que se planifican las ciudades, que hoy está dispersa e
+ilegible. Calza casi literal con el proyecto.
+
+**El eje es territorial.** Datos que lo respaldan, medidos sobre el seed:
+9.119 de 9.120 licitaciones tienen región (17 regiones); 399 de 882 organismos
+son municipales (45%) y concentran 3.635 licitaciones (40%); y el riesgo se
+concentra geográficamente — Maule 15,3% de licitaciones MEDIO+, Araucanía
+11,2%, Tarapacá 10,6%, contra ~9% del resto. Los municipios con peor promedio
+(Hualañé 36,8 · Freire 36,0 · Río Negro 35,4) son justo de esas regiones.
+
+Hueco abierto: **el seed no tiene `comuna`**, hay que derivarla. Es el issue
+#10 y bloquea la vista principal de la demo.
 
 ## 2 · Equipo
 
