@@ -1,0 +1,324 @@
+{
+  "$defs": {
+    "Conteo": {
+      "properties": {
+        "nombre": {
+          "title": "Nombre",
+          "type": "string"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "nombre",
+        "count"
+      ],
+      "title": "Conteo",
+      "type": "object"
+    },
+    "Licitacion": {
+      "description": "Una licitacion unica, ya deduplicada por items.",
+      "properties": {
+        "id": {
+          "description": "Numero de adquisicion de Mercado Publico",
+          "title": "Id",
+          "type": "string"
+        },
+        "nombre": {
+          "default": "",
+          "title": "Nombre",
+          "type": "string"
+        },
+        "descripcion": {
+          "default": "",
+          "title": "Descripcion",
+          "type": "string"
+        },
+        "tipo": {
+          "default": "",
+          "description": "Ej: 'Licitación Pública Menor a 100 UTM (L1)'",
+          "title": "Tipo",
+          "type": "string"
+        },
+        "organismo": {
+          "default": "Sin organismo",
+          "title": "Organismo",
+          "type": "string"
+        },
+        "organismo_id": {
+          "default": "",
+          "description": "ID estable interno, formato ORG_0000",
+          "title": "Organismo Id",
+          "type": "string"
+        },
+        "region": {
+          "default": "Sin región",
+          "title": "Region",
+          "type": "string"
+        },
+        "fecha_pub": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fecha Pub"
+        },
+        "fecha_cierre": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fecha Cierre"
+        },
+        "dias_plazo": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dias corridos entre publicacion y cierre",
+          "title": "Dias Plazo"
+        },
+        "generico": {
+          "default": "",
+          "description": "Primer generico; se mantiene por compatibilidad",
+          "title": "Generico",
+          "type": "string"
+        },
+        "genericos": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Genericos",
+          "type": "array"
+        },
+        "nivel1": {
+          "default": "",
+          "title": "Nivel1",
+          "type": "string"
+        },
+        "nivel2": {
+          "default": "",
+          "title": "Nivel2",
+          "type": "string"
+        },
+        "monto": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Monto estimado en CLP; solo viene de OCDS",
+          "title": "Monto"
+        },
+        "oferentes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Oferentes",
+          "type": "array"
+        },
+        "score": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "riesgo": {
+          "$ref": "#/$defs/NivelRiesgo",
+          "default": "BAJO"
+        },
+        "flags": {
+          "items": {
+            "$ref": "#/$defs/RedFlag"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Licitacion",
+      "type": "object"
+    },
+    "NivelRiesgo": {
+      "enum": [
+        "CRÍTICO",
+        "ALTO",
+        "MEDIO",
+        "BAJO"
+      ],
+      "title": "NivelRiesgo",
+      "type": "string"
+    },
+    "Organismo": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nombre": {
+          "title": "Nombre",
+          "type": "string"
+        },
+        "count": {
+          "description": "Licitaciones unicas del organismo",
+          "title": "Count",
+          "type": "integer"
+        },
+        "score_promedio": {
+          "title": "Score Promedio",
+          "type": "number"
+        },
+        "score_max": {
+          "title": "Score Max",
+          "type": "integer"
+        },
+        "monto_total": {
+          "default": 0.0,
+          "title": "Monto Total",
+          "type": "number"
+        },
+        "monto_count": {
+          "default": 0,
+          "description": "Licitaciones con monto conocido",
+          "title": "Monto Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "nombre",
+        "count",
+        "score_promedio",
+        "score_max"
+      ],
+      "title": "Organismo",
+      "type": "object"
+    },
+    "RedFlag": {
+      "description": "Senales de riesgo detectables sobre una licitacion.",
+      "enum": [
+        "plazo_critico",
+        "plazo_apretado",
+        "plazo_corto",
+        "plazo_limite_legal",
+        "cierre_post_weekend",
+        "descripcion_corta",
+        "privada",
+        "clonacion_intensa",
+        "fragmentacion",
+        "re_publicacion",
+        "proveedor_recurrente",
+        "organismo_alto_riesgo"
+      ],
+      "title": "RedFlag",
+      "type": "string"
+    },
+    "Stats": {
+      "properties": {
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "critico": {
+          "default": 0,
+          "title": "Critico",
+          "type": "integer"
+        },
+        "alto": {
+          "default": 0,
+          "title": "Alto",
+          "type": "integer"
+        },
+        "medio": {
+          "default": 0,
+          "title": "Medio",
+          "type": "integer"
+        },
+        "bajo": {
+          "default": 0,
+          "title": "Bajo",
+          "type": "integer"
+        },
+        "regiones": {
+          "items": {
+            "$ref": "#/$defs/Conteo"
+          },
+          "title": "Regiones",
+          "type": "array"
+        },
+        "tipos": {
+          "items": {
+            "$ref": "#/$defs/Conteo"
+          },
+          "title": "Tipos",
+          "type": "array"
+        },
+        "nivel1_top": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Nivel1 Top",
+          "type": "object"
+        }
+      },
+      "required": [
+        "total"
+      ],
+      "title": "Stats",
+      "type": "object"
+    }
+  },
+  "description": "Payload completo que consume la web. Equivale a data/graph_data.json.",
+  "properties": {
+    "licitaciones": {
+      "items": {
+        "$ref": "#/$defs/Licitacion"
+      },
+      "title": "Licitaciones",
+      "type": "array"
+    },
+    "organismos": {
+      "items": {
+        "$ref": "#/$defs/Organismo"
+      },
+      "title": "Organismos",
+      "type": "array"
+    },
+    "stats": {
+      "$ref": "#/$defs/Stats"
+    }
+  },
+  "required": [
+    "licitaciones",
+    "organismos",
+    "stats"
+  ],
+  "title": "GraphData",
+  "type": "object"
+}
