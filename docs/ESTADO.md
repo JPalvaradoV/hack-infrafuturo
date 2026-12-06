@@ -142,8 +142,9 @@ uv sync && uv run pytest        # tienen que pasar 63
 bash scripts/llaves.sh          # pide y verifica las llaves, sin mostrarlas
 ```
 
-Llaves verificadas: **Anthropic, Croma, Velum (Inkling 2 Mini) y Mistral**.
-Pendiente: ElevenLabs. Firecrawl no la dieron — se reemplaza con `httpx`.
+Llaves verificadas: **Anthropic, Croma, Velum (Inkling 2 Mini), Mistral y
+ElevenLabs** (6-dic, plan creator, 131.000 caracteres sin usar).
+Firecrawl no la dieron — se reemplaza con `httpx`.
 
 **Claude para el chat y la voz. Velum y Mistral para trabajo masivo offline**
 donde un humano revisa la salida.
