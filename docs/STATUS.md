@@ -72,3 +72,4 @@
 - 2026-12-06 08:05 — brief para el chat que arma el .pptx (docs/PROMPT-DECK-PPT.md): cifras verificadas, lo prohibido, las 12 láminas con tiempos, el cierre con la gremial y un bloque para pegar el branding.
 - 2026-12-06 08:25 — docs/EL-PROBLEMA.md: la evidencia dura del problema en cuatro capas (72% de inscripciones nominales, 58% del mapa región×ramo sin especialista real, 74% de comunas sin corredora) y cómo contarla; la app pasa a ser la consecuencia, no el centro.
 - 2026-12-06 · web: cada seguro muestra arriba la mejor corredora cerca de la pyme y abajo la que más coloca ese seguro en Chile (mayor prima en el ramo, FECU); «Cómo elegimos» lo explica.
+- 2026-12-06 · web: «Quiénes somos» pasa a ser una vista aparte (#nosotros, con «Volver a Hansel») y la foto ya no se monta sobre el texto al pasar el mouse.
