@@ -8,6 +8,15 @@
 //   secundaria    lo dice un tercero confiable; no leímos la norma
 //   no_confirmado no pudimos confirmarlo: se muestra como "verifica", nunca como exigencia
 // Nunca se completa con plausibilidad: si no está acá, la web dice que no está.
+//
+// aplica = dónde rige el papel, solo cuando la investigación lo respalda:
+//   nacional    uno solo para todo el país (p. ej. uno por RUT)
+//   domicilio   lo da la autoridad del domicilio (donde está registrada la empresa)
+//   cada_local  uno por cada comuna con local, oficina o bodega
+//   operacion   por cada zona donde se opera
+//   vehiculo    uno por cada vehículo
+// donde = la frase que explica esa regla. Sin aplica, el papel se muestra
+// como antes, sin regla territorial.
 // Orientación con fuentes, no asesoría legal.
 
 const ASOF = "2026-12-05";
@@ -67,7 +76,7 @@ window.NORMATIVA = {
     },
     {
       id: "pesca", n: "Pesca y acuicultura", d: "Pesca artesanal, cultivos marinos",
-      claves: ["pesca", "pescador", "acuicul", "salmon", "mitilid", "chorito", "lancha", "bote", "caleta"],
+      claves: ["pesca", "pesco\\b", "pescador", "acuicul", "salmon", "mitilid", "chorito", "lancha", "bote", "caleta"],
       seguros: ["casco_mar", "carga_mar", "rc", "accidentes"],
     },
     {
@@ -101,6 +110,9 @@ window.NORMATIVA = {
       url: "https://www.sii.cl/preguntas_frecuentes/rut_inicio_actividades/001_105_2030.htm",
       v: "texto_leido",
       multa: "Multa del art. 97 N°1 del Código Tributario",
+      // inv-4 §0: "¿Por comuna? No, nacional".
+      aplica: "nacional",
+      donde: "Uno por RUT, en el SII, aunque trabajes en varias regiones.",
     },
     {
       t: "Patente municipal",
@@ -109,6 +121,20 @@ window.NORMATIVA = {
       url: "https://iura.cl/dl-3063-ministerio-del-interior/24",
       v: "texto_leido",
       comuna: true,
+      // DL 3.063, arts. 23-24: grava la actividad "en un local, oficina,
+      // establecimiento, kiosko o lugar determinado" (inv-4 §0, texto leído).
+      aplica: "cada_local",
+      donde: "Una patente por cada comuna donde tengas local, oficina o bodega.",
+    },
+    {
+      // inv-4, caso A4: en ferias de otras comunas suele cobrarse un permiso o
+      // derecho temporal además de la patente [práctica, NO CONFIRMADO].
+      t: "Permiso para vender en ferias de otras comunas",
+      d: "Además de la patente, en ferias de otras comunas suele cobrarse un permiso o derecho temporal. Pregúntalo en la municipalidad.",
+      norma: "Práctica municipal: no encontramos la norma",
+      v: "no_confirmado",
+      aplica: "operacion",
+      si: "vende_fuera",
     },
   ],
 
@@ -146,6 +172,8 @@ window.NORMATIVA = {
         v: "texto_leido",
         multa: "Caso Temuco: $2,4 millones y 6 días de clausura",
         reemplaza: "Inicio de actividades en el SII",
+        aplica: "nacional",
+        donde: "Uno por RUT, en el SII, aunque trabajes en varias regiones.",
       },
       {
         t: "Guía de despacho o factura en cada traslado",
@@ -207,6 +235,10 @@ window.NORMATIVA = {
         norma: "DS 977/1996, art. 68",
         url: "https://iura.cl/dto-977-minsal/68",
         v: "texto_leido",
+        // inv-6 §3.3: la autorización la otorga la SEREMI de Salud del domicilio
+        // del propietario, con visita inspectiva (ChileAtiende, ficha 16583).
+        aplica: "domicilio",
+        donde: "La autorización la da la SEREMI de Salud del domicilio del dueño del vehículo.",
       },
     ],
     internacional: [
@@ -225,7 +257,15 @@ window.NORMATIVA = {
       { t: "Certificado de operador (AOC)", d: "Sin AOC la DGAC no autoriza operaciones comerciales desde 2021.", norma: "DAN 119 y DAN 137", url: "https://www.chileatiende.gob.cl/fichas/4484/1/pdf", v: "texto_leido" },
       { t: "Registro de cada dron en la DGAC", d: "Con fabricante, modelo, número de serie y peso máximo de despegue.", norma: "DAN 151", v: "secundaria" },
       { t: "Credencial de piloto", d: "30 horas teóricas y 5 prácticas. Dura 36 meses.", norma: "DAN 151 y DAN 137", url: "https://www.diariooficial.interior.gob.cl/publicaciones/2025/03/05/44091/01/2616296.pdf", v: "secundaria" },
-      { t: "Autorización por zona en SIGO", d: "Para cada zona y período. Soltar objetos requiere autorización aparte.", norma: "DAN 151", v: "secundaria" },
+      {
+        t: "Autorización por zona en SIGO",
+        d: "Para cada zona y período. Soltar objetos requiere autorización aparte.",
+        norma: "DAN 151",
+        v: "secundaria",
+        // inv-7, paso 5: autorización de operación en SIGO para cada zona y período.
+        aplica: "operacion",
+        donde: "Una por cada zona y período en que vueles, no una para toda la empresa.",
+      },
       {
         t: "RC a terceros aprobada por la JAC",
         d: "Mínimo 2,5 UF por kg. El trámite es gratis y toma unos 3 días hábiles.",
@@ -290,7 +330,15 @@ window.NORMATIVA = {
     responsabilidadUfPorKg: 5,
   },
 
-  caso: {
-    texto: "Tengo una camioneta en Temuco, hago fletes para tiendas y quiero probar drones para llevar repuestos a un fundo.",
-  },
+  // Casos de demo: el fletero trabaja en tres regiones; el pescador, en una sola.
+  casos: [
+    {
+      boton: "un fletero de Victoria",
+      texto: "Mi empresa está registrada en Victoria y tengo una bodega en Temuco. Hago fletes de Victoria a Temuco para tiendas y también hago repartos en Los Ángeles y Chillán. Quiero probar drones para llevar repuestos a un fundo.",
+    },
+    {
+      boton: "pesca artesanal en Los Lagos",
+      texto: "Soy pescador artesanal. Pesco en Calbuco y Maullín con mi lancha y vendo en la caleta de Puerto Montt.",
+    },
+  ],
 };

@@ -3,6 +3,7 @@
 Entradas (solo lectura):
 - data/curated/corredores_pj_ramos_202512.csv  (CMF, intermediación por ramo, dic-2025)
 - data/seed/graph_data.json                    (snapshot de 9.120 licitaciones)
+- data/curated/comunas_cut.json                (346 comunas con su código CUT)
 
 Salida: un archivo .js que asigna ``window.DATOS``. Es .js y no .json para que
 el sitio funcione también abriendo index.html con doble clic (file:// no deja
@@ -30,6 +31,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[3]
 CSV_CORREDORES = RAIZ / "data/curated/corredores_pj_ramos_202512.csv"
 SEED = RAIZ / "data/seed/graph_data.json"
+COMUNAS = RAIZ / "data/curated/comunas_cut.json"
 SALIDA = RAIZ / "apps/web/data/generado.js"
 
 # Seguro -> ramos CMF que lo intermedian. Las claves calzan con
@@ -269,6 +271,18 @@ def licitaciones() -> dict:
     return salida
 
 
+def comunas() -> dict:
+    """Lista oficial de comunas: [cut, nombre, region], con su fuente."""
+    datos = json.loads(COMUNAS.read_text(encoding="utf-8"))
+    return {
+        "fuente": f"{datos['norma']}. Publicado por {datos['publicado_por']}",
+        "fuente_url": datos["fuente_url"],
+        "as_of": datos["as_of"],
+        "verificacion": datos["verificacion"],
+        "lista": [[c["cut"], c["nombre"], c["region"]] for c in datos["comunas"]],
+    }
+
+
 def main() -> None:
     datos = {
         "generado": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -279,6 +293,7 @@ def main() -> None:
         },
         "corredores": corredores(),
         "licitaciones": licitaciones(),
+        "comunas": comunas(),
     }
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
     cuerpo = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))

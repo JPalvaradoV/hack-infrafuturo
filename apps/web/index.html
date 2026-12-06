@@ -54,7 +54,7 @@
             <span>Dictar</span>
           </button>
         </div>
-        <button type="button" id="probar" class="btn-link">Usar el caso de un fletero de Temuco</button>
+        <p class="casos" id="casos">Prueba con </p>
 
         <fieldset class="entendi">
           <legend>Lo que entendimos <span class="nota">Toca para corregir</span></legend>
@@ -62,14 +62,51 @@
             <p class="etq etq-chica">Qué tipo de transporte haces</p>
             <div id="modos" class="chips" role="group" aria-label="Tipo de transporte"></div>
           </div>
-          <label class="etq etq-chica" for="region">Región donde operas</label>
-          <select id="region" required>
-            <option value="">Elige tu región</option>
-          </select>
+
+          <div class="perfil">
+            <p class="etq etq-chica" id="perfil-t">¿Dónde está tu empresa?</p>
+            <div class="segmentos" role="group" aria-labelledby="perfil-t">
+              <button type="button" id="p-misma" aria-pressed="true">Todo en la misma región</button>
+              <button type="button" id="p-varias" aria-pressed="false">En varias regiones</button>
+            </div>
+
+            <div id="p-una" class="perfil-una">
+              <label for="region">Región
+                <select id="region">
+                  <option value="">Elige tu región</option>
+                </select>
+              </label>
+              <label for="comuna"><span>Comuna <span class="nota">(opcional)</span></span>
+                <input id="comuna" list="comunas-region" autocomplete="off" placeholder="Ej.: Calbuco">
+              </label>
+              <datalist id="comunas-region"></datalist>
+              <p id="comuna-nota" class="fuente comuna-nota" hidden></p>
+            </div>
+
+            <div id="p-detalle" class="perfil-detalle" hidden>
+              <p class="perfil-ayuda">Marca qué tienes en cada lugar: dónde está <b>registrada</b> tu empresa, dónde tienes un <b>local</b>, oficina o bodega, dónde <b>operas</b> (rutas, faenas, zonas de pesca o de vuelo) y dónde <b>vendes</b>.</p>
+              <ul id="lugares" class="lugares"></ul>
+              <div class="agregar">
+                <label for="nuevo-lugar">Agrega una comuna o una región</label>
+                <div class="agregar-fila">
+                  <input id="nuevo-lugar" list="todos-lugares" autocomplete="off" placeholder="Ej.: Chillán o Biobío">
+                  <button type="button" id="agregar" class="btn-agregar">Agregar</button>
+                </div>
+                <datalist id="todos-lugares"></datalist>
+                <p id="agregar-error" class="error" role="alert" hidden></p>
+              </div>
+            </div>
+            <p id="perfil-resumen" class="perfil-resumen" aria-live="polite"></p>
+            <p id="comunas-fuente" class="fuente"></p>
+          </div>
         </fieldset>
 
         <p id="error" class="error" role="alert" hidden></p>
         <button type="submit" class="btn-primario">Ver mi ruta</button>
+        <p class="guardado">
+          Guardamos tu perfil solo en este navegador: no tenemos servidor y nadie más lo ve.
+          <button type="button" id="reiniciar" class="btn-link">Empezar de nuevo</button>
+        </p>
       </form>
     </section>
 
@@ -99,11 +136,12 @@
       </div>
       <div class="tabla-scroll">
         <table id="mapa" class="mapa">
-          <caption>Corredoras con más de M$20.000 al año en cada seguro, según la región de su casa matriz. Toca una región para usarla en tu ruta.</caption>
+          <caption>Corredoras con más de M$20.000 al año en cada seguro, según la región de su casa matriz. Toca una región para sumarla a donde operas, o para quitarla.</caption>
           <thead></thead>
           <tbody></tbody>
         </table>
       </div>
+      <p id="mapa-anuncio" class="sr" aria-live="polite"></p>
       <p class="fuente" id="terr-fuente"></p>
     </section>
 
