@@ -260,7 +260,10 @@
         const puntaje = Math.round(k.k.experiencia) + Math.round(k.k.foco) + Math.round(k.k.trayectoria) + cerca.puntos;
         return { ...k, cerca, puntaje };
       })
-      .sort((a, b) => b.puntaje - a.puntaje || b.p - a.p);
+      // En un empate exacto decide la cercania y despues la prima: el criterio de
+      // desempate anterior (solo prima) le daba la razon a la corredora grande de
+      // otra region sin ninguna razon a favor de la pyme.
+      .sort((a, b) => b.puntaje - a.puntaje || b.cerca.puntos - a.cerca.puntos || b.p - a.p);
   }
 
   const especialistasEn = (seguro, region) => (D.corredores.conteos[seguro] || {})[region] || 0;
@@ -279,6 +282,26 @@
     const cerca = fraseCercania(k, P);
     if (cerca) partes.push(cerca);
     return partes.join(" ");
+  }
+
+  // Los cuatro componentes con datos, para comparar dos corredoras entre si.
+  const COMPONENTES = [
+    ["la experiencia en el ramo", (k) => k.k.experiencia],
+    ["el foco de su cartera", (k) => k.k.foco],
+    ["la cercanía", (k) => k.cerca.puntos],
+    ["la trayectoria", (k) => k.k.trayectoria],
+  ];
+
+  // Donde se abrio la diferencia entre la recomendada y la mejor que esta cerca.
+  // Se compara sobre los valores redondeados, los mismos que muestra la tarjeta.
+  function diferencia(top, otro) {
+    let mejor = null;
+    for (const [nombre, valor] of COMPONENTES) {
+      const a = Math.round(valor(top));
+      const b = Math.round(valor(otro));
+      if (!mejor || a - b > mejor.d) mejor = { nombre, d: a - b, a, b };
+    }
+    return mejor && mejor.d > 0 ? mejor : null;
   }
 
   // Contra qué lugar ganó la cercanía: "Tiene su casa matriz en Biobío, donde operas."
@@ -1260,6 +1283,37 @@
     // Si la mejor del ranking no está cerca, mostramos también la mejor que sí lo está.
     // No cambia el orden: es la misma lista, con su puntaje.
     const cerca = top.cerca.puntos ? null : (buenos.length ? buenos : lista).find((k) => k.cerca.puntos > 0);
+
+    // Por qué recomendamos a una de lejos. Antes esto solo se podía deducir
+    // leyendo "Cómo elegimos al corredor", abajo en la página: la pregunta se
+    // hace mirando la tarjeta, así que la respuesta va en la tarjeta.
+    if (!top.cerca.puntos) {
+      const caja = el("div", { class: "lejos" });
+      caja.append(
+        el(
+          "p",
+          {},
+          el("strong", { text: "Por qué te recomendamos una de otra región. " }),
+          `Su casa matriz está en ${nombreRegion[top.r] || "una región sin dato"}, no en ${nombresDe(P.regiones)}.`,
+        ),
+      );
+      const d = cerca && diferencia(top, cerca);
+      if (d) {
+        caja.append(
+          el(
+            "p",
+            {},
+            `La mejor que sí está cerca es ${titulo(cerca.n)}, con ${cerca.puntaje} de ${PUNTAJE_MAXIMO}. `,
+            `La diferencia está en ${d.nombre}: ${fmt.format(d.a)} contra ${fmt.format(d.b)}.`,
+          ),
+        );
+      }
+      caja.append(
+        el("p", { class: "fuente", text: "La CMF solo registra la casa matriz, no las sucursales: una corredora puede tener oficina cerca de ti y no aparecer así acá (inv-9)." }),
+      );
+      bloque.append(caja);
+    }
+
     if (cerca) {
       bloque.append(
         el(
