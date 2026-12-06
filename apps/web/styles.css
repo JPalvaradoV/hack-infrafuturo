@@ -443,6 +443,12 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 
 /* Casos de demo */
 .casos { font-size: 0.95rem; color: var(--asfalto-2); }
+.dictado-aviso {
+  background: var(--senal-claro); border-left: 3px solid var(--senal);
+  padding: 0.5rem 0.7rem; border-radius: 0 var(--r-chico) var(--r-chico) 0;
+  font-size: 0.92rem; margin-top: 0.4rem;
+}
+.btn-mic[disabled] { opacity: 0.5; cursor: not-allowed; }
 .casos .btn-link { display: inline; font-size: inherit; }
 
 /* Perfil territorial: ¿dónde está tu empresa? */
@@ -512,6 +518,23 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .donde-lista { margin: 0; padding-left: 1.1rem; }
 .donde-lista li { margin: 0.1rem 0; }
 .donde-falta { background: var(--senal-claro); border-left: 3px solid var(--senal); padding: 0.3rem 0.5rem; border-radius: 0 4px 4px 0; }
+
+/* Lo que depende de qué transportas: se pregunta, no se supone */
+.pendientes { margin-top: 1rem; border-top: 1px dashed var(--linea); padding-top: 0.8rem; }
+.preguntas { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.pregunta {
+  background: var(--senal-claro); border-left: 3px solid var(--senal);
+  padding: 0.6rem 0.8rem; border-radius: 0 var(--r-chico) var(--r-chico) 0;
+}
+.pregunta-t { font-weight: 800; }
+.pregunta-botones { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.btn-cond {
+  font: inherit; font-weight: 800; cursor: pointer; min-width: 4.5rem;
+  background: var(--ruta); color: var(--blanco); border: 2px solid var(--ruta);
+  border-radius: var(--r-chico); padding: 0.3rem 0.9rem;
+}
+.btn-cond.no { background: var(--blanco); color: var(--asfalto-2); border-color: var(--linea); }
+.btn-cond:focus-visible { outline: 3px solid var(--asfalto); outline-offset: 2px; }
 
 /* Licitaciones agrupadas por región */
 .lic-region + .lic-region, .parada-cab + .lic-region { margin-top: 1.1rem; }

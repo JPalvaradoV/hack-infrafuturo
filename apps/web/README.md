@@ -36,6 +36,20 @@ El relato también se lee por rol: "registrada en", "casa matriz" → registro;
 "pesco en" → operación (las dos puntas de una ruta); "vendo en" → venta. Sin
 pista, operación. Lo que la persona corrige a mano no lo pisa el relato.
 
+**Lo que depende de qué transportas.** Un permiso puede llevar `si` en
+`normativa.js`, y entonces **no se muestra como exigencia hasta que la condición
+sea verdadera**. Las condiciones viven en `NORMATIVA.condiciones` con su pregunta
+y sus `claves`: el relato las responde solo si las nombra ("refrigerado",
+"carga peligrosa") y, si no, la ruta las pregunta con un toque (Sí / No) en
+"Nos falta una respuesta". Hoy son tres: `alimentos` (autorización sanitaria del
+vehículo), `peligrosa` (licencia A5) y `tonelaje`, que no cuelga de un permiso
+sino que decide si además corre la guía de carga mayor.
+
+Por eso **"camiones 3/4" ya no activa "Carga mayor"**: `camion` es una señal de
+fletes, y el tonelaje se pregunta en vez de suponerse. `modos.mayor` solo se
+activa con señales inequívocas de vehículo pesado (tracto, rampla,
+semirremolque, carga pesada, alto tonelaje).
+
 **Comunas:** solo de la lista oficial de 346 comunas con su Código Único
 Territorial (`data/curated/comunas_cut.json`, con `fuente_url`, `as_of` y
 verificación). Una comuna fuera de la lista se guarda como nota y no decide
@@ -96,6 +110,11 @@ etiquetas [CONFIRMADO] / [SECUNDARIA] / [NO CONFIRMADO] de los informes de
   calcularlo.
 - **Asistente:** hoy reconoce palabras clave y dicta con la Web Speech API del
   navegador (Chrome y Edge). El agente de voz de ElevenLabs lo reemplaza después.
+  El dictado **dice por qué no funciona** en vez de fallar callado: si el
+  navegador no tiene la API, si abriste la página como archivo (`file://`, donde
+  no se puede pedir el micrófono) o si el reconocedor falla, el aviso explica el
+  caso y qué hacer. Ojo: el dictado de Chrome manda el audio a sus servidores,
+  así que sin red no funciona.
 - **Licitaciones por rubro:** se asignan por categoría de Mercado Público
   (`nivel1`); transporte y pesca usan además palabras clave sobre el nombre.
   Quedan falsos positivos.

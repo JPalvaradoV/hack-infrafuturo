@@ -60,6 +60,10 @@
     lugares: [], // { k, region, cut, roles: Set, origen: "relato" | "usuario", manual }
     zona: "rural",
     peso: 5,
+    // Respuestas a N.condiciones: true, false o sin respuesta (ausente).
+    condiciones: {},
+    // Las que contestó la persona: el relato no las pisa.
+    condManual: new Set(),
     mapaRubro: "transporte",
   };
   let motion = null;
@@ -370,7 +374,11 @@
       if (n > mejor) [rubro, mejor] = [r.id, n];
     }
     const modos = new Set(Object.entries(N.modos).filter(([, m]) => coincide(t, m.claves)).map(([id]) => id));
-    return { rubro, modos, lugares: lugaresDelTexto(texto) };
+    // Las condiciones que el relato responde solo. Las que no nombra quedan sin
+    // responder a propósito: suponerlas es lo que mostraba permisos de alimentos
+    // a quien nunca habló de alimentos.
+    const condiciones = new Set(Object.entries(N.condiciones).filter(([, c]) => coincide(t, c.claves)).map(([id]) => id));
+    return { rubro, modos, condiciones, lugares: lugaresDelTexto(texto) };
   }
 
   // ---------- formulario ----------
@@ -671,11 +679,17 @@
 
   // Lo leído del relato se rehace en cada cambio; lo que tocó la persona se respeta.
   function aplicarRelato(texto) {
-    const { rubro, modos, lugares } = interpretar(texto);
+    const { rubro, modos, condiciones, lugares } = interpretar(texto);
     if (rubro && rubro !== estado.rubro) elegirRubro(rubro, true);
     const nuevos = new Set([...modos].filter((m) => !estado.modos.has(m)));
     for (const m of modos) estado.modos.add(m);
     pintarChips(nuevos);
+
+    for (const id of Object.keys(N.condiciones)) {
+      if (estado.condManual.has(id)) continue;
+      if (condiciones.has(id)) estado.condiciones[id] = true;
+      else delete estado.condiciones[id];
+    }
 
     const antes = new Set(estado.lugares.map((l) => l.k));
     if (lugares.length && estado.misma && estado.region && !estado.lugares.some((l) => l.region === estado.region)) {
@@ -741,6 +755,8 @@
           region: estado.region,
           comuna: estado.comuna,
           lugares: estado.lugares.map((l) => ({ region: l.region, cut: l.cut, roles: [...l.roles], origen: l.origen, manual: l.manual })),
+          condiciones: estado.condiciones,
+          condManual: [...estado.condManual],
         }),
       );
     } catch {
@@ -765,6 +781,10 @@
       .filter((l) => regionOk(l.region) && cutOk(l.cut))
       .map((l) => ({ ...nuevoLugar(l.region, l.cut, (l.roles || []).filter((r) => r in ROLES), l.origen === "relato" ? "relato" : "usuario"), manual: true }));
     for (const m of g.modos || []) if (m in N.modos) estado.modos.add(m);
+    estado.condiciones = {};
+    estado.condManual = new Set();
+    for (const [id, v] of Object.entries(g.condiciones || {})) if (id in N.condiciones && typeof v === "boolean") estado.condiciones[id] = v;
+    for (const id of g.condManual || []) if (id in N.condiciones) estado.condManual.add(id);
     if (g.rubro in rubroPorId) elegirRubro(g.rubro);
     pintarChips();
     pintarPerfil();
@@ -777,8 +797,9 @@
     } catch {
       /* nada que borrar */
     }
-    Object.assign(estado, { rubro: null, misma: true, region: null, comuna: null, lugares: [], zona: "rural", peso: 5 });
+    Object.assign(estado, { rubro: null, misma: true, region: null, comuna: null, lugares: [], zona: "rural", peso: 5, condiciones: {} });
     estado.modos.clear();
+    estado.condManual.clear();
     relato.value = "";
     for (const b of grilla.children) b.setAttribute("aria-pressed", "false");
     $("#modos-bloque").hidden = true;
@@ -809,14 +830,59 @@
   });
 
   // ---------- dictado por voz (Web Speech API, sin llaves) ----------
+  // Tres cosas lo rompen y las tres fallaban en silencio: el navegador sin la
+  // API (el boton se escondia y nadie sabia por que), el origen sin microfono
+  // disponible (abrir index.html con doble clic, que el README ofrece como
+  // forma valida de usar el sitio) y los errores del reconocedor, que se
+  // perdian porque `rec.onerror = rec.onend` los trataba como un fin normal.
+  // Ahora el boton dice por que no funciona y que hacer en su lugar.
   const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (Reconocedor) {
-    const mic = $("#dictar");
-    const etiqueta = mic.querySelector("span");
+  const mic = $("#dictar");
+  const avisoDictado = $("#dictado-aviso");
+  const etiquetaMic = mic.querySelector("span");
+  const comoArchivo = location.protocol === "file:";
+
+  // Los codigos los define la Web Speech API. "aborted" es el usuario parando.
+  const ERRORES_DICTADO = {
+    "not-allowed": "No tenemos permiso para usar el micrófono. Dáselo al sitio en el candado de la barra de direcciones y vuelve a tocar Dictar.",
+    "service-not-allowed": "El navegador bloqueó su servicio de dictado. Revisa los permisos del sitio.",
+    "audio-capture": "No encontramos un micrófono conectado.",
+    network: "El dictado de Chrome manda el audio a sus servidores, así que necesita internet. Sin red, escribe tu relato en el cuadro.",
+    "no-speech": "No alcanzamos a escuchar nada. Toca Dictar y habla cerca del micrófono.",
+    aborted: "",
+  };
+
+  function decirDictado(texto) {
+    avisoDictado.textContent = texto || "";
+    avisoDictado.hidden = !texto;
+  }
+
+  function dictadoApagado(motivo) {
+    mic.hidden = false;
+    mic.disabled = true;
+    mic.title = motivo;
+    decirDictado(motivo);
+  }
+
+  if (!Reconocedor) {
+    dictadoApagado(
+      "El dictado usa la Web Speech API del navegador y este no la tiene: hoy funciona en Chrome y en Edge. Escribe tu relato en el cuadro, que es exactamente lo mismo.",
+    );
+  } else if (comoArchivo) {
+    dictadoApagado(
+      "Abriste la página como archivo, y así el navegador no deja pedir el micrófono. Para dictar, levanta el sitio con «python3 -m http.server 5173 --directory apps/web» y entra por http://localhost:5173. También puedes escribir tu relato.",
+    );
+  } else {
     mic.hidden = false;
     let rec = null;
+    const soltar = () => {
+      rec = null;
+      mic.setAttribute("aria-pressed", "false");
+      etiquetaMic.textContent = "Dictar";
+    };
     mic.addEventListener("click", () => {
       if (rec) return rec.stop();
+      decirDictado("");
       rec = new Reconocedor();
       rec.lang = "es-CL";
       rec.interimResults = true;
@@ -825,16 +891,52 @@
         relato.value = base + [...ev.results].map((r) => r[0].transcript).join(" ");
         aplicarRelato(relato.value);
       };
-      rec.onend = () => {
-        rec = null;
-        mic.setAttribute("aria-pressed", "false");
-        etiqueta.textContent = "Dictar";
+      rec.onend = soltar;
+      rec.onerror = (ev) => {
+        const dicho = ERRORES_DICTADO[ev.error];
+        decirDictado(dicho === undefined ? `El dictado falló (${ev.error}). Escribe tu relato en el cuadro.` : dicho);
+        soltar();
       };
-      rec.onerror = rec.onend;
-      rec.start();
+      try {
+        rec.start();
+      } catch (e) {
+        // start() tira InvalidStateError si ya hay un reconocedor andando.
+        decirDictado(`No pudimos empezar a dictar (${e.name}). Escribe tu relato en el cuadro.`);
+        soltar();
+        return;
+      }
       mic.setAttribute("aria-pressed", "true");
-      etiqueta.textContent = "Escuchando…";
+      etiquetaMic.textContent = "Escuchando…";
     });
+  }
+
+  // ---------- condiciones: lo que depende de qué transportas ----------
+  function responder(id, valor) {
+    estado.condiciones[id] = valor;
+    estado.condManual.add(id);
+    const activa = N.condiciones[id]?.activa;
+    if (valor && activa && !estado.modos.has(activa)) {
+      estado.modos.add(activa);
+      pintarChips(new Set([activa]));
+    }
+    guardar();
+    mostrarRuta();
+  }
+
+  function preguntaCondicion(id) {
+    const c = N.condiciones[id];
+    return el(
+      "li",
+      { class: "pregunta" },
+      el("p", { class: "pregunta-t", text: c.pregunta }),
+      c.nota ? el("p", { class: "papel-d", text: c.nota }) : null,
+      el(
+        "div",
+        { class: "pregunta-botones" },
+        el("button", { type: "button", class: "btn-cond", text: "Sí", onclick: () => responder(id, true) }),
+        el("button", { type: "button", class: "btn-cond no", text: "No", onclick: () => responder(id, false) }),
+      ),
+    );
   }
 
   // ---------- la ruta ----------
@@ -1005,17 +1107,21 @@
       lista.append(ul);
     };
 
-    const especificos = rubro.guia ? modos.flatMap((m) => N.permisos[m] || []) : N.extras[rubro.id] || [];
-    const reemplazados = new Set(especificos.map((p) => p.reemplaza).filter(Boolean));
-    const condicion = { vende_fuera: P.vendeFuera };
-    const comunes = N.comunes.filter((p) => !reemplazados.has(p.t) && (!p.si || condicion[p.si]));
+    const todosLosEspecificos = rubro.guia ? modos.flatMap((m) => N.permisos[m] || []) : N.extras[rubro.id] || [];
+    const reemplazados = new Set(todosLosEspecificos.map((p) => p.reemplaza).filter(Boolean));
+    // Las que salen del perfil se resuelven solas; las de N.condiciones se preguntan.
+    const delPerfil = { vende_fuera: P.vendeFuera };
+    const cumple = (p) => !p.si || (p.si in delPerfil ? delPerfil[p.si] : estado.condiciones[p.si] === true);
+    const sinRespuesta = (p) => p.si && !(p.si in delPerfil) && estado.condiciones[p.si] === undefined;
+    const comunes = N.comunes.filter((p) => !reemplazados.has(p.t) && cumple(p));
+    const especificos = todosLosEspecificos.filter(cumple);
     const todos = [...comunes, ...especificos];
     for (const [aplica, tituloGrupo] of Object.entries(GRUPOS_APLICA)) {
       grupo(tituloGrupo(P), todos.filter((p) => p.aplica === aplica));
     }
     grupo("Para cualquier emprendimiento", comunes);
     if (rubro.guia) {
-      for (const m of modos) grupo(N.modos[m].n, N.permisos[m] || []);
+      for (const m of modos) grupo(N.modos[m].n, (N.permisos[m] || []).filter(cumple));
     } else {
       grupo(rubro.n, especificos);
       lista.append(
@@ -1024,6 +1130,24 @@
           { class: "vacio" },
           el("strong", { text: "Guía detallada en preparación. " }),
           `Todavía no tenemos verificados los permisos propios de ${minuscula(rubro.n)}. No te mostramos nada que no hayamos confirmado en su fuente.`,
+        ),
+      );
+    }
+    // Lo que no se muestra porque no sabemos: se pregunta, no se supone.
+    const porPreguntar = [...new Set([...N.comunes, ...todosLosEspecificos].filter(sinRespuesta).map((p) => p.si))];
+    // El tonelaje no cuelga de un permiso: decide si además corre la guía de
+    // carga mayor. Solo tiene sentido preguntarlo si hoy no está activa.
+    if (rubro.guia && estado.modos.has("fletes") && !estado.modos.has("mayor") && estado.condiciones.tonelaje === undefined) {
+      porPreguntar.push("tonelaje");
+    }
+    if (porPreguntar.length) {
+      lista.append(
+        el(
+          "div",
+          { class: "pendientes" },
+          el("p", { class: "modo-titulo" }, el("strong", { text: "Nos falta una respuesta" })),
+          el("p", { class: "papel-d", text: "Hay permisos que dependen de qué transportas. No te los mostramos como exigencia sin saberlo." }),
+          el("ul", { class: "preguntas" }, porPreguntar.map(preguntaCondicion)),
         ),
       );
     }
