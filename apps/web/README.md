@@ -11,6 +11,40 @@ fuente). Solo transporte tiene la guía completa de permisos, multas y el
 semáforo de drones: es el caso con que se explica el mecanismo. Los demás
 dicen "guía detallada en preparación" en vez de inventar requisitos.
 
+**Perfil territorial.** Una empresa no está en un solo lugar. La web pregunta
+"¿Dónde está tu empresa?" con "Todo en la misma región" por defecto (un paso,
+como la pesca artesanal) y, si no, una fila por lugar con su rol:
+**registrada** (domicilio, uno solo), **local** (oficina, bodega, planta),
+**opera** (rutas, faenas, zonas de pesca o vuelo) y **vende**. Cada parte de la
+ruta usa el lugar que le corresponde:
+
+- **Papeles:** los que tienen `aplica` en `normativa.js` se agrupan por dónde
+  rigen. La patente lista cada comuna con local o domicilio (DL 3.063,
+  arts. 23-24); la autorización sanitaria del vehículo de alimentos nombra la
+  SEREMI del domicilio (inv-6); SIGO va por zona de vuelo (inv-7). Sin
+  respaldo en `docs/investigacion-pivote/` no hay `aplica`.
+- **Corredores:** la cercanía (15 misma región, 7 vecina) se mide contra el
+  conjunto de regiones de registro y de operación, se queda con la mejor y la
+  frase dice contra cuál ganó. Si la mejor del ranking no está cerca, se
+  muestra además "la mejor cerca de ti", sin cambiar el orden.
+- **Licitaciones:** las de todas las regiones donde opera o vende, agrupadas.
+- **Mapa:** cada región muestra sus roles; tocarla la suma o la quita de
+  donde operas.
+
+El relato también se lee por rol: "registrada en", "casa matriz" → registro;
+"bodega en", "local en" → local; "de Victoria a Temuco", "reparto en",
+"pesco en" → operación (las dos puntas de una ruta); "vendo en" → venta. Sin
+pista, operación. Lo que la persona corrige a mano no lo pisa el relato.
+
+**Comunas:** solo de la lista oficial de 346 comunas con su Código Único
+Territorial (`data/curated/comunas_cut.json`, con `fuente_url`, `as_of` y
+verificación). Una comuna fuera de la lista se guarda como nota y no decide
+nada. Las del CSV de la CMF no sirven como lista (vienen sucias).
+
+**El perfil se recuerda** en `localStorage` del navegador (rubro, actividades
+y perfil territorial; el texto del relato no). No hay backend, y la interfaz
+lo dice. "Empezar de nuevo" lo borra.
+
 HTML, CSS y JavaScript sin build. [Motion](https://motion.dev) se carga desde
 jsDelivr solo para animar; sin red el sitio funciona igual, sin animación.
 
@@ -32,8 +66,12 @@ clic: los datos van como `.js`, no `.json`, para no depender de `fetch`.
 | `styles.css` | Tokens y estilos. Verde = marca y acción; amarillo = lo que pide atención; rojo = sanciones |
 | `app.js` | Interpreta el relato, arma la ruta, puntúa corredores y dibuja el mapa |
 | `data/normativa.js` | Base curada a mano: rubros, papeles, seguros y drones, cada permiso con norma, fuente y nivel de verificación |
-| `data/generado.js` | Corredores (CMF) y licitaciones (seed). **Generado: no editar** |
+| `data/generado.js` | Corredores (CMF), licitaciones (seed) y comunas (CUT). **Generado: no editar** |
 | `scripts/build_data.py` | Produce `generado.js` desde `data/curated/` y `data/seed/` |
+
+`normativa.js` trae dos casos de demo (`casos`): un fletero registrado en
+Victoria, con bodega en Temuco, que reparte en Biobío y Ñuble, y un pescador
+que hace todo en Los Lagos.
 
 ## Verificación de los datos
 
@@ -56,5 +94,8 @@ etiquetas [CONFIRMADO] / [SECUNDARIA] / [NO CONFIRMADO] de los informes de
   Quedan falsos positivos.
 - **Seguros típicos por rubro:** criterio del equipo, no exigencia legal, y la
   web lo dice. Conviene que un corredor lo revise.
+- **`aplica` y cercanía con varias regiones:** viven solo en la web. El
+  contrato (`Permiso` tiene `varia_por_comuna`, no `aplica`) y
+  `puntaje_para(...)` en `core` son de JP; van como propuesta en el PR.
 - **Rubros:** los ids de la web (`construccion`, `gastronomia`…) no existen
   todavía en el enum `Rubro` de `packages/core`, que solo tiene logística.
