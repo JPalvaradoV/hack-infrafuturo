@@ -2310,11 +2310,16 @@
     $("#puerta").hidden = Boolean(v);
     $(".portada").hidden = corr || !v;
     $("#corredor").hidden = !corr;
-    // El mapa y el metodo son de los dos: la regla 2 ("pagar no cambia el
-    // puntaje") tiene que verse en ambas vistas, no solo donde conviene.
-    // El mapa "Dónde faltan especialistas" salió de las dos vistas: a la pyme no
-    // le servía y al corredor se lo dice su bloque de regiones sin especialistas.
-    $("#territorio").hidden = true;
+    // El metodo es de los dos: la regla 2 ("pagar no cambia el puntaje") tiene
+    // que verse en ambas vistas, no solo donde conviene.
+    //
+    // El mapa vuelve, pero solo del lado de la pyme. Al corredor se lo dice
+    // mejor su bloque "Regiones sin especialistas en tu ramo", que es el mismo
+    // dato en texto y sobre sus ramos. A la pyme el mapa le muestra el
+    // argumento del track —donde faltan especialistas, comuna por comuna— y sin
+    // el la demo no tiene ningun mapa, en un track que se llama Sociedad,
+    // Ciudades y Territorio.
+    $("#territorio").hidden = corr || !v;
     $("#metodo").hidden = !v;
     // Mientras se elige el lado, el menu apunta a secciones ocultas: se esconde,
     // o el teclado pasa por enlaces que no llevan a ninguna parte.
