@@ -7,6 +7,10 @@ dependencies = [
     "core",
     "mcp-server",
     "agents",
+    # Lo usa apps/web/scripts/fetch_abiertas.py para traer las licitaciones
+    # abiertas de Mercado Publico a cache/. Ya venia por transitividad; va
+    # explicito para que el script no dependa de la suerte.
+    "httpx>=0.27",
 ]
 
 [tool.uv.workspace]

@@ -12,6 +12,8 @@
 
 - [dom 06-dic] JP apps/web explica en la tarjeta por qué gana una corredora de otra región (contra la mejor cercana, nombrando el componente donde se abrió la diferencia, más la advertencia de que la CMF solo registra la casa matriz) y el empate de puntaje lo decide la cercanía en vez de la prima: en RC para Chillán y Concepción eso cambia la recomendada de Massi (Iquique) a María Carmen Cordero (Concepción), las dos con 60 de 80
 
+- [dom 06-dic] JP apps/web muestra licitaciones **abiertas** en vez de cerradas: `fetch_abiertas.py` las baja de la API OCDS a `cache/` (556 vigentes, con reintentos porque la API tira 429) y la lista va ordenada por la que cierra antes, con el plazo en días; las del seed quedan plegadas como contexto, con su riesgo de LicitaCheck, que no se le inventa a las abiertas. El rubro de cada abierta lo asigna **Inkling 2 Mini (Velum Labs)** offline con `clasificar_rubros.py` (556 de 556, 7 sin rubro, contra 15 sin rubro de 44 con palabras clave) y la tarjeta dice que lo puso un modelo, con fecha
+
 ## En curso
 -
 
