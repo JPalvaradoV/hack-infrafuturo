@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de Ruta — Pitch 3 min · Hack Infra Futuro 2026</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500&family=Allura&display=swap" rel="stylesheet">
+<!--
+  Pitch de 3 minutos, en el orden de Rodo (docs/PITCH-3MIN.md):
+  portada · hook · problema · solución · propuesta de valor · segmento ·
+  hecho/falta (demo) · mercado · modelo de negocio (canvas) · roadmap ·
+  equipo · llamado a la acción.
+
+  Teclas: ← → / espacio para avanzar · N notas del orador · T cronómetro
+  (inicia/pausa) · R reinicia el cronómetro · F pantalla completa · Inicio/Fin.
+  Imprimir (Ctrl+P) saca una lámina por página para exportar a PDF.
+
+  Fotos: si existe deck/img/<nombre>.jpg se pone encima del dibujo generado
+  (hook.jpg, problema.jpg, solucion.jpg, segmento.jpg, equipo.jpg, portada.jpg).
+  Si no existe, queda el dibujo: nunca una caja vacía.
+-->
+<style>
+:root{
+  --paper:#F5F3EE; --paper-2:#ECEAE4; --card:#E8E6E1; --ink:#0F0F10; --ink-2:#2A2A2C;
+  --mute:#6E6E73; --mute-2:#9A9A9F; --line:rgba(15,15,16,.14); --line-d:rgba(255,255,255,.16);
+  --dark:#111112; --dark-2:#1B1B1D; --accent:#6C6CF2; --accent-2:#9B9BF7; --accent-3:#C9C9FB;
+  --display:"Inter Tight","Helvetica Neue",Arial,sans-serif;
+  --body:"Inter","Helvetica Neue",Arial,sans-serif;
+  --serif:"Playfair Display",Georgia,serif;
+  --script:"Allura","Brush Script MT",cursive;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0B0C10;color:var(--ink);font-family:var(--body);overflow:hidden}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#deck{position:relative;width:1600px;height:900px;transform-origin:center center}
+.slide{position:absolute;inset:0;width:1600px;height:900px;border-radius:22px;overflow:hidden;
+  background:var(--paper);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}
+.slide.on{opacity:1;visibility:visible}
+.slide.dark{background:var(--dark);color:#F2F0EA}
+
+/* ---------- tipografía ---------- */
+.mega{white-space:nowrap;font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:-.045em;line-height:.84}
+.eyebrow{font-family:var(--body);font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.small{font-size:14px;line-height:1.45}
+.caps{text-transform:uppercase;letter-spacing:.04em}
+.mute{color:var(--mute)}
+.accent{color:var(--accent)}
+.rule{height:1px;background:var(--line)}
+.dark .rule{background:var(--line-d)}
+.src{position:absolute;font-size:12px;color:var(--mute-2);letter-spacing:.01em}
+.dark .src{color:#77777c}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* fotos opcionales encima del dibujo */
+.art{position:absolute;overflow:hidden}
+.art > svg{position:absolute;inset:0;width:100%;height:100%}
+.art .foto{position:absolute;inset:0;background-size:cover;background-position:center;filter:grayscale(1) contrast(1.05)}
+
+/* código de barras */
+.barcode{display:inline-flex;align-items:stretch;height:26px;gap:0}
+.barcode i{display:block;background:currentColor}
+
+/* contador y flechas */
+#count{position:fixed;right:28px;bottom:24px;z-index:20;background:rgba(40,40,44,.82);color:#fff;
+  font:600 16px var(--body);padding:10px 18px;border-radius:999px;backdrop-filter:blur(6px);letter-spacing:.04em}
+.nav{position:fixed;top:50%;z-index:20;width:58px;height:58px;margin-top:-29px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.92);color:#222;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .25s;
+  box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+#viewport:hover ~ .nav,.nav:hover{opacity:.9}
+#prev{left:22px}#next{right:22px}
+
+/* notas y cronómetro */
+#notes{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;width:min(1100px,92vw);
+  background:rgba(14,14,16,.94);color:#ECEAE4;border:1px solid #2c2c30;border-radius:16px;padding:18px 22px;
+  font:16px/1.55 var(--body);display:none;max-height:42vh;overflow:auto}
+#notes.on{display:block}
+#notes .hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;color:#9a9aa2;letter-spacing:.06em;text-transform:uppercase}
+#notes .budget{color:var(--accent-2);font-weight:700}
+#notes p{margin:0 0 6px}
+#notes em{color:#c8c8ff;font-style:normal}
+#timer{position:fixed;left:28px;bottom:24px;z-index:20;display:none;align-items:center;gap:14px;
+  background:rgba(40,40,44,.86);color:#fff;font:600 16px var(--body);padding:10px 18px;border-radius:999px}
+#timer.on{display:flex}
+#timer .bar{width:180px;height:6px;border-radius:9px;background:#4a4a50;overflow:hidden}
+#timer .fill{height:100%;width:0;background:var(--accent-2)}
+#timer.over .fill{background:#ff6b6b}
+#timer.over .t-total{color:#ff8a8a}
+#help{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:20;color:#8a8a92;font:13px var(--body);opacity:.0;transition:opacity .4s}
+body.fresh #help{opacity:.9}
+
+/* =========================================================
+   01 PORTADA
+   ========================================================= */
+.s-cover{background:var(--paper)}
+.s-cover .panel{position:absolute;left:26px;right:26px;top:212px;bottom:26px;background:var(--dark);border-radius:16px;overflow:hidden}
+.s-cover h1{position:absolute;left:58px;top:26px;font-size:214px;color:var(--ink);z-index:3}
+.s-cover h1 .l2{display:block;color:#F2F0EA;margin-top:14px}
+.s-cover .art{right:0;top:0;width:920px;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.s-cover .hr{position:absolute;left:64px;top:452px;width:820px;height:1px;background:var(--line-d);z-index:3}
+.s-cover .tag{position:absolute;left:64px;top:484px;font:700 34px/1.12 var(--display);color:var(--accent-2);text-transform:uppercase;letter-spacing:-.01em;z-index:3}
+.s-cover .kw{position:absolute;left:64px;top:584px;display:flex;gap:42px;z-index:3;color:#d8d6d0}
+.s-cover .kw ul{list-style:none;font:500 15px/2 var(--body);text-transform:uppercase;letter-spacing:.04em;padding-right:42px;border-right:1px solid var(--line-d)}
+.s-cover .kw svg{width:30px;height:30px;align-self:flex-end;stroke:#f2f0ea}
+.s-cover .ver{position:absolute;left:64px;top:750px;display:flex;align-items:center;gap:16px;font:600 12px/1.4 var(--body);color:#c9c7c0;text-transform:uppercase;letter-spacing:.06em;z-index:3}
+.s-cover .ver b{font:900 38px var(--display);letter-spacing:-.12em;color:#f2f0ea;font-style:italic}
+.s-cover .stamp{position:absolute;right:170px;top:560px;display:flex;align-items:center;gap:14px;z-index:3}
+.s-cover .stamp .yr{writing-mode:vertical-rl;transform:rotate(180deg);background:var(--accent);color:#fff;font:800 22px var(--display);padding:8px 4px;letter-spacing:.02em}
+.s-cover .stamp .big{font:800 58px/.9 var(--display);text-transform:uppercase;letter-spacing:-.03em;color:#e9e7e1;text-shadow:0 2px 24px rgba(0,0,0,.5)}
+.s-cover .foot{position:absolute;left:26px;right:26px;bottom:26px;height:96px;border-top:1px solid var(--line-d);display:flex;align-items:center;padding:0 38px;gap:0;z-index:3;color:#e9e7e1}
+.s-cover .foot div{padding:0 38px;border-left:1px solid var(--line-d);font:600 13px/1.6 var(--body);text-transform:uppercase;letter-spacing:.05em}
+.s-cover .foot div:first-child{padding-left:0;border:0}
+.s-cover .foot div span{display:block;color:#9e9c96;font-weight:500}
+.s-cover .foot .bc{margin-left:auto;border:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:9px;padding-right:110px}
+
+/* =========================================================
+   02 HOOK — caso de estudio
+   ========================================================= */
+.s-hook .frame{position:absolute;inset:26px;border-radius:12px;background:#F7F6F2;overflow:hidden}
+.s-hook h2{position:absolute;left:44px;top:40px;font-size:142px;z-index:2}
+.s-hook .script{position:absolute;left:330px;top:262px;font:400 80px/1 var(--script);color:var(--accent);transform:rotate(-6deg);z-index:3;white-space:nowrap}
+.s-hook .swash{position:absolute;left:300px;top:322px;width:470px;height:40px;z-index:3}
+.s-hook .lede{position:absolute;left:44px;top:376px;width:470px}
+.s-hook .lede h3{font:600 27px/1.12 var(--display);text-transform:uppercase;letter-spacing:-.01em;color:var(--ink-2)}
+.s-hook .lede p{margin-top:18px;font-size:16px;line-height:1.5;color:var(--ink-2)}
+.s-hook .big{position:absolute;left:40px;top:590px;font:500 104px/1 var(--display);color:#9b9b9f;letter-spacing:-.04em}
+.s-hook .stats{position:absolute;left:560px;top:372px;width:300px;border-left:1px solid var(--line);padding-left:26px}
+.s-hook .stat{display:flex;gap:16px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.s-hook .stat:last-child{border:0}
+.s-hook .stat .dot{width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}
+.s-hook .stat .dot svg{width:22px;height:22px}
+.s-hook .stat b{display:block;font:800 30px/1 var(--display);letter-spacing:-.02em}
+.s-hook .stat small{display:block;margin-top:5px;font:600 12px/1.3 var(--body);text-transform:uppercase;letter-spacing:.04em}
+.s-hook .stat span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.35}
+.s-hook .art{left:888px;top:0;width:350px;height:690px}
+.s-hook .side{position:absolute;right:0;top:0;width:310px;height:690px;background:#F7F6F2;display:flex;flex-direction:column}
+.s-hook .side .top{padding:34px 28px 18px}
+.s-hook .side .logo{font:900 38px/.9 var(--display);letter-spacing:-.04em;text-transform:uppercase}
+.s-hook .side .logo i{font-style:italic;color:var(--mute-2);font-weight:800}
+.s-hook .side dl{margin-top:22px;display:grid;grid-template-columns:96px 12px 1fr;row-gap:7px;font:600 11.5px/1.35 var(--body);text-transform:uppercase;letter-spacing:.04em}
+.s-hook .side dd{color:var(--ink-2)}
+.s-hook .side .low{margin-top:auto;background:#242426;color:#efede7;padding:22px 28px 20px}
+.s-hook .side .low h4{font:700 14px var(--body);letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px}
+.s-hook .side .low li{list-style:none;display:block;padding:6px 0;font:600 13px/1.3 var(--body);text-transform:uppercase;letter-spacing:.03em}
+.s-hook .side .low li span{display:block;padding-left:30px;font:400 12.5px/1.35 var(--body);text-transform:none;letter-spacing:0;color:#a9a7a1;margin-top:2px}
+.s-hook .strip{position:absolute;left:0;right:0;bottom:0;height:158px;border-top:1px solid var(--line);display:flex;align-items:center;background:#F7F6F2}
+.s-hook .strip .bcw{padding:0 34px;display:flex;flex-direction:column;gap:6px;font-size:10px;letter-spacing:.08em}
+.s-hook .strip .bcw .barcode{height:46px}
+.s-hook .strip .meta{padding:0 34px;border-left:1px solid var(--line);display:grid;grid-template-columns:110px 12px 1fr;row-gap:8px;font:600 11.5px var(--body);text-transform:uppercase;letter-spacing:.04em;align-self:stretch;align-content:center}
+.s-hook .strip .meta dd{color:var(--mute)}
+.s-hook .strip .q{margin-left:auto;width:560px;align-self:stretch;background:#EDEBE6;display:flex;align-items:center;gap:20px;padding:0 34px}
+.s-hook .strip .q b{font:800 64px/1 var(--serif);color:var(--ink)}
+.s-hook .strip .q p{font:500 20px/1.3 var(--display);letter-spacing:-.01em}
+.s-hook .strip .q small{display:block;margin-top:8px;font:500 12px var(--body);color:var(--mute)}
+
+/* =========================================================
+   03 PROBLEMA — oscuro
+   ========================================================= */
+.s-prob .frame{position:absolute;inset:26px;border-radius:16px;background:linear-gradient(135deg,#171718,#0E0E0F);overflow:hidden;border:1px solid #232326}
+.s-prob h2{position:absolute;left:86px;top:84px;font:800 98px/.9 var(--display);letter-spacing:-.03em;text-transform:uppercase}
+.s-prob h2 .g{color:#8D8D91}
+.s-prob .hr{position:absolute;left:90px;top:300px;width:280px;height:1px;background:#4a4a4f}
+.s-prob .lede{position:absolute;left:90px;top:330px;width:560px;font-size:22px;line-height:1.45;color:#d9d7d1}
+.s-prob ul{position:absolute;left:90px;top:418px;width:630px;list-style:none}
+.s-prob li{display:grid;grid-template-columns:84px 1fr;gap:26px;padding:20px 0;border-bottom:1px solid #2c2c30}
+.s-prob li:last-child{border:0}
+.s-prob .ico{width:84px;height:84px;background:#262628;border:1px solid #333;display:grid;place-items:center;color:#e8e6e0}
+.s-prob .ico svg{width:34px;height:34px;stroke-width:1.4}
+.s-prob li h4{font:700 21px var(--display);text-transform:uppercase;letter-spacing:.01em;margin-top:6px}
+.s-prob li p{font-size:16.5px;line-height:1.45;color:#a8a6a0;margin-top:6px}
+.s-prob li p b{color:#fff;font-weight:600}
+.s-prob .art{right:26px;top:96px;width:690px;height:690px}
+
+/* =========================================================
+   04 SOLUCIÓN — overview
+   ========================================================= */
+.s-sol .frame{position:absolute;inset:26px;border-radius:12px;background:#F8F7F3;overflow:hidden}
+.s-sol h2{position:absolute;left:40px;top:26px;font-size:150px}
+.s-sol .serif{position:absolute;left:46px;top:410px;width:480px;font:400 27px/1.42 var(--serif);text-transform:uppercase;color:var(--ink-2);letter-spacing:.005em}
+.s-sol .nums{position:absolute;left:46px;top:650px;display:flex}
+.s-sol .nums div{padding:0 34px;border-left:1px solid var(--line)}
+.s-sol .nums div:first-child{padding-left:0;border:0}
+.s-sol .nums b{display:block;font:500 46px/1 var(--display);letter-spacing:-.03em}
+.s-sol .nums span{display:block;margin-top:12px;font:600 12px var(--body);text-transform:uppercase;letter-spacing:.06em}
+.s-sol .foot{position:absolute;left:46px;bottom:26px;display:flex;gap:24px;align-items:center;font:700 12px var(--body);text-transform:uppercase;letter-spacing:.06em}
+.s-sol .foot .sep{width:1px;height:20px;background:var(--line)}
+.s-sol .art{left:640px;top:0;width:390px;height:808px}
+.s-sol .url{position:absolute;left:640px;width:390px;bottom:14px;text-align:center;font:500 13px var(--body);letter-spacing:.12em;color:var(--mute)}
+.s-sol .col{position:absolute;right:0;top:0;width:478px;height:100%;border-left:1px solid var(--line)}
+.s-sol .row{height:25%;border-bottom:1px solid var(--line);display:grid;grid-template-columns:54px 1fr;gap:22px;align-content:center;padding:0 40px}
+.s-sol .row:last-child{border:0}
+.s-sol .row svg{width:32px;height:32px;stroke-width:1.8}
+.s-sol .row h4{font:700 22px var(--display);text-transform:uppercase;letter-spacing:.01em}
+.s-sol .row p{margin-top:8px;font-size:16px;line-height:1.45;color:var(--ink-2)}
+
+/* =========================================================
+   05 PROPUESTA DE VALOR
+   ========================================================= */
+.s-val .frame{position:absolute;inset:26px;border-radius:14px;background:#F8F7F3;overflow:hidden}
+.s-val h2{position:absolute;left:54px;top:46px;font:800 54px/1 var(--display);letter-spacing:-.02em;text-transform:uppercase}
+.s-val .hr{position:absolute;left:54px;right:54px;top:124px;height:1px;background:#1a1a1a}
+.s-val .lede{position:absolute;left:54px;top:156px;width:690px;font-size:23px;line-height:1.4;color:var(--ink-2)}
+.s-val .grid{position:absolute;left:54px;top:262px;width:720px}
+.s-val .rowlbl{font:700 12px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+.s-val .cells{display:grid;grid-template-columns:repeat(3,1fr)}
+.s-val .cell{padding:16px 22px 22px;text-align:center;border-left:1px solid var(--line)}
+.s-val .cell:first-child{border:0}
+.s-val .cell svg{width:46px;height:46px;stroke-width:1.4;margin:0 auto 12px;display:block}
+.s-val .cell h4{font:800 17px/1.15 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.s-val .cell p{margin-top:9px;font-size:14px;line-height:1.42;color:var(--ink-2)}
+.s-val .divider{height:1px;background:var(--line);margin:14px 0 18px}
+.s-val .shot{position:absolute;right:54px;top:156px;width:640px;height:620px;border-radius:14px;
+  background:linear-gradient(160deg,#DDE3DE,#C9D1CB 60%,#BFC7C1);overflow:hidden}
+.s-val .win{position:absolute;left:150px;top:44px;width:466px;height:516px;background:#fff;border-radius:12px;box-shadow:0 30px 60px rgba(20,30,25,.22),0 4px 12px rgba(20,30,25,.12);overflow:hidden;font-size:13px}
+.s-val .win .bar{height:34px;background:#F1F1F1;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid #e4e4e4}
+.s-val .win .bar i{width:10px;height:10px;border-radius:50%;background:#d0d0d0}
+.s-val .win .bar span{margin-left:14px;flex:1;background:#fff;border-radius:6px;height:20px;font-size:11px;color:#888;display:flex;align-items:center;padding:0 10px}
+.s-val .win .body{padding:18px 22px}
+.s-val .win .q{display:flex;gap:10px;align-items:center;background:#F4F4F8;border:1px solid #E3E3EE;border-radius:10px;padding:10px 12px;font-size:13.5px;color:#333}
+.s-val .win .q svg{width:18px;height:18px;color:var(--accent)}
+.s-val .win .chip{display:inline-block;margin:10px 6px 0 0;font:600 11px var(--body);padding:4px 9px;border-radius:999px;background:#EEEEFD;color:#4747c9}
+.s-val .win h5{margin:16px 0 6px;font:700 10.5px var(--body);letter-spacing:.12em;text-transform:uppercase;color:#8a8a90}
+.s-val .win .it{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #F0F0F0}
+.s-val .win .it b{font-weight:600;color:#222}
+.s-val .win .it span{color:#8a8a90;font-size:11.5px;text-align:right}
+.s-val .win .vital{font:700 9.5px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--ink);border-radius:4px;padding:2px 6px;margin-left:6px}
+.s-val .win .conv{font:700 9.5px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#555;background:#ececec;border-radius:4px;padding:2px 6px;margin-left:6px}
+.s-val .win .br{display:grid;grid-template-columns:100px 1fr 30px;gap:10px;align-items:center;padding:5px 0}
+.s-val .win .br .b{height:8px;border-radius:9px;background:#EEEEFD;overflow:hidden}
+.s-val .win .br .b i{display:block;height:100%;background:var(--accent)}
+.s-val .win .br em{font-style:normal;color:#555;font-size:12px}
+.s-val .phone{position:absolute;left:18px;bottom:40px;width:150px;height:250px;background:#111;border-radius:24px;padding:8px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.s-val .phone div{width:100%;height:100%;background:#fff;border-radius:17px;padding:16px 12px;font-size:9.5px;color:#333}
+.s-val .phone b{display:block;font:700 12px var(--display);margin-bottom:10px}
+.s-val .phone .mic{width:54px;height:54px;border-radius:50%;background:var(--accent);margin:22px auto 12px;display:grid;place-items:center;color:#fff}
+.s-val .phone .mic svg{width:24px;height:24px}
+.s-val .phone p{text-align:center;line-height:1.4;color:#666}
+
+/* =========================================================
+   06 SEGMENTO — capability
+   ========================================================= */
+.s-seg .frame{position:absolute;inset:26px;border-radius:18px;background:#F2F1EE;overflow:hidden}
+.s-seg h2{position:absolute;left:52px;top:50px;font-size:104px}
+.s-seg .lede{position:absolute;left:54px;top:262px;width:470px;font-size:19px;line-height:1.48;color:var(--ink-2)}
+.s-seg .art{left:54px;top:372px;width:470px;height:330px;border-radius:6px}
+.s-seg .cards{position:absolute;left:568px;top:52px;width:956px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.s-seg .card{height:318px;background:#E6E5E1;border-radius:6px;padding:26px 26px;position:relative}
+.s-seg .card.hi{background:var(--accent);color:#fff}
+.s-seg .card .n{font:500 17px var(--body)}
+.s-seg .card h4{margin-top:4px;font:700 17px/1.2 var(--body);text-transform:uppercase;letter-spacing:.02em;padding-bottom:16px;border-bottom:1px solid rgba(0,0,0,.18)}
+.s-seg .card.hi h4{border-color:rgba(255,255,255,.4)}
+.s-seg .card .ring{position:absolute;right:22px;top:24px;width:15px;height:15px;border-radius:50%;background:#fff;opacity:.9}
+.s-seg .card:not(.hi) .ring{background:#f6f6f4}
+.s-seg .card svg{width:44px;height:44px;stroke-width:1.3;margin:30px 0 22px}
+.s-seg .card p{font-size:15px;line-height:1.48}
+.s-seg .card:not(.hi) p{color:var(--ink-2)}
+.s-seg .stats{position:absolute;left:54px;right:340px;bottom:48px;border-top:1px solid #b9b8b3;padding-top:26px;display:flex}
+.s-seg .stats div{display:flex;align-items:center;gap:14px;padding:0 28px;border-left:1px solid var(--line)}
+.s-seg .stats div:first-child{padding-left:0;border:0}
+.s-seg .stats b{font:500 50px/1 var(--display);color:var(--accent);letter-spacing:-.03em}
+.s-seg .stats span{font:600 11.5px/1.35 var(--body);text-transform:uppercase;letter-spacing:.04em;max-width:150px}
+.s-seg .go{position:absolute;right:54px;bottom:40px;width:270px;height:96px;background:#E3E2DE;border-radius:6px;display:flex;align-items:center;gap:16px;padding:0 22px;font:600 15px/1.3 var(--body)}
+.s-seg .go .c{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.s-seg .go .c svg{width:20px;height:20px}
+
+/* =========================================================
+   07 HECHO / FALTA — workflow
+   ========================================================= */
+.s-done .frame{position:absolute;inset:26px;border-radius:12px;background:#F8F7F4;overflow:hidden}
+.s-done h2{position:absolute;left:52px;top:44px;font-size:124px}
+.s-done .aside{position:absolute;right:66px;top:60px;width:390px;font-size:17px;line-height:1.5;color:var(--ink-2)}
+.s-done .live{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;font:700 12px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.s-done .live i{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(108,108,242,.18)}
+.s-done .flow{position:absolute;left:52px;right:52px;top:300px;height:282px;border:1px solid #D8D6D1;border-radius:12px;background:#FBFAF8;display:grid;grid-template-columns:repeat(6,1fr);padding:34px 28px 0}
+.s-done .step{position:relative;padding-right:22px}
+.s-done .step .c{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.s-done .step .c svg{width:30px;height:30px;stroke-width:1.6}
+.s-done .step:not(:last-child)::after{content:"";position:absolute;left:84px;right:12px;top:33px;border-top:2px dotted #8b8b90}
+.s-done .step b{display:block;margin-top:20px;font:800 28px var(--display);color:var(--accent);letter-spacing:-.01em}
+.s-done .step h4{margin-top:4px;font:700 15px var(--body);text-transform:uppercase;letter-spacing:.03em}
+.s-done .step p{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--ink-2)}
+.s-done .panel{position:absolute;left:52px;right:52px;top:604px;height:222px;background:#ECEBE8;border:1px solid #DDDBD6;border-radius:12px;display:grid;grid-template-columns:1.25fr 1fr;padding:28px 34px}
+.s-done .panel h5{font:700 14px var(--body);letter-spacing:.06em;text-transform:uppercase;margin-bottom:22px}
+.s-done .kpis{display:flex;border-right:1px solid #c9c7c2;padding-right:20px}
+.s-done .kpi{display:flex;gap:12px;align-items:center;padding:0 18px;border-left:1px solid #cfcdc8}
+.s-done .kpi:first-child{padding-left:0;border:0}
+.s-done .kpi .c{width:46px;height:46px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.s-done .kpi .c.k{background:var(--ink)}
+.s-done .kpi .c svg{width:22px;height:22px}
+.s-done .kpi b{display:block;font:800 30px/1 var(--display);letter-spacing:-.02em}
+.s-done .kpi span{display:block;font-size:12.5px;line-height:1.3;color:var(--ink-2);margin-top:3px}
+.s-done .todo{padding-left:36px}
+.s-done .todo ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:14px 26px}
+.s-done .todo li{display:flex;gap:10px;font-size:14.5px;line-height:1.35;color:var(--ink-2)}
+.s-done .todo li svg{width:20px;height:20px;color:#77777c;margin-top:1px}
+
+/* =========================================================
+   08 MERCADO — dashboard
+   ========================================================= */
+.s-mkt .frame{position:absolute;inset:26px;border-radius:18px;background:#F5F4F1;overflow:hidden}
+.s-mkt h2{position:absolute;left:50px;top:50px;font-size:118px}
+.s-mkt .lede{position:absolute;left:54px;top:286px;width:330px;font-size:19px;line-height:1.7;color:var(--ink-2)}
+.s-mkt .lede small{display:block;margin-top:18px;font-size:13px;line-height:1.5;color:var(--mute)}
+.s-mkt .foot{position:absolute;left:54px;bottom:34px;display:flex;gap:26px;align-items:center;font:700 11.5px var(--body);text-transform:uppercase;letter-spacing:.06em}
+.s-mkt .box{position:absolute;background:#FBFBFA;border:1px solid #E2E1DD;border-radius:12px;padding:20px 22px}
+.s-mkt .kpi .ic{width:40px;height:40px;border-radius:8px;background:#E9E9FC;color:var(--accent);display:grid;place-items:center}
+.s-mkt .kpi .ic.g{background:#ECECEA;color:#444}
+.s-mkt .kpi .ic svg{width:21px;height:21px}
+.s-mkt .kpi h6{margin-top:16px;font:600 12px var(--body);letter-spacing:.05em;text-transform:uppercase}
+.s-mkt .kpi b{display:block;margin-top:6px;font:800 44px/1 var(--display);letter-spacing:-.03em;white-space:nowrap}
+.s-mkt .kpi b.sm{font-size:36px}
+.s-mkt .kpi span{display:block;margin-top:8px;font-size:12px;color:var(--mute)}
+.s-mkt .kpi .est{display:inline-block;font:700 9.5px var(--body);letter-spacing:.08em;text-transform:uppercase;background:#FFF1D6;color:#8a5a00;border-radius:4px;padding:2px 6px;margin-left:4px;vertical-align:2px}
+.s-mkt .box h6.t{font:700 13px var(--body);letter-spacing:.05em;text-transform:uppercase}
+.s-mkt .legend{display:flex;gap:16px;font-size:11.5px;color:var(--mute);margin-top:6px}
+.s-mkt .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.s-mkt .chart svg{position:absolute;left:14px;right:14px;bottom:12px}
+.s-mkt .tt li{list-style:none;display:grid;grid-template-columns:92px 1fr 36px;gap:10px;align-items:center;padding:6px 0;font-size:12.5px}
+.s-mkt .tt li .b{height:8px;border-radius:9px;background:#EEEEF8;overflow:hidden}
+.s-mkt .tt li .b i{display:block;height:100%;background:var(--accent-2)}
+.s-mkt .tt li.hi{font-weight:700}
+.s-mkt .tt li.hi .b i{background:var(--accent)}
+.s-mkt .tt li em{font-style:normal;text-align:right}
+.s-mkt .ins li{list-style:none;display:grid;grid-template-columns:40px 1fr;gap:12px;padding:8px 0}
+.s-mkt .ins .c{width:38px;height:38px;border-radius:50%;background:#E9E9FC;color:var(--accent);display:grid;place-items:center}
+.s-mkt .ins .c svg{width:19px;height:19px}
+.s-mkt .ins b{display:block;font:700 13.5px/1.2 var(--body)}
+.s-mkt .ins span{display:block;font-size:12px;line-height:1.35;color:var(--mute);margin-top:2px}
+
+/* =========================================================
+   09 MODELO DE NEGOCIO — canvas
+   ========================================================= */
+.s-bmc .frame{position:absolute;inset:26px;border-radius:18px;background:#F2F1EE;overflow:hidden}
+.s-bmc h2{position:absolute;left:50px;top:44px;font-size:92px}
+.s-bmc .aside{position:absolute;right:56px;top:56px;width:440px;font-size:16.5px;line-height:1.5;color:var(--ink-2)}
+.s-bmc .aside b{color:var(--ink)}
+.s-bmc .cv{position:absolute;left:50px;right:50px;top:176px;bottom:44px;display:grid;
+  grid-template-columns:repeat(10,1fr);grid-template-rows:1fr 1fr .82fr;gap:12px}
+.s-bmc .b{background:#E6E5E1;border-radius:6px;padding:16px 18px;position:relative;overflow:hidden}
+.s-bmc .b.hi{background:var(--accent);color:#fff}
+.s-bmc .b .n{font:500 13px var(--body)}
+.s-bmc .b h4{margin-top:2px;font:700 14px/1.2 var(--body);text-transform:uppercase;letter-spacing:.04em;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.16)}
+.s-bmc .b.hi h4{border-color:rgba(255,255,255,.38)}
+.s-bmc .b svg{position:absolute;right:16px;top:16px;width:24px;height:24px;stroke-width:1.5;opacity:.75}
+.s-bmc .b p{margin-top:10px;font-size:13.5px;line-height:1.42}
+.s-bmc .b:not(.hi) p{color:var(--ink-2)}
+.s-bmc .b p + p{margin-top:8px}
+.s-bmc .b p b{font-weight:700}
+.s-bmc .b.hi p b{color:#fff}
+.s-bmc .socios{grid-column:1/3;grid-row:1/3}
+.s-bmc .act{grid-column:3/5;grid-row:1/2}
+.s-bmc .rec{grid-column:3/5;grid-row:2/3}
+.s-bmc .prop{grid-column:5/7;grid-row:1/3}
+.s-bmc .rel{grid-column:7/9;grid-row:1/2}
+.s-bmc .can{grid-column:7/9;grid-row:2/3}
+.s-bmc .seg{grid-column:9/11;grid-row:1/3}
+.s-bmc .cost{grid-column:1/6;grid-row:3/4}
+.s-bmc .ing{grid-column:6/11;grid-row:3/4;background:#1A1A1C;color:#F2F0EA}
+.s-bmc .ing h4{border-color:rgba(255,255,255,.2)}
+.s-bmc .ing p{color:#d6d4ce!important}
+.s-bmc .ing .price{display:flex;align-items:baseline;gap:14px;margin-top:10px}
+.s-bmc .ing .price b{font:800 52px/1 var(--display);color:var(--accent-2);letter-spacing:-.03em}
+.s-bmc .ing .badge{position:absolute;right:18px;bottom:16px;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:999px;padding:8px 14px;font:700 12px var(--body);letter-spacing:.05em;text-transform:uppercase}
+.s-bmc .ing .badge svg{position:static;width:16px;height:16px;opacity:1}
+.s-bmc .prop .big{font:700 20px/1.25 var(--display);margin-top:14px;letter-spacing:-.01em}
+
+/* =========================================================
+   10 ROADMAP
+   ========================================================= */
+.s-road .frame{position:absolute;inset:26px;border-radius:18px;background:#F8F6F1;overflow:hidden}
+.s-road h2{position:absolute;left:64px;top:58px;font:800 54px/1 var(--display);text-transform:uppercase;letter-spacing:-.02em}
+.s-road .sub{position:absolute;left:64px;top:126px;font-size:20px;color:var(--ink-2)}
+.s-road .hr{position:absolute;left:64px;right:64px;top:184px;height:1px;background:#BDBBB5}
+.s-road .phases{position:absolute;left:64px;right:64px;top:230px;display:grid;grid-template-columns:repeat(4,1fr);gap:40px}
+.s-road .ph small{font:700 13px var(--body);letter-spacing:.06em;text-transform:uppercase}
+.s-road .ph h3{margin-top:16px;font:800 54px/1 var(--display);text-transform:uppercase;letter-spacing:-.03em}
+.s-road .ph p{margin-top:14px;font-size:15.5px;line-height:1.5;color:var(--ink-2);min-height:94px}
+.s-road .chip{display:inline-block;margin-top:14px;padding:8px 18px;border-radius:999px;font:700 14px var(--body);letter-spacing:.02em}
+.s-road .chip.k{background:var(--ink);color:#fff}.s-road .chip.a{background:var(--accent);color:#fff}
+.s-road .chip.g{background:#DCE0DA;color:#222}.s-road .chip.o{border:1.5px solid var(--ink)}
+.s-road .line{position:absolute;left:64px;right:64px;top:574px;height:2px;background:#222}
+.s-road .line::after{content:"";position:absolute;right:-2px;top:-7px;border-left:14px solid #222;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.s-road .tick{position:absolute;top:516px;width:2px;height:54px;border-left:2px dotted #8b8b90}
+.s-road .dot{position:absolute;top:565px;width:20px;height:20px;border-radius:50%;margin-left:-9px}
+.s-road .mission{position:absolute;left:64px;top:640px;width:610px;height:170px;background:#EDE8DE;border-radius:8px;display:flex;align-items:center;gap:28px;padding:0 36px}
+.s-road .mission .c{width:84px;height:84px;border-radius:50%;background:#1d1d1f;color:#fff;display:grid;place-items:center;flex:none}
+.s-road .mission .c svg{width:38px;height:38px;stroke-width:1.5}
+.s-road .mission h5{font:700 17px var(--body);text-transform:uppercase;letter-spacing:.04em}
+.s-road .mission p{margin-top:8px;font-size:17px;line-height:1.45;color:var(--ink-2)}
+.s-road .nums{position:absolute;left:712px;right:64px;top:640px;height:170px;border:1px solid #9d9b95;border-radius:10px;display:grid;grid-template-columns:repeat(3,1fr);align-items:center}
+.s-road .nums div{padding:0 34px;border-left:1px solid #cfcdc7}
+.s-road .nums div:first-child{border:0}
+.s-road .nums b{display:block;font:800 46px/1 var(--display);letter-spacing:-.03em}
+.s-road .nums h6{margin-top:10px;font:700 15px var(--body)}
+.s-road .nums span{display:block;margin-top:4px;font-size:13px;color:var(--mute);line-height:1.35}
+
+/* =========================================================
+   11 EQUIPO
+   ========================================================= */
+.s-team .frame{position:absolute;inset:26px;border-radius:12px;background:#F8F7F3;overflow:hidden}
+.s-team h2{position:absolute;left:40px;top:26px;font-size:150px}
+.s-team .serif{position:absolute;left:46px;top:400px;width:520px;font:400 27px/1.42 var(--serif);text-transform:uppercase;color:var(--ink-2)}
+.s-team .nums{position:absolute;left:46px;top:650px;display:flex}
+.s-team .nums div{padding:0 34px;border-left:1px solid var(--line)}
+.s-team .nums div:first-child{padding-left:0;border:0}
+.s-team .nums b{display:block;font:500 46px/1 var(--display);letter-spacing:-.03em}
+.s-team .nums span{display:block;margin-top:12px;font:600 12px var(--body);text-transform:uppercase;letter-spacing:.06em}
+.s-team .foot{position:absolute;left:46px;bottom:26px;display:flex;gap:24px;align-items:center;font:700 12px var(--body);text-transform:uppercase;letter-spacing:.06em}
+.s-team .art{left:640px;top:0;width:390px;height:848px}
+.s-team .col{position:absolute;right:0;top:0;width:478px;height:100%;border-left:1px solid var(--line)}
+.s-team .row{height:25%;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px 1fr;gap:20px;align-content:center;padding:0 40px}
+.s-team .row:last-child{border:0}
+.s-team .row .av{width:58px;height:58px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:800 20px var(--display);letter-spacing:-.02em}
+.s-team .row .av.a{background:var(--accent)}
+.s-team .row .av svg{width:26px;height:26px}
+.s-team .row h4{font:700 22px var(--display);text-transform:uppercase;letter-spacing:.01em}
+.s-team .row h4 small{display:block;font:600 12px var(--body);letter-spacing:.08em;color:var(--accent);margin-top:4px}
+.s-team .row p{margin-top:8px;font-size:15.5px;line-height:1.45;color:var(--ink-2)}
+
+/* =========================================================
+   12 CIERRE
+   ========================================================= */
+.s-end{background:var(--paper)}
+.s-end .panel{position:absolute;left:26px;right:26px;top:212px;bottom:26px;background:var(--dark);border-radius:16px;overflow:hidden}
+.s-end h2{position:absolute;left:58px;top:26px;font-size:214px;color:var(--ink);z-index:3}
+.s-end h2 .l2{display:block;color:#F2F0EA;margin-top:14px}
+.s-end .art{right:0;top:0;width:820px;height:100%;opacity:.9;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.s-end .hr{position:absolute;left:64px;top:452px;width:820px;height:1px;background:var(--line-d);z-index:3}
+.s-end .tag{position:absolute;left:64px;top:482px;width:860px;font:700 34px/1.14 var(--display);color:var(--accent-2);text-transform:uppercase;z-index:3}
+.s-end .frase{position:absolute;left:64px;top:584px;width:720px;font-size:21px;line-height:1.45;color:#e6e4de;z-index:3}
+.s-end .ask{position:absolute;left:64px;top:672px;width:820px;z-index:3;display:flex;gap:20px;align-items:center;border:1px solid var(--line-d);border-radius:12px;padding:18px 22px;background:rgba(255,255,255,.03)}
+.s-end .ask .c{width:46px;height:46px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}
+.s-end .ask .c svg{width:22px;height:22px}
+.s-end .ask small{display:block;font:700 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#9e9c96}
+.s-end .ask p{font:600 19px/1.35 var(--display);color:#fff;margin-top:4px}
+.s-end .foot{position:absolute;left:26px;right:26px;bottom:26px;height:84px;border-top:1px solid var(--line-d);display:flex;align-items:center;padding:0 38px;z-index:3;color:#e9e7e1;font:600 13px var(--body);text-transform:uppercase;letter-spacing:.05em;gap:38px}
+.s-end .foot span{color:#9e9c96;font-weight:500}
+
+/* ---------- impresión: una lámina por página ---------- */
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{overflow:visible;background:#fff}
+  #viewport{position:static;display:block}
+  #deck{transform:none!important;width:1600px;height:auto}
+  .slide{position:relative;opacity:1;visibility:visible;border-radius:0;page-break-after:always;break-after:page}
+  #count,.nav,#notes,#timer,#help{display:none!important}
+}
+</style>
+</head>
+<body class="fresh">
+<div id="viewport"><div id="deck">
+
+<!-- ======================= 01 PORTADA ======================= -->
+<section class="slide s-cover" data-t="5" data-art="sculpture">
+  <div class="panel"><div class="art" data-art="sculpture" data-foto="portada"></div></div>
+  <h1 class="mega" data-w="1480">Guía de<span class="l2">Ruta</span></h1>
+  <div class="hr"></div>
+  <div class="tag">Quién sabe de tu seguro,<br>comuna por comuna.</div>
+  <div class="kw"><ul><li>Permisos</li><li>Seguros</li><li>Corredoras</li><li>Territorio</li></ul><svg class="i" data-i="arrowUR"></svg></div>
+  <div class="ver"><b>///</b><span>Versión 1.0<br>Diciembre 2026</span></div>
+  <div class="stamp"><span class="yr">2026</span><span class="big">Hack Infra<br>Futuro</span></div>
+  <div class="foot">
+    <div><span>Presentado por</span>JP y Martín</div>
+    <div><span>Track</span>Sociedad, Ciudades y Territorio</div>
+    <div><span>Sitio</span>hack-infrafuturo-zeta.vercel.app</div>
+    <div class="bc"><span class="barcode" data-seed="3"></span>Datos públicos · CMF · SII · INE</div>
+  </div>
+  <aside class="notes">
+    <p><em>[0:00–0:05]</em> (Un segundo de silencio. Mirar al jurado.) La portada no se lee: se muestra mientras arranca el hook.</p>
+  </aside>
+</section>
+
+<!-- ======================= 02 HOOK ======================= -->
+<section class="slide s-hook" data-t="18">
+  <div class="frame">
+    <h2 class="mega" data-w="820">Un fletero,<br>una multa</h2>
+    <div class="script">Victoria → Temuco</div>
+    <svg class="swash" viewBox="0 0 470 40" fill="none" stroke="#6C6CF2" stroke-width="2.2" stroke-linecap="round"><path d="M6 30 C 120 18, 260 14, 462 8"/></svg>
+    <div class="lede">
+      <h3>Nadie le dijo qué papel necesitaba,<br>ni qué seguro lo protegía.</h3>
+      <p>Lleva carga por La Araucanía. Lo paran en la ruta y no trae guía de despacho. No es irresponsable: no sabía a quién preguntar.</p>
+    </div>
+    <div class="big">$2,4 M</div>
+    <div class="stats">
+      <div class="stat"><div class="dot"><svg class="i" data-i="alert"></svg></div><div><b>$2,4 M</b><small>de multa</small><span>por llevar carga sin guía de despacho</span></div></div>
+      <div class="stat"><div class="dot"><svg class="i" data-i="clock"></svg></div><div><b>6 días</b><small>de clausura</small><span>sin trabajar, con el camión parado</span></div></div>
+      <div class="stat"><div class="dot"><svg class="i" data-i="users"></svg></div><div><b>66 de 100</b><small>microemprendedores informales</small><span>en La Araucanía, la más alta del país</span></div></div>
+    </div>
+    <div class="art" data-art="facade" data-foto="hook"></div>
+    <div class="side">
+      <div class="top">
+        <div class="logo"><i>//</i>Caso<br>Araucanía</div>
+        <dl><dt>Rubro</dt><dt>:</dt><dd>Transporte de carga</dd><dt>Ruta</dt><dt>:</dt><dd>Victoria → Temuco</dd><dt>Región</dt><dt>:</dt><dd>La Araucanía</dd><dt>Le faltó</dt><dt>:</dt><dd>Guía de despacho</dd><dt>Corredoras</dt><dt>:</dt><dd>17 de transporte en la región</dd></dl>
+      </div>
+      <div class="low">
+        <h4>Lo que no sabía</h4>
+        <ul>
+          <li>01 Qué papel llevar<span>El permiso, con su norma</span></li>
+          <li>02 Qué seguro lo cubre<span>Y cuál es vital para su rubro</span></li>
+          <li>03 Quién sabe de eso<span>Una corredora que coloque transporte</span></li>
+          <li>04 Dónde está<span>Cerca de él, no en Santiago</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="strip">
+      <div class="bcw"><span class="barcode" data-seed="7"></span>CASO DE LA DEMO · 2026</div>
+      <dl class="meta"><dt>Informalidad</dt><dt>:</dt><dd>INE, EME VIII 2025</dd><dt>Corredoras</dt><dt>:</dt><dd>CMF, FECU dic-2025</dd><dt>Región</dt><dt>:</dt><dd>IX · La Araucanía</dd></dl>
+      <div class="q"><b>“</b><div><p>No necesitaba un abogado.<br>Necesitaba saber a quién llamar.</p><small>— El hilo de este pitch</small></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><em>[0:05–0:23 · 18 s]</em> Un fletero de La Araucanía lleva carga de Victoria a Temuco. Lo paran en la ruta: no trae guía de despacho.</p>
+    <p>(Pausa de dos segundos.) <b>Dos millones cuatrocientos mil pesos de multa. Y seis días con el negocio cerrado.</b></p>
+    <p>Nadie le dijo qué papel necesitaba. Ni qué seguro lo protegía.</p>
+  </aside>
+</section>
+
+<!-- ======================= 03 PROBLEMA ======================= -->
+<section class="slide s-prob dark" data-t="20">
+  <div class="frame">
+    <h2>El<br><span class="g">Problema</span></h2>
+    <div class="hr"></div>
+    <p class="lede">La pyme que quiere hacer las cosas bien choca con un registro que no distingue a nadie.</p>
+    <ul>
+      <li><div class="ico"><svg class="i" data-i="list"></svg></div><div><h4>1.092 corredoras, ningún filtro</h4><p>El registro no dice quién sabe de transporte y quién de construcción. <b>Todas se ven iguales.</b></p></div></li>
+      <li><div class="ico"><svg class="i" data-i="scale"></svg></div><div><h4>La ley lo permite. Nadie lo hace</h4><p>El <b>art. 58 del DFL 251</b> deja a la CMF subdividir el registro por ramos. No lo hace.</p></div></li>
+      <li><div class="ico"><svg class="i" data-i="pin"></svg></div><div><h4>Y todo queda en Santiago</h4><p><b>68 de cada 100</b> corredoras están en la RM. En Aysén hay una.</p></div></li>
+    </ul>
+    <div class="art" data-art="stairs" data-foto="problema"></div>
+    <div class="src" style="left:90px;bottom:30px">Fuentes: CMF, FECU de corredoras PJ, dic-2025 (743 de 1.092 en la RM) · DFL 251 de 1931, art. 58.</div>
+  </div>
+  <aside class="notes">
+    <p><em>[0:23–0:43 · 20 s]</em> Y no es un caso raro. Cuando una pyme busca un corredor, encuentra un registro de 1.092 corredoras. Todas iguales: no dice quién sabe de transporte, quién de construcción.</p>
+    <p>Lo curioso: el artículo 58 del DFL 251 le permite a la CMF ordenarlo por ramo. <b>No lo hace.</b></p>
+    <p>Y 68 de cada 100 corredoras están en Santiago. La pyme de regiones queda lejos del que sabe.</p>
+  </aside>
+</section>
+
+<!-- ======================= 04 SOLUCIÓN ======================= -->
+<section class="slide s-sol" data-t="15">
+  <div class="frame">
+    <h2 class="mega" data-w="590">La<br>Solución</h2>
+    <p class="serif">Cuéntanos qué haces y dónde. Te decimos qué papeles, qué seguros y quién te los coloca cerca.</p>
+    <div class="nums"><div><b>10</b><span>Rubros</span></div><div><b>31</b><span>Actividades</span></div><div><b>346</b><span>Comunas</span></div></div>
+    <div class="foot"><span class="barcode" data-seed="11"></span><span>Guía de Ruta®</span><span class="sep"></span><span>©2026</span></div>
+    <div class="art" data-art="corner" data-foto="solucion"></div>
+    <div class="url">hack-infrafuturo-zeta.vercel.app</div>
+    <div class="col">
+      <div class="row"><svg class="i" data-i="doc"></svg><div><h4>Permisos</h4><p>Los que necesitas para operar, cada uno con su norma y su fuente.</p></div></div>
+      <div class="row"><svg class="i" data-i="shield"></svg><div><h4>Seguros</h4><p>Separados entre los vitales para tu rubro y los convenientes.</p></div></div>
+      <div class="row"><svg class="i" data-i="users"></svg><div><h4>Corredoras</h4><p>Las que de verdad colocan ese seguro, cerca de ti.</p></div></div>
+      <div class="row"><svg class="i" data-i="map"></svg><div><h4>Territorio</h4><p>El mapa de dónde faltan especialistas, región por región.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><em>[0:43–0:58 · 15 s]</em> Por eso hicimos Guía de Ruta. La pyme cuenta qué hace y dónde, en sus palabras o hablando.</p>
+    <p>Recibe tres respuestas: qué permisos necesita, qué seguros le sirven y qué corredoras saben de esos seguros, cerca de ella. Funciona para 10 rubros y todas las comunas.</p>
+  </aside>
+</section>
+
+<!-- ======================= 05 PROPUESTA DE VALOR ======================= -->
+<section class="slide s-val" data-t="15">
+  <div class="frame">
+    <h2>Propuesta de valor</h2>
+    <div class="hr"></div>
+    <p class="lede">Dos lados que se alimentan entre sí: la pyme llega gratis, y la corredora paga por encontrarla.</p>
+    <div class="grid">
+      <div class="rowlbl">Para la pyme</div>
+      <div class="cells">
+        <div class="cell"><svg class="i" data-i="target"></svg><h4>Gratis, siempre</h4><p>No paga por buscar ni por contactar.</p></div>
+        <div class="cell"><svg class="i" data-i="doc"></svg><h4>Con norma y fuente</h4><p>Cada dato trae su ley y su URL. Si no está verificado, se dice.</p></div>
+        <div class="cell"><svg class="i" data-i="pin"></svg><h4>Cerca de ti</h4><p>Especialistas en tu ramo, en tu región.</p></div>
+      </div>
+      <div class="divider"></div>
+      <div class="rowlbl">Para la corredora</div>
+      <div class="cells">
+        <div class="cell"><svg class="i" data-i="users"></svg><h4>Demanda que calza</h4><p>Pymes que buscan justo el ramo que ella sabe colocar.</p></div>
+        <div class="cell"><svg class="i" data-i="chart"></svg><h4>Puntaje con datos públicos</h4><p>Lo que intermedia de verdad, ramo por ramo, según la CMF.</p></div>
+        <div class="cell"><svg class="i" data-i="shield"></svg><h4>Pagar no compra puntaje</h4><p>El pago da visibilidad, no posición. Separado en el diseño.</p></div>
+      </div>
+    </div>
+    <div class="shot">
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><span>hack-infrafuturo-zeta.vercel.app</span></div>
+        <div class="body">
+          <div class="q"><svg class="i" data-i="mic"></svg>“Tengo un camión y llevo carga entre Victoria y Temuco”</div>
+          <span class="chip">Transporte de carga</span><span class="chip">La Araucanía</span><span class="chip">Victoria</span>
+          <h5>Permisos</h5>
+          <div class="it"><b>Inicio de actividades</b><span>Código Tributario (DL 830)</span></div>
+          <div class="it"><b>Revisión técnica</b><span>DS 156/1990 MTT</span></div>
+          <h5>Seguros</h5>
+          <div class="it"><b>SOAP del vehículo de carga<span class="vital">vital</span></b><span>Ley 18.490</span></div>
+          <div class="it"><b>Carga y mercadería en tránsito<span class="conv">conveniente</span></b><span>Código de Comercio</span></div>
+          <h5>Corredoras · Transporte terrestre · 17 en la región</h5>
+          <div class="br"><em>Especialista 1</em><div class="b"><i style="width:82%"></i></div><em>66</em></div>
+          <div class="br"><em>Especialista 2</em><div class="b"><i style="width:70%"></i></div><em>56</em></div>
+          <div class="br"><em>Especialista 3</em><div class="b"><i style="width:61%"></i></div><em>49</em></div>
+        </div>
+      </div>
+      <div class="phone"><div><b>Guía de Ruta</b><div class="mic"><svg class="i" data-i="mic"></svg></div><p>Cuéntanos qué haces y dónde</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><em>[0:58–1:13 · 15 s]</em> El valor está en que los dos lados se alimentan. Para la pyme es gratis, y cada permiso trae su norma y su fuente: si no está verificado, lo decimos.</p>
+    <p>La corredora recibe pymes que buscan justo lo que ella sabe colocar. Y lo importante: <b>pagar no compra puntaje</b>.</p>
+    <p class="mute">(Los puntajes del mockup son ilustrativos; en la demo se ven los reales.)</p>
+  </aside>
+</section>
+
+<!-- ======================= 06 SEGMENTO ======================= -->
+<section class="slide s-seg" data-t="10">
+  <div class="frame">
+    <h2 class="mega" data-w="495">A quién<br>servimos.</h2>
+    <p class="lede">Dos clientes unidos por el mismo dato: qué hace la pyme y en qué comuna está.</p>
+    <div class="art" data-art="corner2" data-foto="segmento"></div>
+    <div class="cards">
+      <div class="card hi"><span class="ring"></span><div class="n">01.</div><h4>Pymes y startups</h4><svg class="i" data-i="store"></svg><p>Formales o por formalizarse, en cualquier comuna. Usan el servicio gratis.</p></div>
+      <div class="card"><span class="ring"></span><div class="n">02.</div><h4>Corredoras especialistas</h4><svg class="i" data-i="shield"></svg><p>Pagan por recibir a las pymes que buscan el ramo que ellas colocan.</p></div>
+      <div class="card"><span class="ring"></span><div class="n">03.</div><h4>Canal · web y voz</h4><svg class="i" data-i="mic"></svg><p>La pyme cuenta su negocio en sus palabras, escribiendo o hablando.</p></div>
+      <div class="card"><span class="ring"></span><div class="n">04.</div><h4>Canal · gremios y municipios</h4><svg class="i" data-i="building"></svg><p>Fomento productivo y gremios regionales: donde ya llegan las pymes.</p></div>
+      <div class="card"><span class="ring"></span><div class="n">05.</div><h4>Relación · autoservicio</h4><svg class="i" data-i="repeat"></svg><p>La pyme resuelve sola, en minutos, y vuelve cuando cambia su negocio.</p></div>
+      <div class="card"><span class="ring"></span><div class="n">06.</div><h4>Relación · contacto directo</h4><svg class="i" data-i="message"></svg><p>La corredora recibe a la pyme con su rubro, su comuna y sus seguros.</p></div>
+    </div>
+    <div class="stats">
+      <div><b>147 mil</b><span>empresas de transporte y almacenamiento</span></div>
+      <div><b>66%</b><span>de informalidad en La Araucanía</span></div>
+      <div><b>17</b><span>corredoras de transporte ahí</span></div>
+    </div>
+    <div class="go"><span class="c"><svg class="i" data-i="arrowR"></svg></span>Partimos por transporte en La Araucanía</div>
+    <div class="src" style="left:54px;bottom:16px">SII vía BCN, rubro H 2024 (147.485) · INE EME VIII 2025 · CMF FECU dic-2025.</div>
+  </div>
+  <aside class="notes">
+    <p><em>[1:13–1:23 · 10 s]</em> Servimos a dos clientes: la pyme, que usa gratis, y la corredora especialista, que paga.</p>
+    <p>Llegamos por la web y por voz, y por los gremios y municipios donde ya están las pymes. Partimos por transporte en La Araucanía.</p>
+  </aside>
+</section>
+
+<!-- ======================= 07 HECHO / FALTA ======================= -->
+<section class="slide s-done" data-t="45">
+  <div class="frame">
+    <h2 class="mega" data-w="1000">Lo que<br>ya funciona</h2>
+    <div class="aside"><div class="live"><i></i>Demo en vivo</div><br>Corre de punta a punta, desde los datos guardados: no depende de APIs en vivo. Este es el recorrido.</div>
+    <div class="flow">
+      <div class="step"><div class="c" style="background:#6C6CF2"><svg class="i" data-i="mic"></svg></div><b>01</b><h4>Cuenta</h4><p>“Tengo un camión y llevo carga en La Araucanía.” Escrito o hablado.</p></div>
+      <div class="step"><div class="c" style="background:#7A7AF3"><svg class="i" data-i="doc"></svg></div><b>02</b><h4>Permisos</h4><p>Lo que necesita para operar, cada uno con su norma.</p></div>
+      <div class="step"><div class="c" style="background:#A5A5F7"><svg class="i" data-i="shield"></svg></div><b>03</b><h4>Seguros</h4><p>El SOAP, que es obligatorio, arriba. La carga, después.</p></div>
+      <div class="step"><div class="c" style="background:#6C6CF2"><svg class="i" data-i="users"></svg></div><b>04</b><h4>Corredoras</h4><p>17 con transporte terrestre en la región, con su puntaje a la vista.</p></div>
+      <div class="step"><div class="c" style="background:#7A7AF3"><svg class="i" data-i="map"></svg></div><b>05</b><h4>Mapa</h4><p>Dónde faltan especialistas, región por región.</p></div>
+      <div class="step"><div class="c" style="background:#151517"><svg class="i" data-i="building"></svg></div><b>06</b><h4>Otro rubro</h4><p>Un clic a Construcción: el mismo mecanismo.</p></div>
+    </div>
+    <div class="panel">
+      <div>
+        <h5>Hecho</h5>
+        <div class="kpis">
+          <div class="kpi"><span class="c"><svg class="i" data-i="doc"></svg></span><div><b>29</b><span>permisos<br>curados</span></div></div>
+          <div class="kpi"><span class="c"><svg class="i" data-i="shield"></svg></span><div><b>16</b><span>seguros<br>curados</span></div></div>
+          <div class="kpi"><span class="c"><svg class="i" data-i="chart"></svg></span><div><b>1.092</b><span>corredoras<br>puntuadas</span></div></div>
+          <div class="kpi"><span class="c k"><svg class="i" data-i="check"></svg></span><div><b>287</b><span>tests<br>pasando</span></div></div>
+        </div>
+      </div>
+      <div class="todo">
+        <h5>Lo que falta</h5>
+        <ul>
+          <li><svg class="i" data-i="circle"></svg>Que la corredora vea la demanda pyme por pyme</li>
+          <li><svg class="i" data-i="circle"></svg>Que un corredor real valide qué seguro es vital</li>
+          <li><svg class="i" data-i="circle"></svg>Guardar perfiles, con los datos personales resueltos</li>
+          <li><svg class="i" data-i="circle"></svg>Sumar acceso a aseguradoras al puntaje</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><em>[1:23–2:08 · 45 s] (Cambiar a la demo.)</em></p>
+    <p>1. Escribo o digo: “Tengo un camión y llevo carga en La Araucanía.” (8 s)</p>
+    <p>2. Permisos: cada uno con su norma y su fuente. (8 s)</p>
+    <p>3. Seguros: el SOAP, obligatorio, arriba; la carga después. (7 s)</p>
+    <p>4. Corredoras: 17 con transporte terrestre en la región, ordenadas por lo que de verdad intermedian. (10 s)</p>
+    <p>5. Mapa: dónde faltan especialistas. (6 s) &nbsp;6. Un clic a Construcción: todo cambia. (6 s)</p>
+    <p class="mute">Si preguntan qué falta: que la corredora vea la demanda pyme por pyme y que un corredor valide los seguros. Plan B: video de 45 s grabado.</p>
+  </aside>
+</section>
+
+<!-- ======================= 08 MERCADO ======================= -->
+<section class="slide s-mkt" data-t="12">
+  <div class="frame">
+    <h2 class="mega" data-w="360">El<br>mercado</h2>
+    <p class="lede">Cifras públicas, no supuestos.<br>Donde hay estimación, lo decimos.<small>Corredoras por región: CMF, FECU de corredoras PJ, dic-2025 (1.092). Pymes: SII, AT2026. Corredores registrados: CMF.</small></p>
+    <div class="foot"><span class="barcode" data-seed="21"></span><span>Guía de Ruta</span><span>©2026</span></div>
+
+    <div class="box kpi" style="left:430px;top:52px;width:250px;height:196px"><div class="ic"><svg class="i" data-i="store"></svg></div><h6>Pymes con ventas</h6><b>663.887</b><span>SII · año tributario 2026</span></div>
+    <div class="box kpi" style="left:696px;top:52px;width:250px;height:196px"><div class="ic g"><svg class="i" data-i="shield"></svg></div><h6>Corredores registrados</h6><b>3.069</b><span>CMF · personas y empresas</span></div>
+    <div class="box kpi" style="left:962px;top:52px;width:250px;height:196px"><div class="ic"><svg class="i" data-i="pin"></svg></div><h6>Corredoras en la RM</h6><b>68%</b><span>743 de 1.092 · FECU dic-2025</span></div>
+    <div class="box kpi" style="left:1228px;top:52px;width:270px;height:196px"><div class="ic g"><svg class="i" data-i="wallet"></svg></div><h6>Suscripción posible <span class="est">estimación</span></h6><b class="sm">≈33 mil UF</b><span>al año · 920 corredores × 3 UF × 12</span></div>
+
+    <div class="box chart" style="left:430px;top:264px;width:690px;height:328px">
+      <h6 class="t">Corredoras por región, de norte a sur</h6>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Todas</span><span><i style="background:var(--accent-3)"></i>Con transporte terrestre</span></div>
+      <svg id="regChart" viewBox="0 0 660 250" style="height:250px"></svg>
+    </div>
+    <div class="box" style="left:1136px;top:264px;width:362px;height:328px">
+      <h6 class="t">Concentración</h6>
+      <svg id="donut" viewBox="0 0 320 250" style="position:absolute;left:20px;top:56px;width:320px;height:250px"></svg>
+    </div>
+    <div class="box tt" style="left:430px;top:608px;width:520px;height:218px">
+      <h6 class="t" style="margin-bottom:8px">Transporte terrestre: corredoras por región</h6>
+      <ul id="ttList"></ul>
+    </div>
+    <div class="box ins" style="left:966px;top:608px;width:532px;height:218px">
+      <h6 class="t" style="margin-bottom:4px">Lo que dicen los datos</h6>
+      <ul>
+        <li><span class="c"><svg class="i" data-i="pin"></svg></span><div><b>El especialista está lejos</b><span>Fuera de la RM queda el 32% de las corredoras. Atacama tiene 3, Arica 2 y Aysén 1.</span></div></li>
+        <li><span class="c"><svg class="i" data-i="map"></svg></span><div><b>Ese hueco es el mapa que mostramos</b><span>Región por región y ramo por ramo: dónde falta quien sepa.</span></div></li>
+        <li><span class="c"><svg class="i" data-i="wallet"></svg></span><div><b>El que cobra es el corredor</b><span>La pyme no paga. La cifra anual es una estimación con supuestos propios.</span></div></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><em>[2:08–2:20 · 12 s]</em> El mercado: 663 mil pymes con ventas, y más de 3 mil corredores registrados.</p>
+    <p>Pero 68 de cada 100 corredoras están en la RM. En Aysén hay una. <b>Ese hueco territorial es exactamente lo que mostramos en el mapa.</b></p>
+    <p class="mute">Si preguntan por el tamaño: la suscripción de corredores es ≈33 mil UF al año con supuestos propios (30% de los corredores atiende pymes). El pool de comisiones es mucho mayor; es la vía para crecer.</p>
+  </aside>
+</section>
+
+<!-- ======================= 09 MODELO DE NEGOCIO ======================= -->
+<section class="slide s-bmc" data-t="15">
+  <div class="frame">
+    <h2 class="mega" data-w="930">Modelo de negocio.</h2>
+    <p class="aside">Business Model Canvas. <b>Gratis para la pyme; paga la corredora.</b> El puntaje sale de datos públicos y no se compra.</p>
+    <div class="cv">
+      <div class="b socios"><svg class="i" data-i="link"></svg><div class="n">08.</div><h4>Socios clave</h4>
+        <p><b>CMF:</b> la FECU y el registro de corredores.</p><p><b>ChileAtiende y BCN:</b> las normas de cada permiso.</p><p><b>Gremios y municipios:</b> llegan a las pymes.</p><p><b>Aseguradoras:</b> respaldo de lo que se coloca.</p></div>
+      <div class="b act"><svg class="i" data-i="repeat"></svg><div class="n">07.</div><h4>Actividades clave</h4><p>Curar permisos y seguros con su norma. Recalcular el puntaje con cada FECU.</p></div>
+      <div class="b rec"><svg class="i" data-i="database"></svg><div class="n">06.</div><h4>Recursos clave</h4><p>18.362 registros de prima por corredora y ramo. Base curada con fuente. 346 comunas.</p></div>
+      <div class="b prop hi"><svg class="i" data-i="target"></svg><div class="n">02.</div><h4>Propuesta de valor</h4>
+        <p class="big">A la pyme: qué permisos, qué seguros y quién se los coloca cerca.</p>
+        <p class="big">A la corredora: las pymes que buscan lo que ella sabe colocar.</p></div>
+      <div class="b rel"><svg class="i" data-i="message"></svg><div class="n">04.</div><h4>Relación</h4><p>Autoservicio para la pyme. Contacto directo con la corredora.</p></div>
+      <div class="b can"><svg class="i" data-i="mic"></svg><div class="n">03.</div><h4>Canales</h4><p>Web y voz. Gremios regionales, municipios y fomento productivo.</p></div>
+      <div class="b seg"><svg class="i" data-i="users"></svg><div class="n">01.</div><h4>Segmentos</h4>
+        <p><b>Pymes y startups</b>, por rubro y comuna. Usan gratis.</p><p><b>Corredoras especialistas</b>, por ramo y región. Pagan.</p></div>
+      <div class="b cost"><svg class="i" data-i="layers"></svg><div class="n">09.</div><h4>Estructura de costos</h4><p>Curar y actualizar normas · bajar la FECU de la CMF cada trimestre · hosting e IA para entender lo que cuenta la pyme · venta a corredoras.</p></div>
+      <div class="b ing"><svg class="i" data-i="wallet"></svg><div class="n">05.</div><h4>Fuentes de ingreso</h4>
+        <div class="price"><b>3 UF/mes</b><p>por región y ramo, pagado por la corredora.</p></div>
+        <span class="badge"><svg class="i" data-i="shield"></svg>Pagar no sube el puntaje</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><em>[2:20–2:35 · 15 s]</em> El modelo cabe en una frase: <b>gratis para la pyme, la corredora paga 3 UF al mes por región y ramo</b>, para recibir a las pymes que buscan lo que ella sabe colocar.</p>
+    <p>Y algo que es por diseño: pagar no sube el puntaje. El puntaje sale de datos públicos de la CMF.</p>
+    <p class="mute">(El resto del canvas queda de respaldo para preguntas: socios, recursos, costos.)</p>
+  </aside>
+</section>
+
+<!-- ======================= 10 ROADMAP ======================= -->
+<section class="slide s-road" data-t="10">
+  <div class="frame">
+    <h2>Roadmap</h2>
+    <p class="sub">De la demo a cada comuna.</p>
+    <div class="hr"></div>
+    <div class="phases">
+      <div class="ph"><small>Fase 01</small><h3>Hacer</h3><p>Funciona de punta a punta: 10 rubros, 31 actividades y todas las comunas.</p><span class="chip k">Dic 2026</span></div>
+      <div class="ph"><small>Fase 02</small><h3>Validar</h3><p>Corredores reales revisan qué seguro es vital. La corredora ve la demanda pyme por pyme.</p><span class="chip a">1T 2027</span></div>
+      <div class="ph"><small>Fase 03</small><h3>Pilotear</h3><p>Transporte en La Araucanía, con un gremio y corredoras de la región.</p><span class="chip g">2T 2027</span></div>
+      <div class="ph"><small>Fase 04</small><h3>Escalar</h3><p>Las 16 regiones y todos los rubros: el mismo mecanismo en cada uno.</p><span class="chip o">2S 2027 +</span></div>
+    </div>
+    <div class="line"></div>
+    <i class="tick" style="left:84px"></i><i class="dot" style="left:85px;background:#111"></i>
+    <i class="tick" style="left:449px"></i><i class="dot" style="left:450px;background:var(--accent)"></i>
+    <i class="tick" style="left:814px"></i><i class="dot" style="left:815px;background:#C9CEC7"></i>
+    <i class="tick" style="left:1179px"></i><i class="dot" style="left:1180px;background:#F8F6F1;border:2px solid #111"></i>
+    <div class="mission">
+      <span class="c"><svg class="i" data-i="flag"></svg></span>
+      <div><h5>Nuestra misión</h5><p>Que ninguna pyme pague una multa por no saber a quién llamar.</p></div>
+    </div>
+    <div class="nums">
+      <div><b>16</b><h6>Regiones</h6><span>con su mapa de especialistas</span></div>
+      <div><b>57</b><h6>Ramos</h6><span>medidos con la FECU de la CMF</span></div>
+      <div><b>346</b><h6>Comunas</h6><span>con su código oficial</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><em>[2:35–2:45 · 10 s]</em> Hoy funciona de punta a punta. Lo que sigue: que corredores reales validen los seguros y vean la demanda pyme por pyme; un piloto de transporte en La Araucanía; y después, las 16 regiones.</p>
+  </aside>
+</section>
+
+<!-- ======================= 11 EQUIPO ======================= -->
+<section class="slide s-team" data-t="5">
+  <div class="frame">
+    <h2 class="mega" data-w="590">El<br>Equipo</h2>
+    <p class="serif">Datos públicos y producto. Lo construimos en la hackathon, sin un dato sin fuente.</p>
+    <div class="nums"><div><b>2</b><span>Personas</span></div><div><b>287</b><span>Tests</span></div><div><b>9.120</b><span>Licitaciones previas</span></div></div>
+    <div class="foot"><span class="barcode" data-seed="31"></span><span>Guía de Ruta®</span><span>©2026</span></div>
+    <div class="art" data-art="stairsLight" data-foto="equipo"></div>
+    <div class="col">
+      <div class="row"><span class="av">JP</span><div><h4>JP<small>Datos y puntaje</small></h4><p>El contrato de datos, la base curada y el puntaje por ramo desde la FECU.</p></div></div>
+      <div class="row"><span class="av a">M</span><div><h4>Martín<small>Producto y demo</small></h4><p>La web, la voz y la vista de la corredora.</p></div></div>
+      <div class="row"><span class="av"><svg class="i" data-i="repeat"></svg></span><div><h4>Por qué nosotros</h4><p>Venimos de LicitaCheck: ya sabíamos leer los datos públicos del Estado.</p></div></div>
+      <div class="row"><span class="av"><svg class="i" data-i="check"></svg></span><div><h4>Cómo trabajamos</h4><p>Cada fila lleva su URL, su fecha y su nivel de verificación.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><em>[2:45–2:50 · 5 s]</em> Somos JP, datos y puntaje, y Martín, producto y demo.</p>
+  </aside>
+</section>
+
+<!-- ======================= 12 CIERRE ======================= -->
+<section class="slide s-end" data-t="10">
+  <div class="panel"><div class="art" data-art="sculpture2"></div></div>
+  <h2 class="mega" data-w="1480">¿A quién<span class="l2">llamo?</span></h2>
+  <div class="hr"></div>
+  <div class="tag">El fletero no necesitaba un abogado.<br>Necesitaba saber a quién llamar.</div>
+  <p class="frase">Hoy una pyme no sabe qué corredor sabe de su seguro. <b>Nosotros lo calculamos, comuna por comuna.</b></p>
+  <div class="ask"><span class="c"><svg class="i" data-i="arrowR"></svg></span><div><small>Lo que pedimos</small><p>Un piloto en La Araucanía: un gremio de transporte y corredoras de la región.</p></div></div>
+  <div class="foot"><span>Guía de Ruta</span>JP · Martín<span>Hack Infra Futuro 2026</span>hack-infrafuturo-zeta.vercel.app</div>
+  <aside class="notes">
+    <p><em>[2:50–3:00 · 10 s]</em> (Pausa.) El fletero no necesitaba un abogado. Necesitaba saber a quién llamar.</p>
+    <p><b>Hoy una pyme no sabe qué corredor sabe de su seguro. Nosotros lo calculamos, comuna por comuna.</b></p>
+    <p>Queremos un piloto en La Araucanía, con un gremio de transporte y corredoras de la región. Gracias.</p>
+  </aside>
+</section>
+
+</div></div>
+
+<button class="nav" id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button class="nav" id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<div id="count">1 / 12</div>
+<div id="timer"><span class="t-total">0:00</span><div class="bar"><div class="fill"></div></div><span class="t-slide">0 / 5 s</span></div>
+<div id="notes"><div class="hdr"><span class="t">Notas del orador</span><span class="budget"></span></div><div class="txt"></div></div>
+<div id="help">← → navegar · N notas · T cronómetro · F pantalla completa</div>
+
+<script>
+/* ---------------- íconos (trazo, 24×24) ---------------- */
+const I = {
+  arrowUR:'<path d="M7 17L17 7M8 7h9v9"/>',
+  arrowR:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2c1.9.7 3 2.6 3 5.8"/>',
+  pin:'<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  chart:'<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+  scale:'<path d="M12 3v18M6 21h12M4 7h16M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',
+  list:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  check:'<path d="M5 12l4.5 4.5L19 7"/>',
+  circle:'<circle cx="12" cy="12" r="8.5"/>',
+  building:'<path d="M4 21V6l8-3v18M12 21V9l8 3v9M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2"/>',
+  store:'<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  repeat:'<path d="M17 2l4 4-4 4M3 12v-2a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 12v2a4 4 0 0 1-4 4H3"/>',
+  database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  message:'<path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>'
+};
+document.querySelectorAll('svg[data-i]').forEach(s=>{s.setAttribute('viewBox','0 0 24 24');s.classList.add('i');s.innerHTML=I[s.dataset.i]||''});
+
+/* ---------------- códigos de barras ---------------- */
+document.querySelectorAll('.barcode').forEach(b=>{
+  let r=+b.dataset.seed||1; const rnd=()=>((r=(r*9301+49297)%233280)/233280);
+  let h='';for(let k=0;k<34;k++){const w=1+Math.floor(rnd()*3.2);const g=1+Math.floor(rnd()*2.4);h+=`<i style="width:${w}px;margin-right:${g}px"></i>`}
+  b.innerHTML=h;
+});
+
+/* ---------------- dibujos en gris (reemplazan fotos) ---------------- */
+const GRAIN = id => `<filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".22"/></feComponentTransfer></filter>`;
+const ART = {
+  sculpture:(id,mirror)=>`<svg viewBox="0 0 920 690" preserveAspectRatio="xMaxYMax slice"><defs>${GRAIN('gr'+id)}
+    <linearGradient id="a${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0c0c0d"/><stop offset=".45" stop-color="#3a3a3c"/><stop offset=".74" stop-color="#b9b9b9"/><stop offset=".83" stop-color="#e6e6e4"/><stop offset="1" stop-color="#5b5b5d"/></linearGradient>
+    <linearGradient id="b${id}" x1="0" y1="1" x2="1" y2=".1"><stop offset="0" stop-color="#0f0f10"/><stop offset=".5" stop-color="#2b2b2d"/><stop offset=".8" stop-color="#8f8f90"/><stop offset=".9" stop-color="#cfcfcd"/><stop offset="1" stop-color="#3b3b3d"/></linearGradient>
+    <linearGradient id="c${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0a0a0a"/><stop offset=".6" stop-color="#252527"/><stop offset=".9" stop-color="#6a6a6b"/><stop offset="1" stop-color="#1c1c1d"/></linearGradient>
+    <radialGradient id="v${id}" cx=".2" cy=".9" r=".9"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+    <g ${mirror?'transform="translate(920,0) scale(-1,1)"':''}>
+    <path d="M300 690 C400 520 455 360 530 230 C585 135 650 60 745 30 C810 10 870 18 920 40 L920 690Z" fill="url(#a${id})"/>
+    <path d="M300 690 C400 520 455 360 530 230 C585 135 650 60 745 30 C810 10 870 18 920 40" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+    <path d="M410 690 C500 570 585 455 680 370 C750 310 830 282 920 272 L920 690Z" fill="url(#b${id})"/>
+    <path d="M410 690 C500 570 585 455 680 370 C750 310 830 282 920 272" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.6"/>
+    <path d="M540 690 C625 625 730 570 920 540 L920 690Z" fill="url(#c${id})"/>
+    <path d="M610 690 C700 650 800 625 920 615 L920 690Z" fill="#0d0d0e" opacity=".85"/></g>
+    <rect width="920" height="690" fill="url(#v${id})"/>
+    <rect width="920" height="690" filter="url(#gr${id})" style="mix-blend-mode:overlay"/></svg>`,
+  corner:(id,alt)=>`<svg viewBox="0 0 420 860" preserveAspectRatio="xMidYMid slice"><defs>${GRAIN('gr'+id)}
+    <linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f3f2"/><stop offset="1" stop-color="#d4d4d2"/></linearGradient>
+    <linearGradient id="r${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfbfa"/><stop offset="1" stop-color="#bcbcba"/></linearGradient>
+    <pattern id="w${id}" width="16" height="20" patternUnits="userSpaceOnUse"><rect width="16" height="20" fill="#1e1e1f"/><rect x="2" y="2" width="12" height="15" fill="#2c2c2e"/><rect x="2" y="2" width="12" height="3" fill="#3b3b3d"/></pattern>
+    <pattern id="f${id}" width="14" height="10" patternUnits="userSpaceOnUse"><rect width="14" height="10" fill="none"/><path d="M0 0V10" stroke="#000" stroke-opacity=".09" stroke-width="2"/></pattern></defs>
+    <rect width="420" height="860" fill="url(#s${id})"/>
+    ${alt?`<polygon points="0,420 210,250 420,420 420,860 0,860" fill="url(#r${id})"/><polygon points="0,420 210,250 210,860 0,860" fill="url(#w${id})"/><polygon points="210,250 420,420 420,860 210,860" fill="url(#f${id})"/><line x1="210" y1="250" x2="210" y2="860" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>`
+    :`<polygon points="0,300 210,95 210,860 0,860" fill="url(#w${id})"/><polygon points="210,95 420,265 420,860 210,860" fill="url(#r${id})"/><polygon points="210,95 420,265 420,860 210,860" fill="url(#f${id})"/>
+    <polygon points="0,640 210,575 420,640 420,860 0,860" fill="#151516" opacity=".92"/><polygon points="210,575 420,640 420,860 210,860" fill="#cfcfcd"/><polygon points="210,575 420,640 420,860 210,860" fill="url(#f${id})"/>
+    <line x1="210" y1="95" x2="210" y2="860" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>`}
+    <rect width="420" height="860" filter="url(#gr${id})" style="mix-blend-mode:multiply"/></svg>`,
+  stairs:(id,light)=>{let st='';for(let i=0;i<13;i++){const x=260+i*34,y=690-i*30;st+=`<rect x="${x}" y="${y}" width="${700-x}" height="30" fill="${light?'#bdbdbb':'#262628'}"/><rect x="${x}" y="${y}" width="${700-x}" height="5" fill="#fff" fill-opacity="${.18+i*.04}"/>`}
+    return `<svg viewBox="0 0 700 720" preserveAspectRatio="xMidYMid slice"><defs>${GRAIN('gr'+id)}
+    <linearGradient id="bg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light?'#d9d9d7':'#2a2a2c'}"/><stop offset="1" stop-color="${light?'#9e9e9c':'#0f0f10'}"/></linearGradient>
+    <linearGradient id="lt${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient></defs>
+    <rect width="700" height="720" fill="url(#bg${id})"/>
+    <polygon points="0,0 700,0 700,90 0,250" fill="${light?'#8f8f8d':'#0b0b0c'}" opacity=".9"/>
+    <rect x="300" y="170" width="160" height="220" fill="${light?'#3a3a3c':'#070708'}"/>
+    <polygon points="150,250 520,90 700,90 700,420 330,720 60,720" fill="url(#lt${id})"/>
+    ${st}
+    <rect width="700" height="720" filter="url(#gr${id})" style="mix-blend-mode:overlay"/></svg>`},
+  facade:(id)=>{let w='';for(let c=0;c<6;c++)for(let r=0;r<22;r++){w+=`<rect x="${58+c*24}" y="${170+r*22}" width="16" height="14" fill="#2b2b2d" opacity="${.35+((c*7+r*3)%5)*.1}"/>`}
+    return `<svg viewBox="0 0 350 690" preserveAspectRatio="xMidYMid slice"><defs>${GRAIN('gr'+id)}
+    <linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfcfcd"/><stop offset="1" stop-color="#8d8d8b"/></linearGradient>
+    <linearGradient id="t${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6f6f5"/><stop offset="1" stop-color="#d2d2d0"/></linearGradient>
+    <linearGradient id="d${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a7a78"/><stop offset="1" stop-color="#454547"/></linearGradient></defs>
+    <rect width="350" height="690" fill="url(#s${id})"/>
+    <polygon points="210,120 350,40 350,690 210,690" fill="url(#d${id})"/>
+    <polygon points="40,150 210,60 210,690 40,690" fill="url(#t${id})"/>
+    <polygon points="210,60 300,120 300,690 210,690" fill="#a9a9a7"/>
+    ${w}
+    <line x1="210" y1="60" x2="210" y2="690" stroke="#fff" stroke-width="2" stroke-opacity=".8"/>
+    <rect width="350" height="690" filter="url(#gr${id})" style="mix-blend-mode:multiply"/></svg>`}
+};
+let artN=0;
+document.querySelectorAll('.art[data-art]').forEach(el=>{
+  const k=el.dataset.art, id='z'+(artN++);
+  const html = k==='sculpture'?ART.sculpture(id): k==='sculpture2'?ART.sculpture(id,false):
+               k==='corner'?ART.corner(id): k==='corner2'?ART.corner(id,true):
+               k==='stairs'?ART.stairs(id): k==='stairsLight'?ART.stairs(id,true): ART.facade(id);
+  el.insertAdjacentHTML('afterbegin',html);
+  if(el.dataset.foto){ // foto opcional: deck/img/<nombre>.jpg, solo si carga
+    const src='img/'+el.dataset.foto+'.jpg', im=new Image();
+    im.onload=()=>el.insertAdjacentHTML('beforeend',`<div class="foto" style="background-image:url('${src}')"></div>`);
+    im.src=src;
+  }
+});
+
+/* ---------------- datos del mercado ----------------
+   Fuente: data/curated/corredores_pj_ramos_202512.csv (CMF, FECU corredores PJ,
+   Cuadro Técnico de Intermediación por Ramos, periodo 202512; consultado
+   2026-12-05). Corredoras distintas (RUT) por región; "tt" = con alguna fila
+   en un ramo de Transporte Terrestre. Calculado el 2026-12-06. */
+const REG = [ // norte a sur
+  ['Arica',2,2],['Tarapacá',17,8],['Antofagasta',13,8],['Atacama',3,2],['Coquimbo',21,11],
+  ['Valparaíso',92,41],['RM',743,347],["O'Higgins",14,7],['Maule',28,18],['Ñuble',18,8],
+  ['Biobío',64,38],['Araucanía',32,17],['Los Ríos',9,5],['Los Lagos',26,15],['Aysén',1,1],['Magallanes',8,4]
+];
+(function(){
+  const svg=document.getElementById('regChart'), W=660,H=250,b=200,cap=100,n=REG.length,step=W/n,bw=step*.62;
+  let s=`<line x1="0" y1="${b}" x2="${W}" y2="${b}" stroke="#d8d7d3"/>`;
+  [25,50,75,100].forEach(v=>{const y=b-v/cap*170;s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#ecebe8"/>`});
+  REG.forEach(([nm,all,tt],i)=>{
+    const x=i*step+(step-bw)/2, ha=Math.min(all,cap)/cap*170, ht=Math.min(tt,cap)/cap*170, cut=all>cap;
+    s+=`<rect x="${x}" y="${b-ha}" width="${bw}" height="${ha}" rx="3" fill="${nm==='Araucanía'?'#4f4fe0':'#6C6CF2'}"/>`;
+    s+=`<rect x="${x+bw*.18}" y="${b-ht}" width="${bw*.64}" height="${ht}" rx="2" fill="#C9C9FB"/>`;
+    if(cut){s+=`<path d="M${x-3} ${b-150} l${bw+6} -8 M${x-3} ${b-140} l${bw+6} -8" stroke="#FBFBFA" stroke-width="5"/>`}
+    s+=`<text x="${x+bw/2}" y="${b-ha-7}" text-anchor="middle" font-size="${cut?13:11}" font-weight="${cut||nm==='Araucanía'?700:500}" fill="#2a2a2c" font-family="Inter,Arial,sans-serif">${all}</text>`;
+    s+=`<text transform="translate(${x+bw/2},${b+12}) rotate(-40)" text-anchor="end" font-size="10.5" fill="#6e6e73" font-family="Inter,Arial,sans-serif" font-weight="${nm==='Araucanía'?700:400}">${nm}</text>`;
+  });
+  s+=`<text x="${W}" y="12" text-anchor="end" font-size="10.5" fill="#9a9a9f" font-family="Inter,Arial,sans-serif">escala cortada en 100: la RM tiene 743</text>`;
+  svg.innerHTML=s;
+  // donut: RM vs otras regiones
+  const d=document.getElementById('donut'), cx=110,cy=118,r=78,sw=34, tot=1092, rm=743, C=2*Math.PI*r;
+  const seg=(v,off,col)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${v/tot*C} ${C}" stroke-dashoffset="${-off/tot*C}" transform="rotate(-90 ${cx} ${cy})"/>`;
+  d.innerHTML=seg(rm,0,'#6C6CF2')+seg(tot-rm,rm,'#D9D9F5')+
+    `<text x="${cx}" y="${cy-4}" text-anchor="middle" font-family="Inter Tight,Arial,sans-serif" font-weight="800" font-size="30" fill="#0f0f10">1.092</text>`+
+    `<text x="${cx}" y="${cy+16}" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#6e6e73">CORREDORAS</text>`+
+    `<text x="${cx+52}" y="${cy+44}" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="13" fill="#fff">68%</text>`+
+    `<text x="${cx-82}" y="${cy-48}" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="13" fill="#3b3b9e">32%</text>`+
+    `<g font-family="Inter,Arial,sans-serif" font-size="12.5" fill="#2a2a2c"><circle cx="230" cy="92" r="5" fill="#6C6CF2"/><text x="242" y="96">RM</text><text x="242" y="113" fill="#6e6e73">743</text>`+
+    `<circle cx="230" cy="140" r="5" fill="#D9D9F5"/><text x="242" y="144">15 regiones</text><text x="242" y="161" fill="#6e6e73">348 (+1 s/r)</text></g>`;
+  // ranking transporte terrestre
+  const top=[...REG].sort((a,b)=>b[2]-a[2]).slice(0,6), mx=top[0][2];
+  document.getElementById('ttList').innerHTML=top.map(([nm,,tt])=>`<li class="${nm==='Araucanía'?'hi':''}"><span>${nm}</span><div class="b"><i style="width:${Math.max(4,Math.sqrt(tt/mx)*100)}%"></i></div><em>${tt}</em></li>`).join('')+
+    `<li style="font-size:11px;color:#9a9a9f;display:block;padding-top:4px">Barras en escala de raíz para que se lean las regiones; el número es el real.</li>`;
+})();
+
+/* ---------------- navegación, escala, notas, cronómetro ---------------- */
+const slides=[...document.querySelectorAll('.slide')], deck=document.getElementById('deck');
+const count=document.getElementById('count'), notes=document.getElementById('notes'), timer=document.getElementById('timer');
+let cur=0;
+function fit(){const s=Math.min(innerWidth/1640,innerHeight/940);deck.style.transform=`scale(${s})`}
+addEventListener('resize',fit);fit();
+function show(n){
+  cur=Math.max(0,Math.min(slides.length-1,n));
+  slides.forEach((s,i)=>s.classList.toggle('on',i===cur));
+  count.textContent=`${cur+1} / ${slides.length}`;
+  const nt=slides[cur].querySelector('.notes');
+  notes.querySelector('.txt').innerHTML=nt?nt.innerHTML:'';
+  notes.querySelector('.budget').textContent=`Lámina ${cur+1} · ${slides[cur].dataset.t} s`;
+  if(location.hash!=='#'+(cur+1))history.replaceState(null,'','#'+(cur+1));
+  slideStart=elapsed;
+}
+document.querySelectorAll('.slide .notes').forEach(n=>n.style.display='none');
+let running=false,elapsed=0,slideStart=0,last=0;
+const TOTAL=slides.reduce((a,s)=>a+ +s.dataset.t,0); // 180 s
+const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+function tick(ts){
+  if(running){elapsed+=(ts-last)/1000}
+  last=ts;
+  const inSlide=elapsed-slideStart, bud=+slides[cur].dataset.t;
+  timer.querySelector('.t-total').textContent=`${fmt(elapsed)} / ${fmt(TOTAL)}`;
+  timer.querySelector('.t-slide').textContent=`${Math.floor(inSlide)} / ${bud} s`;
+  timer.querySelector('.fill').style.width=Math.min(100,elapsed/TOTAL*100)+'%';
+  timer.classList.toggle('over',elapsed>TOTAL||inSlide>bud+3);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(t=>{last=t;tick(t)});
+addEventListener('keydown',e=>{
+  document.body.classList.remove('fresh');
+  const k=e.key;
+  if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();show(cur+1)}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();show(cur-1)}
+  else if(k==='Home')show(0); else if(k==='End')show(slides.length-1);
+  else if(k==='n'||k==='N')notes.classList.toggle('on');
+  else if(k==='t'||k==='T'){timer.classList.add('on');running=!running}
+  else if(k==='r'||k==='R'){elapsed=0;slideStart=0;running=false}
+  else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+document.getElementById('prev').onclick=()=>show(cur-1);
+document.getElementById('next').onclick=()=>show(cur+1);
+function fitTitles(){document.querySelectorAll('[data-w]').forEach(h=>{h.style.fontSize='';let fs=parseFloat(getComputedStyle(h).fontSize);const max=+h.dataset.w;while(h.offsetWidth>max&&fs>40){fs-=2;h.style.fontSize=fs+'px'}})}
+fitTitles(); if(document.fonts)document.fonts.ready.then(fitTitles);
+setTimeout(()=>document.body.classList.remove('fresh'),4000);
+show((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>
