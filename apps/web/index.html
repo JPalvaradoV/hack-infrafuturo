@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía de Ruta · Permisos, seguros y corredores para emprendimientos</title>
+  <meta name="description" content="Dinos a qué te dedicas y dónde: te mostramos los papeles que necesitas, los seguros que te exigen o te convienen y qué corredor sabe de cada uno, con datos de la CMF.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="saltar" href="#consulta">Ir al asistente</a>
+
+  <header class="barra">
+    <div class="barra-in">
+      <a class="marca" href="#" aria-label="Guía de Ruta, inicio">
+        <svg class="escudo" viewBox="0 0 32 36" aria-hidden="true"><path d="M3 3h26v17c0 7-6 11-13 13C9 31 3 27 3 20z"/></svg>
+        Guía de Ruta
+      </a>
+      <nav aria-label="Secciones">
+        <a href="#consulta">Asistente</a>
+        <a href="#territorio">Por región</a>
+        <a href="#metodo">Cómo elegimos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="portada" aria-labelledby="titulo">
+      <div class="letrero">
+        <p class="letrero-sub">Para emprendimientos de cualquier rubro</p>
+        <h1 id="titulo">¿A qué te dedicas y&nbsp;dónde?</h1>
+        <p class="letrero-txt">Te mostramos los papeles que necesitas para operar, los seguros que te exigen o te convienen y qué corredor sabe de verdad de cada uno. Cada dato con su norma y su fuente.</p>
+        <ol class="letrero-pasos">
+          <li>Elige tu área</li>
+          <li>Cuéntanos tu trabajo</li>
+          <li>Sigue tu ruta</li>
+        </ol>
+      </div>
+
+      <form id="consulta" class="consulta" novalidate>
+        <fieldset class="paso">
+          <legend class="etq">¿A qué te dedicas?</legend>
+          <div id="rubros" class="areas" role="group" aria-label="Áreas"></div>
+        </fieldset>
+
+        <label class="etq" for="relato">Cuéntalo como se lo dirías a alguien</label>
+        <div class="relato-caja">
+          <textarea id="relato" rows="3" placeholder="Ej.: Tengo una camioneta en Temuco y hago fletes para tiendas"></textarea>
+          <button type="button" id="dictar" class="btn-mic" hidden aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12Z"/></svg>
+            <span>Dictar</span>
+          </button>
+        </div>
+        <button type="button" id="probar" class="btn-link">Usar el caso de un fletero de Temuco</button>
+
+        <fieldset class="entendi">
+          <legend>Lo que entendimos <span class="nota">Toca para corregir</span></legend>
+          <div id="modos-bloque" hidden>
+            <p class="etq etq-chica">Qué tipo de transporte haces</p>
+            <div id="modos" class="chips" role="group" aria-label="Tipo de transporte"></div>
+          </div>
+          <label class="etq etq-chica" for="region">Región donde operas</label>
+          <select id="region" required>
+            <option value="">Elige tu región</option>
+          </select>
+        </fieldset>
+
+        <p id="error" class="error" role="alert" hidden></p>
+        <button type="submit" class="btn-primario">Ver mi ruta</button>
+      </form>
+    </section>
+
+    <section id="resultado" class="resultado" aria-live="polite" hidden>
+      <header class="res-cab">
+        <h2 id="res-titulo"></h2>
+        <p id="res-resumen" class="res-resumen"></p>
+        <div id="res-otro" class="res-otro"></div>
+      </header>
+      <div class="ruta">
+        <span class="ruta-linea" aria-hidden="true"></span>
+        <ol id="paradas" class="paradas"></ol>
+      </div>
+    </section>
+
+    <section id="territorio" class="seccion" aria-labelledby="terr-titulo">
+      <h2 id="terr-titulo">Dónde faltan especialistas</h2>
+      <p id="terr-lede" class="lede"></p>
+      <label class="mapa-sel">Ver el rubro
+        <select id="mapa-rubro"></select>
+      </label>
+      <div class="leyenda" aria-hidden="true">
+        <span><i class="cel n0"></i>Sin especialista</span>
+        <span><i class="cel n1"></i>1 a 2</span>
+        <span><i class="cel n2"></i>3 a 9</span>
+        <span><i class="cel n3"></i>10 o más</span>
+      </div>
+      <div class="tabla-scroll">
+        <table id="mapa" class="mapa">
+          <caption>Corredoras con más de M$20.000 al año en cada seguro, según la región de su casa matriz. Toca una región para usarla en tu ruta.</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="fuente" id="terr-fuente"></p>
+    </section>
+
+    <section id="metodo" class="seccion" aria-labelledby="met-titulo">
+      <h2 id="met-titulo">Cómo elegimos al corredor de cada seguro</h2>
+      <div class="metodo">
+        <div class="metodo-txt">
+          <p class="lede">Por lo que intermedia de verdad en ese ramo, no por su tamaño ni por su nombre. Recomendamos solo a quien saca 50 puntos o más.</p>
+          <p class="compromiso"><strong>Pagar no cambia el puntaje.</strong> El corredor paga por aparecer en una región y un ramo, nunca por subir en el ranking. Es gratis para la pyme.</p>
+          <p class="aviso">Este puntaje es provisional: hoy usa 4 de sus 6 componentes y los reescala a 100. Los otros dos se suman cuando estén los datos.</p>
+        </div>
+        <div class="tabla-scroll">
+        <table class="pesos">
+          <caption class="sr">Componentes del puntaje</caption>
+          <thead><tr><th scope="col">Componente</th><th scope="col">Cómo se mide</th><th scope="col" class="n">Peso</th><th scope="col">Estado</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Experiencia en el ramo</th><td>Percentil nacional de la prima que intermedia en ese ramo</td><td class="n">30</td><td><span class="estado ok">En uso</span></td></tr>
+            <tr><th scope="row">Foco</th><td>Qué parte de su cartera es ese ramo, con tope en 50%</td><td class="n">25</td><td><span class="estado ok">En uso</span></td></tr>
+            <tr><th scope="row">Cercanía</th><td>Misma región suma 15; región vecina, 7</td><td class="n">15</td><td><span class="estado ok">En uso</span></td></tr>
+            <tr><th scope="row">Acceso a aseguradoras</th><td>Con cuántas compañías del ramo coloca pólizas</td><td class="n">15</td><td><span class="estado pend">Pendiente</span></td></tr>
+            <tr><th scope="row">Trayectoria</th><td>Años en el registro de la CMF</td><td class="n">10</td><td><span class="estado ok">En uso</span></td></tr>
+            <tr><th scope="row">Conducta</th><td>Sin sanciones de la CMF en 5 años</td><td class="n">5</td><td><span class="estado pend">Pendiente</span></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="pie-in">
+      <p><strong>Orientación con fuentes, no asesoría legal.</strong> Antes de decidir, confirma con la autoridad o con un corredor inscrito en la CMF.</p>
+      <p id="fuentes" class="fuente"></p>
+      <p class="fuente">Hecho para Hack Infra Futuro 2026, track Sociedad, Ciudades y Territorio.</p>
+    </div>
+  </footer>
+
+  <script src="data/normativa.js"></script>
+  <script src="data/generado.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
