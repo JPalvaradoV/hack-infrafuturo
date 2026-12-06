@@ -1694,12 +1694,320 @@
     }
   }
 
+  // ---------- quien eres: pyme o corredor ----------
+  // Dos vistas sobre los mismos datos. El lado se guarda aparte del perfil, asi
+  // que "Empezar de nuevo" no te vuelve a preguntar quien eres.
+  const LLAVE_LADO = "guia-ruta:lado:v1";
+  const MAX_BASE = 65; // 30 + 25 + 10: la cercania (15) depende de donde esta la pyme
+  let lado = null;
+  let corredoraVista = null;
+
+  function mostrarLado(v, { foco = false } = {}) {
+    lado = v;
+    const corr = v === "corredor";
+    $("#puerta").hidden = Boolean(v);
+    $(".portada").hidden = corr || !v;
+    $("#corredor").hidden = !corr;
+    // El mapa y el metodo son de los dos: la regla 2 ("pagar no cambia el
+    // puntaje") tiene que verse en ambas vistas, no solo donde conviene.
+    $("#territorio").hidden = !v;
+    $("#metodo").hidden = !v;
+    // Mientras se elige el lado, el menu apunta a secciones ocultas: se esconde,
+    // o el teclado pasa por enlaces que no llevan a ninguna parte.
+    $("header nav").hidden = !v;
+    const btn = $("#cambiar-lado");
+    btn.hidden = !v;
+    btn.textContent = corr ? "Soy una pyme" : "Soy un corredor";
+    btn.setAttribute("aria-label", corr ? "Cambiar a la vista de pyme" : "Cambiar a la vista de corredor");
+    if (corr) {
+      $("#resultado").hidden = true;
+      pintarCorredor();
+    } else if (v && listo()) {
+      mostrarRuta();
+    }
+    if (v) {
+      try {
+        localStorage.setItem(LLAVE_LADO, v);
+      } catch (e) {
+        /* sin localStorage: funciona igual, sin recordar */
+      }
+    }
+    if (foco) {
+      // Cambiar de vista mueve el foco al titulo nuevo, o el teclado se queda
+      // en un boton que ya no esta.
+      const h = corr ? $("#corr-titulo") : $("#titulo");
+      h.setAttribute("tabindex", "-1");
+      h.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: sinMovimiento ? "auto" : "smooth" });
+    }
+  }
+
+  // La CMF entrega una fila por corredora y ramo. Al corredor le sirve verse en
+  // todos sus ramos a la vez, asi que se indexa por nombre.
+  let indice = null;
+
+  function indiceCorredoras() {
+    if (indice) return indice;
+    indice = new Map();
+    for (const [ramo, lista] of Object.entries(D.corredores.seguros)) {
+      lista.forEach((c, i) => {
+        const clave = c.n.trim().toUpperCase();
+        const f = indice.get(clave) || { n: c.n.trim(), rut: c.rut, r: c.r, com: c.c, a: c.a, ramos: [] };
+        f.ramos.push({ ...c, ramo, puesto: i + 1, deCuantas: lista.length });
+        indice.set(clave, f);
+      });
+    }
+    for (const f of indice.values()) f.ramos.sort((a, b) => b.b - a.b);
+    return indice;
+  }
+
+  function puntosBase(k) {
+    // Suma de componentes ya redondeados, igual que la tarjeta de la pyme.
+    return Math.round(k.experiencia) + Math.round(k.foco) + Math.round(k.trayectoria);
+  }
+
+  function buscarCorredora(texto) {
+    const q = (texto || "").trim().toUpperCase();
+    if (q.length < 3) return { error: "Escribe al menos tres letras del nombre." };
+    const idx = indiceCorredoras();
+    if (idx.has(q)) return { ficha: idx.get(q) };
+    const parciales = [...idx.values()].filter((f) => f.n.toUpperCase().includes(q));
+    if (parciales.length === 1) return { ficha: parciales[0] };
+    if (parciales.length === 0) {
+      return {
+        error:
+          "No encontramos esa corredora entre las que intermedian más de M$20.000 al año en algún ramo de pyme. " +
+          "Puede estar en el registro de la CMF y no aparecer acá: el corte es por monto intermediado, no por calidad.",
+      };
+    }
+    return { varias: parciales.slice(0, 8) };
+  }
+
+  function comoSubirlo(r) {
+    // El componente con mas espacio, dicho con el numero que lo mueve.
+    const faltan = [
+      { n: "foco", falta: 25 - Math.round(r.k.foco), q: `hoy este ramo es el ${Math.round(r.f * 100)}% de tu cartera, y el tope de 25 puntos se alcanza en 50%` },
+      { n: "experiencia", falta: 30 - Math.round(r.k.experiencia), q: "se mide contra lo que intermedian todas las demás en el ramo, así que sube con prima intermediada" },
+      { n: "trayectoria", falta: 10 - Math.round(r.k.trayectoria), q: `llevas ${new Date().getFullYear() - r.a} años en el registro; los 10 puntos son a los 20` },
+    ].sort((a, b) => b.falta - a.falta);
+    return faltan[0];
+  }
+
+  function filaRamo(r) {
+    const base = puntosBase(r.k);
+    const sube = comoSubirlo(r);
+    const seg = N.seguros[r.ramo];
+    return el(
+      "li",
+      { class: "corr-ramo" },
+      el(
+        "div",
+        { class: "corr-ramo-cab" },
+        el("h4", { text: seg ? seg.n : r.ramo }),
+        el("span", { class: "corr-puesto", text: `${r.puesto}ª de ${fmt.format(r.deCuantas)}` }),
+      ),
+      el(
+        "p",
+        { class: "corr-puntos" },
+        el("b", {}, `${base}`, el("span", { class: "de-maximo", text: ` de ${MAX_BASE}` })),
+        el("span", { class: "corr-puntos-d", text: ` sin contar cercanía. En tu propia región sumas 15 más: ${base + 15} de 80.` }),
+      ),
+      el(
+        "ul",
+        { class: "comp" },
+        el("li", {}, el("span", { text: "Experiencia" }), el("b", { text: `${Math.round(r.k.experiencia)}/30` })),
+        el("li", {}, el("span", { text: "Foco" }), el("b", { text: `${Math.round(r.k.foco)}/25` })),
+        el("li", {}, el("span", { text: "Trayectoria" }), el("b", { text: `${Math.round(r.k.trayectoria)}/10` })),
+      ),
+      el("p", { class: "corr-sube", text: `Lo que más te movería: ${sube.n}, donde te faltan ${sube.falta} puntos — ${sube.q}.` }),
+      base + 15 >= UMBRAL
+        ? el("p", { class: "corr-ok", text: `Con eso ya te recomendamos a una pyme de tu región: el umbral es ${UMBRAL} de 80.` })
+        : el("p", { class: "corr-no", text: `Todavía no te recomendamos: el umbral es ${UMBRAL} de 80, incluso en tu propia región.` }),
+      seg && seg.ramos ? el("p", { class: "fuente", text: seg.ramos }) : null,
+    );
+  }
+
+  function pintarFicha(f) {
+    corredoraVista = f;
+    const caja = $("#corr-ficha");
+    if (!f) {
+      caja.replaceChildren();
+      return;
+    }
+    caja.replaceChildren(
+      el(
+        "div",
+        { class: "corr-cab" },
+        el("h3", { text: titulo(f.n) }),
+        el("p", {
+          class: "corr-donde",
+          text: `Casa matriz en ${titulo(f.com)}, ${nombreRegion[f.r] || "región sin dato"}. En el registro de la CMF desde ${f.a}.`,
+        }),
+        el("p", {
+          class: "fuente",
+          text: "La CMF solo registra la casa matriz, no las sucursales (inv-9): si tienes oficinas en otras regiones, acá no se ven.",
+        }),
+      ),
+      el("p", {
+        class: "corr-resumen",
+        text:
+          f.ramos.length === 1
+            ? "Apareces en un ramo de pyme."
+            : `Apareces en ${f.ramos.length} ramos de pyme, del que más intermedias al que menos.`,
+      }),
+      el("ul", { class: "corr-ramos" }, f.ramos.map(filaRamo)),
+    );
+    pintarHuecos();
+  }
+
+  function pintarVarias(varias) {
+    $("#corr-ficha").replaceChildren(
+      el("p", { class: "corr-resumen", text: "Hay más de una con ese nombre. ¿Cuál eres?" }),
+      el(
+        "div",
+        { class: "corr-ops" },
+        varias.map((f) =>
+          el("button", {
+            type: "button",
+            class: "btn-cond",
+            text: titulo(f.n),
+            onclick: () => {
+              $("#corr-nombre").value = f.n;
+              pintarFicha(f);
+            },
+          }),
+        ),
+      ),
+    );
+  }
+
+  function verCorredora() {
+    const err = $("#corr-error");
+    const r = buscarCorredora($("#corr-nombre").value);
+    err.hidden = !r.error;
+    if (r.error) {
+      err.textContent = r.error;
+      pintarFicha(null);
+      pintarHuecos();
+      return;
+    }
+    if (r.varias) {
+      pintarVarias(r.varias);
+      return;
+    }
+    pintarFicha(r.ficha);
+  }
+
+  // Donde no hay nadie: con una corredora a la vista, en sus ramos; sin ella, los
+  // ramos con mas regiones vacias, que es donde mas falta alguien.
+  function huecosDeRamo(ramo) {
+    const conteo = D.corredores.conteos[ramo] || {};
+    return orden.filter((c) => !conteo[c]);
+  }
+
+  function pintarHuecos() {
+    const caja = $("#corr-huecos-c");
+    const ramos = corredoraVista ? corredoraVista.ramos.map((r) => r.ramo) : Object.keys(D.corredores.seguros);
+    const filas = ramos
+      .map((ramo) => ({ ramo, vacias: huecosDeRamo(ramo) }))
+      .filter((x) => x.vacias.length)
+      .sort((a, b) => b.vacias.length - a.vacias.length)
+      .slice(0, corredoraVista ? 99 : 6);
+    caja.replaceChildren(
+      el("p", {
+        text: corredoraVista
+          ? `En tus ramos, estas son las regiones donde ninguna corredora intermedia más de M$20.000 al año. Son las que una pyme de allá busca y no encuentra.`
+          : "Regiones donde ninguna corredora intermedia más de M$20.000 al año en ese seguro. Busca tu corredora arriba para ver solo tus ramos.",
+      }),
+      filas.length
+        ? el(
+            "ul",
+            { class: "corr-huecos" },
+            filas.map((x) =>
+              el(
+                "li",
+                {},
+                el("b", { text: (N.seguros[x.ramo] || { n: x.ramo }).n }),
+                el("span", { text: `: ${x.vacias.length} de ${orden.length} regiones sin especialista — ${listaHumana(x.vacias.map((c) => nombreRegion[c]))}.` }),
+              ),
+            ),
+          )
+        : el("p", { class: "corr-ok", text: "En tus ramos hay al menos una corredora en cada región." }),
+      el("p", { class: "fuente", text: `Fuente: ${D.fuentes.corredores}.` }),
+    );
+  }
+
+  function pintarDemanda() {
+    const caja = $("#corr-demanda-c");
+    const AB = D.abiertas || { hay: false };
+    if (!AB.hay) {
+      caja.replaceChildren(
+        el("p", { text: "Todavía no bajamos las licitaciones abiertas, así que no podemos decir dónde está la demanda de hoy." }),
+      );
+      return;
+    }
+    // Cada abierta tiene un solo rubro, asi que sumar por region no cuenta doble.
+    const porRegion = new Map();
+    for (const regiones of Object.values(AB.por_rubro)) {
+      for (const [c, g] of Object.entries(regiones)) {
+        porRegion.set(Number(c), (porRegion.get(Number(c)) || 0) + g.total);
+      }
+    }
+    const filas = orden.filter((c) => porRegion.get(c)).sort((a, b) => porRegion.get(b) - porRegion.get(a));
+    const total = [...porRegion.values()].reduce((a, b) => a + b, 0);
+    caja.replaceChildren(
+      el("p", {
+        text: `${fmt.format(total)} licitaciones abiertas hoy, de pymes que van a necesitar póliza de garantía y, según el rubro, RC o todo riesgo. Donde más hay:`,
+      }),
+      el(
+        "ul",
+        { class: "corr-demanda" },
+        filas.slice(0, 8).map((c) =>
+          el("li", {}, el("b", { text: nombreRegion[c] }), el("span", { text: `: ${fmt.format(porRegion.get(c))} abiertas` })),
+        ),
+      ),
+      el("p", {
+        class: "fuente",
+        text: `Fuente: ${AB.fuente}, consultadas el ${fechaCorta((AB.consultado_en || "").slice(0, 10))}. El rubro de cada una lo asignó ${(AB.clasificador || {}).modelo || "un modelo"}; puede equivocarse. Sobre 1.000 UTM se pide garantía de fiel cumplimiento (DS 661/2024, art. 52).`,
+      }),
+    );
+  }
+
+  function pintarCorredor() {
+    const lista = $("#corr-lista");
+    if (!lista.children.length) {
+      lista.replaceChildren(...[...indiceCorredoras().values()].map((f) => el("option", { value: f.n })));
+    }
+    pintarHuecos();
+    pintarDemanda();
+  }
+
+  $("#soy-pyme").addEventListener("click", () => mostrarLado("pyme", { foco: true }));
+  $("#soy-corredor").addEventListener("click", () => mostrarLado("corredor", { foco: true }));
+  $("#cambiar-lado").addEventListener("click", () => mostrarLado(lado === "corredor" ? "pyme" : "corredor", { foco: true }));
+  $("#corr-ver").addEventListener("click", verCorredora);
+  $("#corr-nombre").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      verCorredora();
+    }
+  });
+
   // ---------- arranque ----------
   construirSelectorMapa();
   construirMapa();
   pintarPerfil();
-  // El perfil guardado vuelve tal cual; si alcanza para una ruta, se muestra.
-  if (recuperar() && listo()) mostrarRuta();
+  // El perfil guardado vuelve tal cual; la ruta se muestra despues, cuando ya
+  // sabemos de que lado esta la persona.
+  const habiaPerfil = recuperar();
+  let ladoGuardado = null;
+  try {
+    ladoGuardado = localStorage.getItem(LLAVE_LADO);
+  } catch (e) {
+    /* sin localStorage: se pregunta de nuevo */
+  }
+  mostrarLado(ladoGuardado === "pyme" || ladoGuardado === "corredor" ? ladoGuardado : null);
+  if (habiaPerfil && lado === "pyme" && listo()) mostrarRuta();
   $("#terr-fuente").textContent = `Fuente: ${D.fuentes.corredores}. Licitaciones: ${D.fuentes.licitaciones}.`;
   const gen = new Date(D.generado);
   $("#fuentes").textContent = `Fuentes: ${D.fuentes.corredores}; ${D.fuentes.licitaciones}; normativa revisada por el equipo el ${fechaCorta(N.revisado)}; comunas: ${D.comunas.fuente}, revisadas el ${fechaCorta(D.comunas.as_of)}. Datos procesados el ${gen.toLocaleString("es-CL")}.`;

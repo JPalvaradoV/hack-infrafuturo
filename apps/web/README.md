@@ -5,6 +5,23 @@ qué se dedica y dónde, y recibe su ruta: papeles para operar, seguros con el
 corredor mejor puntuado por ramo y licitaciones de su rubro en su región, más
 el mapa de dónde faltan especialistas.
 
+**Dos lados.** La página arranca preguntando **"¿Eres una pyme o un corredor de
+seguros?"**, porque los dos miran los mismos datos desde lugares distintos. La
+ruta de la pyme es la de siempre. El corredor tiene su propia vista: busca su
+corredora por nombre y ve su puntaje en cada ramo con los componentes y **qué
+movería más**, en qué regiones de sus ramos no hay ningún especialista, cuánta
+demanda hay por territorio (las licitaciones abiertas de hoy) y qué cuesta
+aparecer. El mapa territorial y "Cómo elegimos al corredor" se muestran en las
+dos vistas, así que **la regla de que pagar no cambia el puntaje se ve de los
+dos lados**. El lado elegido se guarda en `localStorage` aparte del perfil
+(`guia-ruta:lado:v1`), se cambia con un botón en la barra, y "Empezar de nuevo"
+borra el perfil sin volver a preguntar quién eres. Mientras no hay lado
+elegido, el menú de secciones se esconde: apunta a secciones ocultas.
+
+El puntaje que ve el corredor va **sobre 65**, no sobre 80: la cercanía (15) no
+es suya, depende de dónde esté la pyme que pregunta, así que la ficha dice
+cuánto suma en su propia región y si con eso pasa el umbral de 40.
+
 **Dos niveles de profundidad.** Todos los rubros tienen lo que sale de datos
 (seguros y corredores de la CMF, licitaciones del seed, papeles comunes con
 fuente). Solo transporte tiene la guía completa de permisos, multas y el

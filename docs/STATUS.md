@@ -14,6 +14,8 @@
 
 - [dom 06-dic] JP apps/web muestra licitaciones **abiertas** en vez de cerradas: `fetch_abiertas.py` las baja de la API OCDS a `cache/` (556 vigentes, con reintentos porque la API tira 429) y la lista va ordenada por la que cierra antes, con el plazo en días; las del seed quedan plegadas como contexto, con su riesgo de LicitaCheck, que no se le inventa a las abiertas. El rubro de cada abierta lo asigna **Inkling 2 Mini (Velum Labs)** offline con `clasificar_rubros.py` (556 de 556, 7 sin rubro, contra 15 sin rubro de 44 con palabras clave) y la tarjeta dice que lo puso un modelo, con fecha
 
+- [dom 06-dic] JP apps/web se divide en dos lados: la página arranca con "¿Eres una pyme o un corredor de seguros?" y el corredor tiene vista propia — busca su corredora por nombre y ve su puntaje por ramo (sobre 65, porque la cercanía depende de dónde esté la pyme) con el componente que más le movería, las regiones de sus ramos sin ningún especialista, la demanda por territorio con las 549 licitaciones abiertas y qué cuesta aparecer (3 UF/mes por región y ramo). El mapa y "Cómo elegimos" quedan en las dos vistas, así que la regla de que pagar no cambia el puntaje se ve de los dos lados; el lado se guarda en localStorage aparte del perfil
+
 ## En curso
 -
 
