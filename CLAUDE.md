@@ -3,18 +3,26 @@
 ## Qué es
 **Track: Sociedad, Ciudades y Territorio.**
 
-Las licitaciones públicas son el instrumento con que se construye y mantiene
-cada ciudad de Chile, pero esa información está dispersa en Mercado Público y
-es ilegible para quien no sea experto. Ordenamos 9.120 licitaciones de 882
-organismos —45% de ellos municipales— y mostramos, **por región y por comuna**,
-dónde se contrata con señales de riesgo y por qué.
+Conectamos pymes y startups con los **corredores de seguros** que de verdad
+saben de su seguro y están en su región. La pyme cuenta qué hace y dónde, y
+recibe los **permisos** que necesita para operar y los **seguros** que le
+sirven, con su norma y su fuente; y con eso, las corredoras especialistas en
+esos seguros, cerca de ella. Del otro lado, la corredora recibe las pymes que
+buscan lo que ella sabe colocar.
 
-El riesgo no está repartido parejo por territorio: Maule tiene 15,3% de sus
-licitaciones marcadas MEDIO+ y Araucanía 11,2%, contra ~9% del resto. Esa es la
-historia que la demo tiene que contar.
+Por qué esto no existe: la CMF **puede** subdividir su registro de corredores
+por ramos y **no lo hace** (art. 58 del DFL 251), así que hoy una pyme no tiene
+cómo saber quién sabe de su seguro. Lo calculamos con lo que cada corredora
+intermedia de hecho en cada ramo, según la FECU de la CMF.
+
+**Las licitaciones ya no son una pata del producto** (decisión del 6-dic, ver
+`docs/DECISION-FOCO-SEGUROS.md`): mostrarlas era reinventar lo que Mercado
+Público y LicitaUno ya hacen. Quedan como contexto de la póliza de garantía y de
+la demanda por territorio.
 
 **El eje es territorial.** Ante cualquier duda de diseño o de priorización, gana
-la opción que haga más legible el dato a nivel de comuna y región.
+la opción que haga más legible el dato a nivel de comuna y región. La cercanía
+de la corredora y el mapa de dónde faltan especialistas son ese eje.
 <!-- TODO sábado 16:55: ajustar estas 3 líneas al track elegido -->
 
 ## Equipo y dueños
@@ -37,9 +45,10 @@ Python 3.13, gestionado con **uv** (workspace en el `pyproject.toml` raíz).
 Node existe solo como runtime de herramientas MCP, no es lenguaje del proyecto.
 
 ## Antes de empezar
-**Lee `docs/ESTADO.md` primero.** Es el estado actual del proyecto después del
-pivote: qué construimos, dónde vamos, las reglas que no se rompen, lo que no se
-puede decir frente al jurado y el mapa de los demás documentos.
+**Lee `docs/ESTADO.md` primero.** Es el estado actual del proyecto: qué
+construimos, dónde vamos, las reglas que no se rompen, lo que no se puede decir
+frente al jurado y el mapa de los demás documentos. Después
+`docs/DECISION-FOCO-SEGUROS.md`, que es el rumbo vigente y lo que falta decidir.
 
 Después, si necesitas detalle del repo o del dataset heredado,
 `docs/CONTEXTO-INICIAL.md`: tiene las decisiones tomadas y por qué, el
@@ -91,8 +100,17 @@ sourcear nada:
 cd ~/Desktop/hack-infrafuturo && claude
 ```
 
-## Datos de arranque
-`data/seed/` tiene un snapshot real de LicitaCheck: 9.120 licitaciones únicas y
-882 organismos ya scoreados (5 CRÍTICO, 56 ALTO, 651 MEDIO, 8.408 BAJO).
-La demo arranca con datos reales desde el minuto cero — no esperamos a que un
-crawler nuevo junte nada.
+## Datos
+- `data/curated/corredores_pj_ramos_202512.csv` — 18.362 filas, **1.092
+  corredoras** con su prima intermediada por ramo (FECU de la CMF). Es la base
+  del puntaje, y el dato que hace al proyecto.
+- `data/curated/permisos.yaml` y `seguros.yaml` — 29 permisos y 16 seguros
+  curados a mano, cada fila con norma, fuente y nivel de verificación.
+- `data/curated/comunas_cut.json` — las 346 comunas oficiales con su CUT.
+- `data/seed/` — snapshot de LicitaCheck: 9.120 licitaciones ya scoreadas. Con
+  el foco nuevo queda como **contexto**, no como lista para postular.
+- `cache/` — lo que viene de APIs. Las licitaciones abiertas y su clasificación
+  por rubro viven acá; la demo nunca llama a la API en vivo.
+
+Los scripts que regeneran los datos de la web están en `apps/web/scripts/`, y
+`apps/web/README.md` explica cada uno.

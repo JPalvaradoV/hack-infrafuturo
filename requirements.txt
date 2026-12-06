@@ -1,0 +1,6 @@
+# Solo lo que la funcion de Vercel necesita en ejecucion. El resto del
+# workspace (core, mcp-server, agents) NO va: la API es independiente a
+# proposito, para que un deploy no dependa de todo el repo.
+fastapi>=0.115
+pydantic[email]>=2.9
+psycopg[binary]>=3.2

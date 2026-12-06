@@ -99,14 +99,50 @@ lo dice. Las llaves van en `.env` (`VELUM_API_KEY`, `VELUM_BASE_URL`,
 `VELUM_MODEL`), nunca en el código. Ojo: es un modelo de razonamiento, así que
 necesita `reasoning_effort` bajo y tokens de sobra, o devuelve `content` vacío.
 
+**De la pyme a la corredora.** La pyme marca los permisos y los seguros que
+ya tiene ("Ya lo tengo") y aprieta **"Buscar corredor para lo que me falta"**.
+Por cada seguro que falta ve a la corredora recomendada (la de mayor puntaje,
+la misma de su tarjeta: pagar no cambia ese orden), con su contacto público de
+la ficha de la CMF, y el correo exacto que le vamos a enviar. Si marca el
+consentimiento y aprieta **"Enviar mi solicitud"**, la corredora recibe el
+nombre de la empresa, el contacto, el rubro, dónde opera y los seguros que le
+faltan. Del otro lado, la corredora busca su nombre y ve su **bandeja de
+solicitudes** y cómo la ven las pymes. **En la demo el correo es simulado:** la
+solicitud queda en `localStorage` y la interfaz lo dice. Mandarlo de verdad
+necesita un servidor. Términos y consentimientos en `docs/TERMINOS-BORRADOR.md`.
+
+**Contacto de las corredoras.** `scripts/fetch_contactos_cmf.py` baja la ficha
+pública de la CMF de cada corredora persona jurídica que usa la web
+(teléfono, domicilio, comuna, nombre de fantasía) a `cache/cmf/` y escribe
+`data/contactos.js`. No toca `generado.js`. Si el archivo falta, la tarjeta
+remite al registro de la CMF.
+
 **Comunas:** solo de la lista oficial de 346 comunas con su Código Único
 Territorial (`data/curated/comunas_cut.json`, con `fuente_url`, `as_of` y
 verificación). Una comuna fuera de la lista se guarda como nota y no decide
 nada. Las del CSV de la CMF no sirven como lista (vienen sucias).
 
-**El perfil se recuerda** en `localStorage` del navegador (rubro, actividades
-y perfil territorial; el texto del relato no). No hay backend, y la interfaz
-lo dice. "Empezar de nuevo" lo borra.
+**Hay servidor, y si no lo hay el sitio funciona igual.** `api/index.py` guarda
+las solicitudes, el perfil de la pyme y el correo de la corredora en Postgres
+(ver `docs/DEPLOY.md`). Eso es lo que hace real el flujo de los dos lados: la
+pyme manda su solicitud desde su navegador y **la corredora la ve desde otro**.
+
+Todo pasa por `data/almacen.js`, que decide dónde van los datos:
+
+- **Con API:** la solicitud va al servidor. La bandeja de una corredora **solo
+  se lee con su código**, porque son datos de personas, y el código se lo damos
+  al registrar su correo (la CMF publica su teléfono y su domicilio, no su
+  correo). Sin contraseñas: no hay sesión ni "olvidé mi clave" que recuperar.
+- **Sin API** —sin red, abierto como `file://`, deploy caído—: el sitio sigue
+  contra `localStorage`, **y lo dice en pantalla**. La pantalla de envío
+  distingue "le llegó a la corredora" de "quedó en este navegador", que no son
+  lo mismo. Es la red de seguridad de la demo: nunca una pantalla en blanco.
+
+El perfil también se recuerda en `localStorage` (rubro, actividades y perfil
+territorial; el texto del relato no). "Empezar de nuevo" lo borra.
+
+**Todavía no manda correo.** La solicitud se guarda y aparece en la bandeja, con
+`mailto:` para responder. Mandar correo de verdad va después de la demo.
 
 HTML, CSS y JavaScript sin build. [Motion](https://motion.dev) se carga desde
 jsDelivr solo para animar; sin red el sitio funciona igual, sin animación.
@@ -131,7 +167,9 @@ clic: los datos van como `.js`, no `.json`, para no depender de `fetch`.
 | `styles.css` | Tokens y estilos. Verde = marca y acción; amarillo = lo que pide atención; rojo = sanciones |
 | `app.js` | Interpreta el relato, arma la ruta, puntúa corredores y dibuja el mapa |
 | `data/normativa.js` | Base curada a mano: rubros, papeles, seguros y drones, cada permiso con norma, fuente y nivel de verificación |
+| `data/contactos.js` | Contacto público de cada corredora (ficha CMF). **Generado por `fetch_contactos_cmf.py`** |
 | `data/generado.js` | Corredores (CMF), licitaciones (seed) y comunas (CUT). **Generado: no editar** |
+| `data/almacen.js` | Dónde se guardan solicitudes y perfil: servidor si hay, `localStorage` si no |
 | `scripts/build_data.py` | Produce `generado.js` desde `data/curated/`, `data/seed/` y `cache/` |
 | `scripts/fetch_abiertas.py` | Baja las licitaciones abiertas de Mercado Público a `cache/` |
 | `scripts/clasificar_rubros.py` | Asigna el rubro de cada abierta con Inkling 2 Mini, a `cache/` |

@@ -19,10 +19,21 @@
 
 - [dom 06-dic] JP datos de licitaciones refrescados: 587 abiertas vigentes (de 4.948 candidatas revisadas, 20 que la API no dejó leer), clasificadas 587 de 587 por Inkling 2 Mini. La primera cierra el 7 de diciembre, así que hay que volver a correr los tres scripts antes de la demo. `fetch_abiertas.py` ahora avisa cómo va cada 100 candidatas, con flush: antes la salida redirigida se quedaba en memoria y la corrida parecía colgada por 20 minutos
 
+- [dom 06-dic] JP **cambio de foco: el producto son los seguros, no las licitaciones.** Documentado en `docs/DECISION-FOCO-SEGUROS.md`, con el flujo de los dos lados (la pyme cuenta qué hace y recibe permisos, seguros y corredoras especialistas cerca; la corredora recibe las pymes que buscan lo que ella coloca) y las tres cosas que hay que decidir antes de construir. `CLAUDE.md` y `docs/ESTADO.md` actualizados al rumbo nuevo
+
+- [dom 06-dic] JP `docs/ARRANQUE-SESION.md`: el protocolo para abrir una sesión nueva — los comandos de `git` y `gh` para ver el estado real antes de opinar, cómo va el trabajo de Martin (últimos PRs #17 y #19, nada empujado desde el 5-dic 23:36) y los cinco puntos que están esperando su respuesta, el foco vigente con sus tres decisiones pendientes, y las trampas conocidas. Enlazado desde `docs/ESTADO.md`
+
+- [dom 06-dic] Martin apps/web con acabado profesional (Newsreader + Instrument Sans, textos revisados) y el flujo de la pyme a la corredora: "Ya lo tengo" en cada seguro, "Buscar corredor para lo que me falta" con el contacto público de la CMF (`fetch_contactos_cmf.py` → `data/contactos.js`), solicitud con consentimiento explícito y bandeja de solicitudes en la vista del corredor (correo simulado en la demo); sale el mapa "Dónde faltan especialistas" y "Cómo elegimos" se explica en cuatro criterios con un ejemplo. Borrador legal en `docs/TERMINOS-BORRADOR.md`
+
+- [dom 06-dic] JP **la web tiene servidor: las solicitudes salen del navegador.** `api/index.py` (FastAPI) guarda solicitudes, perfil de pyme y correo de corredora; Postgres en produccion porque **SQLite no persiste en Vercel** (disco efimero), SQLite en el escritorio. Sin contrasenas: cada lado recibe un **codigo**. La bandeja de una corredora solo se lee con su codigo, y sin consentimiento explicito no se guarda nada. `apps/web/data/almacen.js` decide servidor o `localStorage` y **la pantalla dice en cual quedo**: si la API no responde la demo sigue viva. Probado de punta a punta en dos navegadores: la pyme envia en uno, la corredora la ve en el otro. 16 tests nuevos (303). Falta subirlo: `docs/DEPLOY.md`
 - [dom 06-dic] Martin apps/web con identidad nueva (tipografía Source Serif 4 y Source Sans 3; paleta azul noche, rojo sello y crema; tabla de cobertura con terracota en "sin especialista"), el logo vuelve a la puerta pyme/corredor, "Lo que entendimos" parte vacío y se llena desde el relato (tipos de transporte y 55 señales descriptivas), y las licitaciones pasan a ser **opcionales**: se pregunta qué vehículos tiene y se descarta con motivo lo que no puede cumplir (aljibe, recolector, escolar, compras de vehículos, aeronaves, desarrollo de software de vuelo); los drones solo se ofrecen si pide servicios con drones. Se agregan `PRODUCT.md` y `.impeccable/config.json` (Impeccable); la skill y sus agentes quedan fuera del repo a propósito
 
 ## En curso
--
+- Subir la web a Vercel con su Postgres (`docs/DEPLOY.md`): los dos pasos que
+  piden la cuenta de JP. Decidido el 6-dic: **backend de verdad**, no casos
+  sembrados
+- Separar los seguros vitales de los convenientes
+- Sacar la lista de licitaciones para postular y dejarla como contexto
 
 ## Bloqueado
 -
