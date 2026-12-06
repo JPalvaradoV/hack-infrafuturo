@@ -33,3 +33,4 @@ cache/
 # (.claude/commands/) se commitean para que ambos Claudes los tengan.
 .claude/settings.local.json
 .vercel
+.env*
