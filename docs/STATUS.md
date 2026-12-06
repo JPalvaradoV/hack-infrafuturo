@@ -17,10 +17,19 @@
 
 - [dom 06-dic] JP apps/web se divide en dos lados: la página arranca con "¿Eres una pyme o un corredor de seguros?" y el corredor tiene vista propia — busca su corredora por nombre y ve su puntaje por ramo (sobre 65, porque la cercanía depende de dónde esté la pyme) con el componente que más le movería, las regiones de sus ramos sin ningún especialista, la demanda por territorio con las 549 licitaciones abiertas y qué cuesta aparecer (3 UF/mes por región y ramo). El mapa y "Cómo elegimos" quedan en las dos vistas, así que la regla de que pagar no cambia el puntaje se ve de los dos lados; el lado se guarda en localStorage aparte del perfil
 
+- [dom 06-dic] JP datos de licitaciones refrescados: 587 abiertas vigentes (de 4.948 candidatas revisadas, 20 que la API no dejó leer), clasificadas 587 de 587 por Inkling 2 Mini. La primera cierra el 7 de diciembre, así que hay que volver a correr los tres scripts antes de la demo. `fetch_abiertas.py` ahora avisa cómo va cada 100 candidatas, con flush: antes la salida redirigida se quedaba en memoria y la corrida parecía colgada por 20 minutos
+
+- [dom 06-dic] JP **cambio de foco: el producto son los seguros, no las licitaciones.** Documentado en `docs/DECISION-FOCO-SEGUROS.md`, con el flujo de los dos lados (la pyme cuenta qué hace y recibe permisos, seguros y corredoras especialistas cerca; la corredora recibe las pymes que buscan lo que ella coloca) y las tres cosas que hay que decidir antes de construir. `CLAUDE.md` y `docs/ESTADO.md` actualizados al rumbo nuevo
+
+- [dom 06-dic] JP `docs/ARRANQUE-SESION.md`: el protocolo para abrir una sesión nueva — los comandos de `git` y `gh` para ver el estado real antes de opinar, cómo va el trabajo de Martin (últimos PRs #17 y #19, nada empujado desde el 5-dic 23:36) y los cinco puntos que están esperando su respuesta, el foco vigente con sus tres decisiones pendientes, y las trampas conocidas. Enlazado desde `docs/ESTADO.md`
+
 - [dom 06-dic] Martin apps/web con acabado profesional (Newsreader + Instrument Sans, textos revisados) y el flujo de la pyme a la corredora: "Ya lo tengo" en cada seguro, "Buscar corredor para lo que me falta" con el contacto público de la CMF (`fetch_contactos_cmf.py` → `data/contactos.js`), solicitud con consentimiento explícito y bandeja de solicitudes en la vista del corredor (correo simulado en la demo); sale el mapa "Dónde faltan especialistas" y "Cómo elegimos" se explica en cuatro criterios con un ejemplo. Borrador legal en `docs/TERMINOS-BORRADOR.md`
 
 ## En curso
--
+- La demanda **pyme por pyme** en la vista de corredora. Falta decidir backend o
+  casos sembrados (ver `docs/DECISION-FOCO-SEGUROS.md`)
+- Separar los seguros vitales de los convenientes
+- Sacar la lista de licitaciones para postular y dejarla como contexto
 
 ## Bloqueado
 -

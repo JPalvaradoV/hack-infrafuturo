@@ -44,6 +44,7 @@ PAGINA = 1000
 # no en vivo.
 HILOS = 2
 ESPERA = 30.0
+AVISO_CADA = 100  # cada cuantas candidatas avisa como va
 INTENTOS = 5
 ESPERA_BASE = 3.0
 # Nombre generico a proposito: la API es publica y no pide datos de contacto.
@@ -82,7 +83,10 @@ def _candidatas(cliente: httpx.Client, anio: int, mes: int) -> list[str]:
         urls += [d["urlTender"] for d in datos if "urlAward" not in d and d.get("urlTender")]
         offset += len(datos)
         if not datos or offset >= total:
-            print(f"  {anio}-{mes:02d}: {total} licitaciones, {len(urls)} sin adjudicar")
+            print(
+                f"  {anio}-{mes:02d}: {total} licitaciones, {len(urls)} sin adjudicar",
+                flush=True,
+            )
             return urls
 
 
@@ -150,13 +154,13 @@ def main() -> None:
     ahora = datetime.now(UTC)
     cabeceras = {"User-Agent": AGENTE, "Accept": "application/json"}
     with httpx.Client(timeout=ESPERA, headers=cabeceras, follow_redirects=True) as cliente:
-        print(f"Listados de {args.meses + 1} meses:")
+        print(f"Listados de {args.meses + 1} meses:", flush=True)
         urls: list[str] = []
         for anio, mes in _meses_hacia_atras(ahora, args.meses):
             urls += _candidatas(cliente, anio, mes)
         if args.limite:
             urls = urls[: args.limite]
-        print(f"Pidiendo el detalle de {len(urls)} candidatas con {HILOS} hilos...")
+        print(f"Pidiendo el detalle de {len(urls)} candidatas con {HILOS} hilos...", flush=True)
 
         fallas = 0
 
@@ -183,12 +187,20 @@ def main() -> None:
 
         abiertas = []
         with ThreadPoolExecutor(max_workers=HILOS) as pool:
-            for release in pool.map(pedir, urls):
-                if not release:
-                    continue
-                fila = _abierta(release, ahora)
-                if fila:
-                    abiertas.append(fila)
+            for hechas, release in enumerate(pool.map(pedir, urls), 1):
+                if release:
+                    fila = _abierta(release, ahora)
+                    if fila:
+                        abiertas.append(fila)
+                # Esto se demora minutos por los 429, asi que avisa como va. El
+                # flush es necesario: con la salida redirigida a un archivo,
+                # Python la guarda en memoria y no se ve nada hasta el final.
+                if hechas % AVISO_CADA == 0 or hechas == len(urls):
+                    print(
+                        f"  {hechas} de {len(urls)} revisadas, "
+                        f"{len(abiertas)} abiertas, {fallas} no leidas",
+                        flush=True,
+                    )
 
     # Lo que ya estaba en cache se conserva, menos lo que se vencio: una corrida
     # cortada por los 429 no tiene por que perder lo que la anterior si consiguio.
