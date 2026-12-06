@@ -21,6 +21,8 @@
 
 - [dom 06-dic] JP **cambio de foco: el producto son los seguros, no las licitaciones.** Documentado en `docs/DECISION-FOCO-SEGUROS.md`, con el flujo de los dos lados (la pyme cuenta qué hace y recibe permisos, seguros y corredoras especialistas cerca; la corredora recibe las pymes que buscan lo que ella coloca) y las tres cosas que hay que decidir antes de construir. `CLAUDE.md` y `docs/ESTADO.md` actualizados al rumbo nuevo
 
+- [dom 06-dic] JP `docs/ARRANQUE-SESION.md`: el protocolo para abrir una sesión nueva — los comandos de `git` y `gh` para ver el estado real antes de opinar, cómo va el trabajo de Martin (últimos PRs #17 y #19, nada empujado desde el 5-dic 23:36) y los cinco puntos que están esperando su respuesta, el foco vigente con sus tres decisiones pendientes, y las trampas conocidas. Enlazado desde `docs/ESTADO.md`
+
 ## En curso
 - La demanda **pyme por pyme** en la vista de corredora. Falta decidir backend o
   casos sembrados (ver `docs/DECISION-FOCO-SEGUROS.md`)

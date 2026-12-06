@@ -3,7 +3,8 @@
 > Actualizado el 2026-12-06, después de **cambiar el foco a los seguros** y de
 > mergear todo lo de la web (PRs #17 a #25).
 > **Si abres una sesión nueva de Claude, esto es lo único que tienes que leer
-> para estar al día.** Los demás documentos son el detalle.
+> para estar al día.** Los demás documentos son el detalle; para arrancar la
+> sesión (mirar GitHub, ver cómo va Martin) está `docs/ARRANQUE-SESION.md`.
 
 ## Qué estamos construyendo
 
@@ -117,6 +118,9 @@ explicación**. Detalle en `docs/RUBRICA.md`.
 ## Mapa de los documentos
 
 **Decisiones y contexto**
+- `docs/ARRANQUE-SESION.md` — ⭐ **cómo arrancar una sesión nueva**: los comandos
+  para ver el estado de GitHub, cómo va el trabajo de Martin y qué está esperando
+  su respuesta, y las trampas que ya nos costaron tiempo
 - `docs/DECISION-FOCO-SEGUROS.md` — ⭐ **el rumbo actual**: por qué el producto
   son los seguros y no las licitaciones, el flujo de los dos lados y las tres
   cosas que hay que decidir antes de construir
