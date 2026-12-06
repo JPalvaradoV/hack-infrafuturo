@@ -32,3 +32,4 @@ cache/
 # IMPORTANTE: .claude/ NO va ignorado. Los slash commands compartidos
 # (.claude/commands/) se commitean para que ambos Claudes los tengan.
 .claude/settings.local.json
+.vercel
