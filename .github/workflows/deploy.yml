@@ -1,0 +1,99 @@
+# Deploy a Vercel desde GitHub Actions.
+#
+# Por que existe: el proyecto de Vercel esta en una cuenta Hobby. Hobby bloquea
+# los deploys automaticos de commits cuyo autor no es el dueño de la cuenta, asi
+# que si pushea la otra persona del equipo, Vercel dice "Deployment was blocked".
+#
+# OJO, y esto estaba mal escrito aca hasta el 6-dic: un deploy por CLI con token
+# **NO** se salta ese bloqueo. El CLI manda la metadata de git igual, y Vercel
+# bloquea segun el **autor del commit**, no segun quien lanza el deploy:
+#
+#     Can't build deployment. The commit author doesn't have access to this team.
+#     Block Code  TEAM_ACCESS_REQUIRED
+#
+# El unico arreglo es que el dueño de la cuenta invite al otro al equipo de
+# Vercel (Settings > Members, o `vercel teams invite <correo>`). Mientras eso no
+# pase, los commits de quien no esta en el equipo NO se publican.
+#
+# Un deploy bloqueado tampoco se puede redesplegar: hay que volver a lanzar el
+# workflow despues de la invitacion.
+#
+# - push a main      -> produccion
+# - pull request     -> preview (URL en el resumen de la ejecucion)
+#
+# Secretos del repo (Settings > Secrets and variables > Actions):
+#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Los PRs desde forks no reciben secretos; solo desplegamos ramas del repo.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Desplegar
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          PROD: ${{ github.event_name == 'push' && '--prod' || '' }}
+        run: |
+          # Este paso tiene que decir la verdad, y antes no la decia.
+          #
+          # El shell de Actions es `bash -e`, que NO trae pipefail. En un
+          # pipeline el codigo de salida es el del ultimo comando, asi que
+          # `vercel deploy | tail` devolvia el exito de `tail` aunque Vercel
+          # fallara: el paso quedaba verde, `url` guardaba el texto del error y
+          # el resumen publicaba eso como si fuera una URL. El 6-dic estuvimos
+          # tres horas creyendo que desplegabamos mientras el sitio seguia en
+          # un build viejo.
+          #
+          # Aca el codigo de salida de Vercel se guarda a mano en vez de dejar
+          # que `-e` mate el script, para poder imprimir un error que se
+          # entienda. Verde solo si Vercel salio bien Y devolvio una URL.
+          set -uo pipefail
+
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::Faltan secretos VERCEL_TOKEN, VERCEL_ORG_ID o VERCEL_PROJECT_ID"
+            exit 1
+          fi
+
+          estado=0
+          salida=$(npx --yes vercel@65 deploy $PROD --yes --token "$VERCEL_TOKEN" 2>&1) || estado=$?
+          printf '%s\n' "$salida"
+
+          # `|| true` porque grep sin coincidencias sale 1, y eso no es el
+          # error que queremos reportar: lo reporta el `if` de abajo.
+          url=$(printf '%s\n' "$salida" | grep -oE 'https://[a-zA-Z0-9.-]+\.vercel\.app' | tail -n 1 || true)
+
+          if [ "$estado" -ne 0 ] || [ -z "$url" ]; then
+            echo "::error::El deploy NO se publico (vercel salio con $estado). El sitio sigue en el build anterior. El detalle esta en el log de este paso."
+            if printf '%s\n' "$salida" | grep -q TEAM_ACCESS_REQUIRED; then
+              echo "::error::TEAM_ACCESS_REQUIRED: el autor del commit no esta en el equipo de Vercel. El dueño de la cuenta tiene que invitarlo (Settings > Members). Un deploy bloqueado no se redespliega: hay que volver a lanzar este workflow."
+            fi
+            exit 1
+          fi
+
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Deploy: $url" >> "$GITHUB_STEP_SUMMARY"
