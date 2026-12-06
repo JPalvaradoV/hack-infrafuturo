@@ -9,6 +9,17 @@
 cuatro pasos y ninguno necesita escribir código. El orden importa: el paso 0
 bloquea todo lo demás.
 
+> **Estás en Windows, con PowerShell.** Dos cosas que hay que saber, porque las
+> dos ya nos hicieron perder tiempo:
+>
+> 1. **No encadenes comandos con `&&`.** PowerShell 5.1, la que viene con
+>    Windows, no lo acepta: dice que `&&` no es un separador válido. Lo
+>    agregaron en PowerShell 7. **Corre un comando por línea**, en orden.
+> 2. **`curl` no es curl.** En PowerShell es un alias de `Invoke-WebRequest`,
+>    que no entiende `-s` ni las otras opciones. Por eso en este documento las
+>    comprobaciones se hacen **abriendo la URL en el navegador**, que funciona
+>    igual y no depende de la terminal.
+
 El sitio vive en <https://hack-infrafuturo-zeta.vercel.app>
 
 ---
@@ -33,7 +44,7 @@ panel de Vercel.
 
 ---
 
-## Paso 0 — Invitar a JP a tu equipo de Vercel
+## Paso 0 — Firmar el deploy con un commit tuyo
 
 **Sin esto no se publica nada de lo que escriba JP, y es la mitad del código.**
 
@@ -51,17 +62,52 @@ entre las 07:59 y las 09:00 del 6-dic **no llegó al sitio**, aunque GitHub
 mostrara los checks en verde (eso ya está arreglado: ahora un deploy que no
 publica sale en rojo).
 
-Cómo: en Vercel, **Settings → Members → Invite**, con el correo de JP. O desde
-la terminal:
+Lo obvio sería invitar a JP al equipo de Vercel, pero **eso necesita plan
+pagado**, que es justo lo que queremos evitar. Y que **tú** mergees el PR no
+alcanza: un squash merge conserva como autor al autor original, así que el
+commit sigue diciendo "Jose Pablo" aunque el botón lo aprietes tú.
 
-```bash
-vercel teams invite jpalvaradovalin@gmail.com
+### Lo que sí funciona, y es gratis
+
+**Un deploy publica el proyecto entero, no los cambios de un commit.** Toma
+todos los archivos tal como están en ese punto y los sube: es una foto, no un
+parche. Así que basta con que **el último commit de `main` sea tuyo** para que
+Vercel deje pasar el deploy, y lo que se publica es todo lo que haya ahí,
+incluido todo lo de JP.
+
+Un commit sin cambios alcanza: no aporta contenido, aporta **tu firma**, que es
+lo único que Vercel comprueba.
+
+En la carpeta del repo, **un comando por línea**:
+
+```powershell
+git checkout main
 ```
 
-Es instantáneo y gratis en el plan Hobby.
+```powershell
+git pull
+```
 
-> **Un deploy bloqueado no se puede redesplegar.** Después de invitarlo hay que
-> lanzar uno nuevo (paso 3), no reintentar los runs viejos.
+```powershell
+git commit --allow-empty -m "deploy"
+```
+
+```powershell
+git push
+```
+
+- `git checkout main` y `git pull` — te pones en `main` y bajas todo lo
+  mergeado. **No es opcional:** sin esto publicas una foto vieja, y además el
+  `push` te va a fallar por estar atrasado.
+- `git commit --allow-empty` — un commit que no toca ningún archivo. Git
+  normalmente se niega; `--allow-empty` le dice que es a propósito.
+- `git push` — empujar a `main` dispara el deploy, y ahora el autor eres tú.
+
+**Hay que repetirlo cada vez** que JP mergee algo y quieras verlo en el sitio.
+JP está viendo si se puede arreglar en el workflow para que esto no haga falta.
+
+> **Un deploy bloqueado no se puede redesplegar.** Si ya quedó uno bloqueado,
+> hay que lanzar uno nuevo con este paso, no reintentar el run viejo.
 
 ---
 
@@ -115,26 +161,35 @@ Ya no se hace desde Vercel. Dos formas, cualquiera sirve:
   de `main` → botón **Re-run all jobs**.
 - **O mergeando cualquier cosa a `main`**, que dispara el workflow solo.
 
-Después del paso 0, los commits de JP ya pasan. Mientras no lo invites, los
-tuyos sí se publican y los de él no.
+Ojo: **el `git push` del paso 0 ya dispara el deploy**, así que si acabas de
+hacerlo no necesitas relanzar nada. Este paso sirve cuando solo cambiaste una
+variable de entorno y no hay nada nuevo que empujar — y en ese caso el run que
+relances tiene que ser uno cuyo último commit sea tuyo, o te va a bloquear
+igual.
 
 ---
 
 ## Paso 4 — Comprobar
 
-```bash
-curl -s https://hack-infrafuturo-zeta.vercel.app/api/salud
+**Abre estas dos URL en el navegador.** Devuelven texto, se leen igual que
+una página, y así no peleas con `curl` en PowerShell.
+
+1. <https://hack-infrafuturo-zeta.vercel.app/api/salud>
+
+   Tiene que decir **`"motor": "postgres"`** y **`"persiste": true`**. Si dice
+   `sqlite`, falta `DATABASE_URL` y las solicitudes se van a perder.
+
+2. <https://hack-infrafuturo-zeta.vercel.app/api/entorno>
+
+   Tiene que traer **`"clasifica": true`**. Si viene `false`, falta
+   `ANTHROPIC_API_KEY`.
+
+Si prefieres la terminal, en PowerShell hay que llamar al ejecutable real para
+saltarse el alias:
+
+```powershell
+curl.exe -s https://hack-infrafuturo-zeta.vercel.app/api/salud
 ```
-
-Tiene que decir **`"motor": "postgres"`** y **`"persiste": true`**. Si dice
-`sqlite`, falta `DATABASE_URL` y las solicitudes se van a perder.
-
-```bash
-curl -s https://hack-infrafuturo-zeta.vercel.app/api/entorno
-```
-
-Tiene que traer **`"clasifica": true`**. Si viene `false`, falta
-`ANTHROPIC_API_KEY`.
 
 **La prueba de verdad de la persistencia son dos navegadores distintos:** enviar
 una solicitud en uno y verla en el otro con el código de la corredora. En el
@@ -144,8 +199,10 @@ mismo navegador no prueba nada, porque el fallback local la muestra igual.
 
 | Lo que ves | Qué es |
 |---|---|
-| Actions en rojo con `TEAM_ACCESS_REQUIRED` | falta el paso 0 |
+| Actions en rojo con `TEAM_ACCESS_REQUIRED` | el último commit es de JP: haz el paso 0 |
 | Actions en rojo con "Vercel no devolvió una URL" | el deploy no publicó; el detalle está en el log del paso |
+| `El token '&&' no es un separador válido` | PowerShell 5.1: corre **un comando por línea** |
+| `curl` se queja de `-s` o devuelve HTML raro | en PowerShell `curl` es otro programa: abre la URL en el navegador, o usa `curl.exe` |
 | `"motor":"sqlite"` | falta `DATABASE_URL` (paso 2) |
 | `"clasifica":false` | falta `ANTHROPIC_API_KEY` (paso 2) |
 | El sitio no refleja lo que mergeaste | mira el **log** del paso en Actions, no solo el check |
