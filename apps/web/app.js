@@ -127,7 +127,8 @@
       .replace(/\b(De|Y|Del|La|Las|Los|E)\b/g, (w) => w.toLowerCase())
       .replace(/\b(Spa|Ltda|S\.a)\b/gi, (w) => w.toUpperCase());
   const capitalizar = (s) => (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
-  const minuscula = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  // No baja la primera letra de una sigla ("RC"), solo de una palabra normal.
+  const minuscula = (s) => (/^[A-ZÁÉÍÓÚÑ]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 
   function vecinas(c) {
     const i = orden.indexOf(c);
@@ -1383,7 +1384,7 @@
       el("p", { class: "seguro-d", text: desc }),
     );
     if (s.sinCorredor) {
-      card.append(el("p", { class: "fuente", text: "Lo vende cualquier aseguradora: no necesitas especialista." }));
+      card.append(el("p", { class: "fuente", text: "Lo vende cualquier aseguradora: no necesitas una corredora que sepa del tema." }));
       return card;
     }
     const lista = ranking(id, P);
@@ -1397,7 +1398,7 @@
     }
     const cercanas = P.cercania.map((x) => x.region);
     if (!cercanas.some((c) => especialistasEn(id, c))) {
-      bloque.append(el("p", { class: "sin-local", text: `No hay especialistas en este seguro en ${nombresDe(new Set(cercanas))}. Te mostramos la mejor del país.` }));
+      bloque.append(el("p", { class: "sin-local", text: `No hay corredoras que sepan de este seguro en ${nombresDe(new Set(cercanas))}. Te mostramos la mejor del país.` }));
     }
     const relleno = el("span");
     relleno.style.width = `${Math.round((top.puntaje / PUNTAJE_MAXIMO) * 100)}%`;
@@ -1941,7 +1942,7 @@
           el("th", { scope: "row" }, el("span", { class: "mapa-n", text: r.n }), el("span", { class: "mapa-roles" })),
           cols.map((s) => {
             const n = especialistasEn(s, r.c);
-            return el("td", { class: nivel(n), title: `${N.seguros[s].n} en ${r.n}: ${n === 0 ? "sin especialistas" : `${n} corredoras`}`, text: String(n) });
+            return el("td", { class: nivel(n), title: `${N.seguros[s].n} en ${r.n}: ${n === 0 ? "ninguna corredora que sepa de este seguro" : `${n} corredoras`}`, text: String(n) });
           }),
           el("td", { class: "lic-n", title: "Licitaciones del rubro en la muestra", text: String((lics[r.c] || {}).total || 0) }),
         ),
@@ -1957,9 +1958,9 @@
     const enRM = especialistasEn(principal, 13);
     const rubroN = minuscula(rubroPorId[id].n);
     const frases = [];
-    if (nPeor) frases.push(`En ${rubroN}, ${nPeor} de 16 regiones no tienen ni una corredora especialista en ${minuscula(N.seguros[peor].n)}.`);
-    if (total) frases.push(`${enRM} de las ${total} especialistas en ${minuscula(N.seguros[principal].n)} tienen su casa matriz en la Región Metropolitana.`);
-    $("#terr-lede").textContent = frases.join(" ") || `En ${rubroN} hay especialistas en todas las regiones.`;
+    if (nPeor) frases.push(`En ${rubroN}, en ${nPeor} de las 16 regiones no hay ninguna corredora que sepa de ${minuscula(N.seguros[peor].n)}.`);
+    if (total) frases.push(`De las ${total} corredoras que saben de ${minuscula(N.seguros[principal].n)}, ${enRM} están en Santiago (Región Metropolitana).`);
+    $("#terr-lede").textContent = frases.join(" ") || `En ${rubroN} hay corredoras que saben del tema en todas las regiones.`;
   }
 
   // Selección múltiple: tocar una región la suma o la quita de donde operas.
@@ -2235,7 +2236,7 @@
                 "li",
                 {},
                 el("b", { text: (N.seguros[x.ramo] || { n: x.ramo }).n }),
-                el("span", { text: `: ${x.vacias.length} de ${orden.length} regiones sin especialista — ${listaHumana(x.vacias.map((c) => nombreRegion[c]))}.` }),
+                el("span", { text: `: ${x.vacias.length} de ${orden.length} regiones sin corredoras que sepan de tu ramo — ${listaHumana(x.vacias.map((c) => nombreRegion[c]))}.` }),
               ),
             ),
           )
