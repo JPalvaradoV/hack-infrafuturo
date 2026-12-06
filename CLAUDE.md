@@ -75,7 +75,8 @@ Las llaves viven en `.env` y **los scripts las cargan solos** con `python-dotenv
 
 ```python
 from dotenv import load_dotenv
-load_dotenv()          # busca .env desde la raíz del repo
+
+load_dotenv()  # busca .env desde la raíz del repo
 ```
 
 Así `uv run` tiene las llaves y Claude Code no se confunde. Lanza Claude sin
