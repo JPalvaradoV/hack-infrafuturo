@@ -10,6 +10,9 @@ antes. Todo lo demas depende de estos tipos.
 Para exportar el contrato como JSON Schema (consumible desde cualquier
 lenguaje, incluido TypeScript):
     uv run contrato > docs/contrato.json
+
+Ese comando vive en contrato.py y publica estos modelos junto con los del
+pivote (pyme.py), en un solo archivo.
 """
 
 from __future__ import annotations
@@ -160,14 +163,3 @@ class Documento(BaseModel):
     cache_path: str | None = Field(None, description="Ruta relativa en cache/")
     obtenido_en: str = Field(description="Timestamp ISO 8601 de la obtencion")
     fuente: str = Field("firecrawl", description="De donde se obtuvo")
-
-
-def main() -> None:
-    """Imprime el contrato como JSON Schema. Entry point: `uv run contrato`."""
-    import json
-
-    print(json.dumps(GraphData.model_json_schema(), indent=2, ensure_ascii=False))
-
-
-if __name__ == "__main__":
-    main()
