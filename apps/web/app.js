@@ -2726,6 +2726,7 @@
     // Ciudades y Territorio.
     $("#territorio").hidden = corr || !v;
     $("#metodo").hidden = !v;
+    $("#nosotros").hidden = !v;
     // Mientras se elige el lado, el menu apunta a secciones ocultas: se esconde,
     // o el teclado pasa por enlaces que no llevan a ninguna parte.
     $("header nav").hidden = !v;
@@ -3193,6 +3194,27 @@
     animate(piezas, { opacity: [0, 1], y: [18, 0] }, { delay: stagger(0.08), duration: 0.5, ease: [0.22, 1, 0.36, 1] });
   }
 
+  // ---------- quiénes somos ----------
+  // Las cifras salen de los mismos datos que usa la web, no se escriben a mano.
+  (() => {
+    const nCorr = new Set(Object.values(D.corredores.seguros).flatMap((l) => l.map((c) => c.rut))).size;
+    const cifras = [
+      [fmt.format(nCorr), "corredoras medidas por lo que de verdad venden"],
+      [fmt.format(Object.keys(D.corredores.seguros).length), "ramos de seguro con puntaje propio"],
+      [fmt.format(Object.keys(N.modos).length), "actividades con sus permisos y su norma"],
+      [fmt.format(D.comunas.lista.length), "comunas, todas las de Chile"],
+    ];
+    $("#nos-cifras").replaceChildren(...cifras.map(([n, t]) => el("div", { class: "nos-cifra" }, el("dt", { text: t }), el("dd", { text: n }))));
+  })();
+  for (const b of document.querySelectorAll("[data-ir-lado]")) {
+    b.addEventListener("click", () => {
+      const v = b.dataset.irLado;
+      if (v !== lado) return elegirLado(v);
+      const destino = v === "corredor" ? $("#corredor") : form;
+      destino.scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth", block: "start" });
+    });
+  }
+
   $("#soy-pyme").addEventListener("click", () => elegirLado("pyme"));
   $("#soy-corredor").addEventListener("click", () => elegirLado("corredor"));
   $("#cambiar-lado").addEventListener("click", () => elegirLado(lado === "corredor" ? "pyme" : "corredor"));
@@ -3201,7 +3223,7 @@
   if (!sinMovimiento) {
     document.documentElement.classList.add("con-movimiento");
     const revelables = document.querySelectorAll(
-      ".seccion > h2, .seccion > .lede, .criterio, .ejemplo, .metodo-pie, .tabla-scroll, .leyenda, .mapa-sel, .pie-in",
+      ".seccion > h2, .seccion > .lede, .criterio, .ejemplo, .metodo-pie, .tabla-scroll, .leyenda, .mapa-sel, .pie-in, .nos-banner, .nos-historia, .nos-cifra, .nos-valores li, .nos-persona, .nos-cierre",
     );
     if ("IntersectionObserver" in window) {
       const obs = new IntersectionObserver(
