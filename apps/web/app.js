@@ -1697,7 +1697,18 @@
       "div",
       { class: "datos-pyme" },
       el("p", { class: "datos-t", text: "Tus datos, para que la corredora te contacte" }),
-      el("p", { class: "fuente", text: "Solo se envían a la corredora que elijas, cuando aprietes enviar. No los guardamos en ningún servidor." }),
+      // Esta frase decía "no los guardamos en ningún servidor", y dejó de ser
+      // verdad el 6-dic a las 10:09 UTC, cuando el Postgres entró en
+      // producción: desde entonces la solicitud SÍ se guarda, que es lo que
+      // hace que la corredora pueda verla desde otro dispositivo. Un aviso de
+      // privacidad que miente es peor que no tenerlo, así que ahora dice lo
+      // que de verdad pasa, y cambia según haya servidor o no.
+      el("p", {
+        class: "fuente",
+        text: ALMACEN.persiste
+          ? "Solo se envían a la corredora que elijas, cuando aprietes enviar. Quedan guardados para que ella los vea en su bandeja, y solo ella la abre con su código."
+          : "Solo se envían a la corredora que elijas, cuando aprietes enviar. Ahora mismo no hay servidor, así que quedan solo en este navegador.",
+      }),
       el(
         "div",
         { class: "datos-campos" },
