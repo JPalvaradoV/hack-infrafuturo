@@ -1,4 +1,4 @@
-# apps/web — Guía de Ruta
+# apps/web — Hansel
 
 Sitio de la demo: el emprendedor elige su área (10 rubros más "Otro"), cuenta a
 qué se dedica y dónde, y recibe su ruta: papeles para operar, seguros con el

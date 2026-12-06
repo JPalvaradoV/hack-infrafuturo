@@ -54,3 +54,14 @@
   `ANTHROPIC_API_KEY` a las variables de Vercel. Sin ella el endpoint responde
   `ok: false` y la web cae a palabras clave: no se rompe, pero la IA no se ve
 - 2026-12-06 07:10 — prompt de traspaso para conectar `/api/clasificar` con `app.js`, con el contrato, los puntos de enganche y qué recortar si no alcanza el tiempo (docs/PROMPT-APP-JS.md).
+- 2026-12-06 · web: nuevo isotipo "escudo de ruta" (placa con flecha y punto de comuna), favicon.svg, título sin licitaciones y limpieza de colores en styles.css.
+- 2026-12-06 · pitch: deck de 11 láminas con notas del orador: `apps/web/deck/pitch-hackinfra.pptx` (generador `build_deck.js`, fotos en `deck/img/`).
+- 2026-12-06 · web: la marca pasa a llamarse Hansel (hansel.cl libre en NIC; en INAPI no hay marcas vigentes con Hansel en clase 36).
+- 2026-12-06 · web: el asistente de la pyme pasa a ser un formulario por etapas (área → negocio → dónde → ruta), con barra de pasos, Atrás/Siguiente, validación por etapa, resumen con «Cambiar» y la etapa guardada en el navegador para volver donde quedaste.
+- 2026-12-06 · pitch: deck HTML estilo pitch con el Business Model Canvas (13 láminas, navegable con flechas, Ctrl+P a PDF): `apps/web/deck/canvas.html`.
+- 2026-12-06 · pitch: deck HTML de 12 láminas en el orden de Rodo, 3:00 justos, estilo editorial blanco y negro con acento índigo, canvas completo, mercado con datos de la FECU por región, notas del orador (N) y cronómetro (T): `apps/web/deck/pitch.html`.
+- 2026-12-06 · web: la ruta también va por etapas (permisos y trámites → seguros y corredor → [drones] → licitaciones), con Atrás/Siguiente; los permisos marcados como «ya lo tengo» y la etapa de la ruta ahora se guardan en el navegador.
+- 2026-12-06 · pitch: cómo se hizo la presentación y de dónde sale cada cifra (docs/PRESENTACION-CANVAS.md); zip para JP con los dos decks, el pptx, el guion y las referencias de estilo.
+- 2026-12-06 · web: acabado visual: pantalla de carga al elegir pyme o corredor (con los conteos reales de los datos), recuadros glass, fondo con luces suaves, brillo en el letrero y en las tarjetas, revelado al hacer scroll y etapas que entran según la dirección; todo respeta prefers-reduced-motion.
+- 2026-12-06 · web: el brillo sigue al cursor en tarjetas, formulario, letrero, botones, áreas y permisos (halo + borde iluminado), y funciona aunque el sistema pida reducir animaciones.
+- 2026-12-06 · web (corredor): el buscador de corredoras deja el datalist nativo y pasa a un panel propio: nombre legible, iniciales, comuna y región, ramo más fuerte, puntaje base, coincidencia resaltada, flechas/Enter/Esc y accesible como combobox.
