@@ -22,13 +22,25 @@ perder) y sale por **GitHub Actions**, no por la integración de Git de Vercel.
 El workflow es `.github/workflows/deploy.yml` y usa tres secretos del repo
 (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`).
 
-**Los dos podemos pushear y se despliega solo.** `push` a `main` → producción;
-`pull_request` → preview. Existe porque Vercel Hobby bloquea los deploys
-automáticos de commits cuyo autor no es el dueño de la cuenta, y un deploy por
-CLI con token se salta ese bloqueo.
+`push` a `main` → producción; `pull_request` → preview.
+
+> **Corregido el 6-dic a las 08:45.** Acá decía que los dos podemos pushear y
+> se despliega solo, porque un deploy por CLI con token se salta el bloqueo de
+> Vercel Hobby. **Es falso.** El CLI manda la metadata de git igual, y Vercel
+> bloquea según el **autor del commit**: `TEAM_ACCESS_REQUIRED`. Todos los
+> deploys de commits de JP estuvieron bloqueados desde las 07:59, y el
+> workflow los reportaba verdes (ver abajo). Lo vivo era el build de Martin.
+>
+> El arreglo es que Martin invite a JP al equipo de Vercel (Settings >
+> Members). Un deploy bloqueado **no se redespliega**: hay que volver a lanzar
+> el workflow después de la invitación.
 
 > Si un deploy falla, el error está en la pestaña **Actions** de GitHub, no en
-> el panel de Vercel.
+> el panel de Vercel. Y hasta el arreglo del 6-dic, un deploy podía fallar
+> **sin** que Actions se pusiera en rojo: el paso hacía
+> `vercel deploy | tail`, y en un pipeline manda el código de salida del
+> último comando. Si alguna vez el sitio no refleja lo que mergeaste, mira el
+> log del paso, no solo el check.
 
 > **Deuda de seguridad:** el `VERCEL_TOKEN` viajó como asunto de un correo, en
 > texto plano. Hay que revocarlo y generar otro cuando termine la hackathon.
