@@ -69,7 +69,8 @@ rubro.
 | **M2–M6** voz, demo | de Martin. El dictado usa hoy la Web Speech API del navegador; `packages/agents` está vacío |
 
 `main` pasa lint, formato y **287 tests**, y la web corre de punta a punta desde
-`main`. No hay PRs abiertas.
+`main`. Las PRs abiertas se miran con `gh pr list`, no acá: ver
+`docs/ARRANQUE-SESION.md`.
 
 ### Lo que falta para el foco nuevo
 
@@ -179,7 +180,7 @@ Lista completa en `docs/COMPETENCIA.md` y `docs/GARANTIAS.md`.
 ## Entorno
 
 ```bash
-uv sync && uv run pytest        # tienen que pasar 63
+uv sync && uv run pytest        # tienen que pasar 287
 bash scripts/llaves.sh          # pide y verifica las llaves, sin mostrarlas
 ```
 
