@@ -1,0 +1,10 @@
+# Lo que la funcion no necesita en ejecucion. Solo viajan api/ y apps/web.
+.venv/
+data/
+docs/
+packages/
+scripts/
+cache/
+.github/
+*.md
+uv.lock
