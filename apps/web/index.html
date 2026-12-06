@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Guía de Ruta · Permisos, seguros y corredores para pymes de transporte</title>
-  <meta name="description" content="Dinos qué transportas y dónde: te mostramos los papeles que necesitas, los seguros que te exigen o te convienen y qué corredor sabe de cada uno, con datos de la CMF.">
+  <title>Guía de Ruta · Permisos, seguros y corredores para emprendimientos</title>
+  <meta name="description" content="Dinos a qué te dedicas y dónde: te mostramos los papeles que necesitas, los seguros que te exigen o te convienen y qué corredor sabe de cada uno, con datos de la CMF.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
@@ -30,20 +30,25 @@
   <main>
     <section class="portada" aria-labelledby="titulo">
       <div class="letrero">
-        <p class="letrero-sub">Para fleteros, repartidores y operadores de drones</p>
-        <h1 id="titulo">¿Qué transportas y&nbsp;dónde?</h1>
+        <p class="letrero-sub">Para emprendimientos de cualquier rubro</p>
+        <h1 id="titulo">¿A qué te dedicas y&nbsp;dónde?</h1>
         <p class="letrero-txt">Te mostramos los papeles que necesitas para operar, los seguros que te exigen o te convienen y qué corredor sabe de verdad de cada uno. Cada dato con su norma y su fuente.</p>
         <ol class="letrero-pasos">
+          <li>Elige tu área</li>
           <li>Cuéntanos tu trabajo</li>
-          <li>Revisa lo que entendimos</li>
           <li>Sigue tu ruta</li>
         </ol>
       </div>
 
       <form id="consulta" class="consulta" novalidate>
+        <fieldset class="paso">
+          <legend class="etq">¿A qué te dedicas?</legend>
+          <div id="rubros" class="areas" role="group" aria-label="Áreas"></div>
+        </fieldset>
+
         <label class="etq" for="relato">Cuéntalo como se lo dirías a alguien</label>
         <div class="relato-caja">
-          <textarea id="relato" rows="4" placeholder="Ej.: Tengo una camioneta en Temuco y hago fletes para tiendas"></textarea>
+          <textarea id="relato" rows="3" placeholder="Ej.: Tengo una camioneta en Temuco y hago fletes para tiendas"></textarea>
           <button type="button" id="dictar" class="btn-mic" hidden aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12Z"/></svg>
             <span>Dictar</span>
@@ -53,7 +58,10 @@
 
         <fieldset class="entendi">
           <legend>Lo que entendimos <span class="nota">Toca para corregir</span></legend>
-          <div id="modos" class="chips" role="group" aria-label="Actividades"></div>
+          <div id="modos-bloque" hidden>
+            <p class="etq etq-chica">Qué tipo de transporte haces</p>
+            <div id="modos" class="chips" role="group" aria-label="Tipo de transporte"></div>
+          </div>
           <label class="etq etq-chica" for="region">Región donde operas</label>
           <select id="region" required>
             <option value="">Elige tu región</option>
@@ -69,6 +77,7 @@
       <header class="res-cab">
         <h2 id="res-titulo"></h2>
         <p id="res-resumen" class="res-resumen"></p>
+        <div id="res-otro" class="res-otro"></div>
       </header>
       <div class="ruta">
         <span class="ruta-linea" aria-hidden="true"></span>
@@ -79,6 +88,9 @@
     <section id="territorio" class="seccion" aria-labelledby="terr-titulo">
       <h2 id="terr-titulo">Dónde faltan especialistas</h2>
       <p id="terr-lede" class="lede"></p>
+      <label class="mapa-sel">Ver el rubro
+        <select id="mapa-rubro"></select>
+      </label>
       <div class="leyenda" aria-hidden="true">
         <span><i class="cel n0"></i>Sin especialista</span>
         <span><i class="cel n1"></i>1 a 2</span>

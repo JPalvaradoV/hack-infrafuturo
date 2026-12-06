@@ -369,3 +369,68 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+/* Paso 1: áreas */
+.paso { border: 0; margin: 0 0 0.5rem; padding: 0; min-width: 0; }
+.paso legend { padding: 0; margin-bottom: 0.6rem; }
+.areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+.area {
+  position: relative;
+  display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 0.55rem;
+  font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1.2; text-align: left;
+  color: var(--asfalto); background: var(--blanco);
+  border: 2px solid var(--linea); border-radius: var(--r-chico);
+  padding: 0.5rem 0.6rem 0.42rem; cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.area svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--ruta); }
+.area:hover { border-color: var(--ruta-medio); }
+.area[aria-pressed="true"] { background: var(--ruta); border-color: var(--ruta); color: var(--blanco); }
+.area[aria-pressed="true"] svg { color: var(--blanco); }
+.area-guia {
+  grid-column: 2; justify-self: start;
+  font-size: 0.72rem; font-weight: 800; border-radius: 4px; padding: 0.05rem 0.35rem 0;
+  background: var(--senal); color: var(--asfalto);
+}
+.area:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Nivel de verificación: la diferencia tiene que verse */
+.verif { font-size: 0.75rem; font-weight: 800; border-radius: 4px; padding: 0.08rem 0.4rem 0; white-space: nowrap; }
+.verif.leida { background: var(--ruta-claro); color: var(--ruta-osc); }
+.verif.secundaria { background: var(--papel); color: var(--asfalto-2); border: 1px solid var(--linea); }
+.verif.noconf { background: var(--senal); color: var(--asfalto); }
+.papel.porconf { background: var(--senal-claro); }
+.papel-ico {
+  width: 1.3rem; height: 1.3rem; border-radius: 50%; grid-row: span 3;
+  display: grid; place-items: center; font-weight: 800; font-size: 0.8rem;
+  border: 2px dashed var(--asfalto-2); color: var(--asfalto-2); margin-top: 0.1rem;
+}
+.papel-t { font-weight: 800; color: var(--asfalto-2); }
+.papel .vacio { grid-column: 1 / -1; }
+.vacio { margin-top: 0.75rem; }
+
+/* Componentes del puntaje */
+.comp { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; }
+.comp li { background: var(--papel); border-radius: 4px; padding: 0.25rem 0.35rem 0.15rem; display: flex; flex-direction: column; }
+.comp span { font-size: 0.72rem; color: var(--asfalto-2); }
+.comp b { font-size: 0.9rem; }
+.tipo.tipico { background: var(--papel); color: var(--asfalto-2); border: 1px solid var(--linea); }
+.nota-fuente { margin-top: 0.8rem; }
+
+/* Cambio de rubro desde la ruta: prueba que el mecanismo es general */
+.res-otro { margin-top: 1rem; }
+.btn-cambio {
+  font: inherit; font-weight: 800; cursor: pointer;
+  background: var(--blanco); color: var(--ruta-osc);
+  border: 2px solid var(--ruta); border-radius: var(--r-chico); padding: 0.55rem 0.9rem 0.45rem;
+}
+.btn-cambio:hover { background: var(--ruta-claro); }
+
+.mapa-sel { display: inline-flex; align-items: center; gap: 0.6rem; margin-top: 1.25rem; font-weight: 600; }
+.mapa-sel select { width: auto; min-width: 16rem; }
+
+@media (max-width: 560px) {
+  .areas { grid-template-columns: 1fr; }
+  .comp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mapa-sel { flex-direction: column; align-items: stretch; }
+}
