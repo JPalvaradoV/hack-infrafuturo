@@ -15,6 +15,9 @@ from pathlib import Path
 
 import pytest
 from core.schemas import (
+    AREA_DE_RUBRO,
+    AREAS,
+    ARQUETIPOS_J2,
     FRAGMENTOS_PROHIBIDOS,
     PESOS_PUNTAJE,
     Corredor,
@@ -24,6 +27,7 @@ from core.schemas import (
     PuntajeRamo,
     Region,
     Rubro,
+    Sancion,
     Seguro,
     Verificacion,
 )
@@ -50,6 +54,7 @@ URL_REGISTRO_CMF = "https://www.cmfchile.cl/institucional/mercados/consulta_busq
 def _autorizacion_sanitaria() -> Permiso:
     """Art. 68 del DS 977/1996 MINSAL, vigencia de 3 anos. [CONFIRMADO en inv-6]"""
     return Permiso(
+        codigo="T-sanitaria",
         rubro=Rubro.LOGISTICA_TERRESTRE,
         nombre="Autorización sanitaria para vehículo de transporte de alimentos",
         organismo="SEREMI de Salud del domicilio del propietario",
@@ -74,6 +79,7 @@ def _autorizacion_sanitaria() -> Permiso:
 def _giro_492300() -> Permiso:
     """No hay permiso sectorial para fletar carga: basta el inicio de actividades."""
     return Permiso(
+        codigo="T-giro",
         rubro=Rubro.LOGISTICA_TERRESTRE,
         nombre="Inicio de actividades con giro 492300 (transporte de carga por carretera)",
         organismo="Servicio de Impuestos Internos",
@@ -94,6 +100,7 @@ def _giro_492300() -> Permiso:
 def _seguro_bienes_personales() -> Seguro:
     """Cobertura minima anual de 50 UF. Art. 152 quinquies F letra c). [CONFIRMADO]"""
     return Seguro(
+        codigo="T-bienes",
         rubro=Rubro.LOGISTICA_TERRESTRE,
         nombre="Seguro de daños de los bienes personales del trabajador de plataforma",
         obligatoriedad=Obligatoriedad.OBLIGATORIO,
@@ -124,6 +131,7 @@ def _seguro_rc_150_uf() -> Seguro:
     seria exactamente el error que nos hunde.
     """
     return Seguro(
+        codigo="T-rc150",
         rubro=Rubro.LOGISTICA_TERRESTRE,
         nombre="Seguro de responsabilidad civil de 150 UF para plataformas",
         obligatoriedad=Obligatoriedad.NO_DETERMINADO,
@@ -164,6 +172,7 @@ def test_un_seguro_obligatorio_sin_norma_no_valida() -> None:
     """La regla de fondo: si no podemos citar la norma, no lo llamamos obligatorio."""
     with pytest.raises(ValidationError, match="citar la norma"):
         Seguro(
+            codigo="T-carga",
             rubro=Rubro.LOGISTICA_TERRESTRE,
             nombre="Seguro de carga",
             obligatoriedad=Obligatoriedad.OBLIGATORIO,
@@ -178,6 +187,7 @@ def test_un_seguro_obligatorio_sin_norma_no_valida() -> None:
 def test_lo_no_determinado_queda_rotulado_como_no_confirmado() -> None:
     with pytest.raises(ValidationError, match="no_confirmado"):
         Seguro(
+            codigo="T-rc150b",
             rubro=Rubro.LOGISTICA_TERRESTRE,
             nombre="Seguro de responsabilidad civil de 150 UF para plataformas",
             obligatoriedad=Obligatoriedad.NO_DETERMINADO,
@@ -192,6 +202,7 @@ def test_lo_no_determinado_queda_rotulado_como_no_confirmado() -> None:
 def test_un_permiso_sin_costo_no_valida() -> None:
     with pytest.raises(ValidationError, match="el costo tiene que estar"):
         Permiso(
+            codigo="T-sincosto",
             rubro=Rubro.LOGISTICA_TERRESTRE,
             nombre="Permiso sin costo declarado",
             organismo="Municipalidad",
@@ -358,6 +369,7 @@ def test_el_corredor_sin_region_se_acepta_pero_hay_que_declararlo() -> None:
 
 def _minimo_permiso() -> dict[str, object]:
     return {
+        "codigo": "T-minimo",
         "rubro": Rubro.LOGISTICA_TERRESTRE,
         "nombre": "Inicio de actividades",
         "organismo": "SII",
@@ -369,6 +381,7 @@ def _minimo_permiso() -> dict[str, object]:
 
 def _minimo_seguro() -> dict[str, object]:
     return {
+        "codigo": "T-minimo-seguro",
         "rubro": Rubro.LOGISTICA_TERRESTRE,
         "nombre": "Seguro de carga",
         "obligatoriedad": Obligatoriedad.RECOMENDADO,
@@ -561,3 +574,126 @@ def test_el_contrato_exporta_los_cuatro_modelos_en_un_solo_bundle() -> None:
         assert nombre in contrato["$defs"], nombre
         requeridos = contrato["$defs"][nombre]["required"]
         assert {"fuente_url", "as_of", "verificacion"} <= set(requeridos), nombre
+
+
+# --------------------------------------------------------------------------
+# Rubro: las areas de la web y los sub-rubros con normativa
+# --------------------------------------------------------------------------
+
+# Los ids que apps/web/data/normativa.js usa en la grilla del primer paso,
+# en su orden. Si este test se cae, el contrato y la web volvieron a tener
+# dos vocabularios, que es justo lo que el cambio vino a eliminar.
+IDS_DE_LA_GRILLA_WEB = (
+    "transporte",
+    "construccion",
+    "comercio",
+    "gastronomia",
+    "agro",
+    "pesca",
+    "manufactura",
+    "turismo",
+    "servicios",
+    "salud",
+    "otro",
+)
+
+
+def test_las_areas_del_contrato_son_las_de_la_grilla_de_la_web() -> None:
+    assert tuple(a.value for a in AREAS) == IDS_DE_LA_GRILLA_WEB
+
+
+def test_los_cuatro_arquetipos_de_j2_existen_en_el_enum() -> None:
+    """Food truck, comida desde la casa, fletes y drones: el alcance del issue #12."""
+    assert len(ARQUETIPOS_J2) == 4
+    assert all(isinstance(r, Rubro) for r in ARQUETIPOS_J2)
+
+
+@pytest.mark.parametrize(
+    ("sub", "area"),
+    [
+        (Rubro.GASTRONOMIA_FOOD_TRUCK, Rubro.GASTRONOMIA),
+        (Rubro.GASTRONOMIA_DOMICILIO, Rubro.GASTRONOMIA),
+        (Rubro.LOGISTICA_TERRESTRE, Rubro.TRANSPORTE),
+        (Rubro.LOGISTICA_DRONES, Rubro.TRANSPORTE),
+        (Rubro.LOGISTICA_MARITIMA, Rubro.TRANSPORTE),
+    ],
+)
+def test_cada_sub_rubro_cuelga_de_un_area_de_la_grilla(sub: Rubro, area: Rubro) -> None:
+    assert sub.area is area
+    assert area in AREAS
+
+
+def test_un_area_es_su_propia_area() -> None:
+    """Para que la interfaz pueda llamar .area sin preguntar de que nivel es."""
+    for area in AREAS:
+        assert area.area is area
+
+
+def test_transversal_no_cuelga_de_ningun_area() -> None:
+    """
+    Lo transversal aplica a cualquier negocio. Si colgara de un area, los
+    papeles comunes apareceran solo en esa, que es exactamente el bug que
+    el perchero evita.
+    """
+    assert Rubro.TRANSVERSAL not in AREAS
+    assert Rubro.TRANSVERSAL not in AREA_DE_RUBRO
+    assert Rubro.TRANSVERSAL.area is Rubro.TRANSVERSAL
+
+
+def test_cada_sub_rubro_tiene_area_declarada() -> None:
+    """Un valor nuevo que no sea area ni transversal tiene que declarar la suya."""
+    for rubro in Rubro:
+        if rubro in AREAS or rubro is Rubro.TRANSVERSAL:
+            continue
+        assert rubro in AREA_DE_RUBRO, f"{rubro.value} no declara su area en AREA_DE_RUBRO"
+        assert AREA_DE_RUBRO[rubro] in AREAS
+
+
+# --------------------------------------------------------------------------
+# Sancion
+# --------------------------------------------------------------------------
+
+
+def test_la_sancion_real_del_codigo_sanitario_valida() -> None:
+    """Art. 174 del Codigo Sanitario: 0,1 a 1.000 UTM, mas clausura. [texto leido]"""
+    sancion = Sancion(
+        descripcion="Multa, clausura del establecimiento y decomiso de los alimentos",
+        norma=Norma(nombre="Código Sanitario", articulo="art. 174", url="https://iura.cl/csan/174"),
+        monto_min_utm=0.1,
+        monto_max_utm=1000,
+        incluye_clausura=True,
+    )
+    assert sancion.incluye_clausura
+
+
+def test_una_sancion_con_el_rango_al_reves_no_valida() -> None:
+    with pytest.raises(ValidationError, match="no puede ser mayor"):
+        Sancion(descripcion="Multa", monto_min_utm=1000, monto_max_utm=1)
+
+
+def test_la_sancion_puede_no_tener_monto_en_utm() -> None:
+    """El Codigo Aeronautico la fija en ingresos minimos mensuales, no en UTM."""
+    sancion = Sancion(
+        descripcion="Multa y cancelación definitiva de licencias",
+        monto_descripcion="5 a 500 ingresos mínimos mensuales",
+    )
+    assert sancion.monto_min_utm is None
+
+
+# --------------------------------------------------------------------------
+# extra="forbid": un typo en el YAML tiene que fallar, no perderse
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("modelo", "minimo"),
+    [(Permiso, _minimo_permiso), (Seguro, _minimo_seguro)],
+    ids=["Permiso", "Seguro"],
+)
+def test_un_campo_que_no_existe_no_entra_en_silencio(modelo: type, minimo: object) -> None:
+    """
+    Antes un `sancion_utm:` mal escrito en el YAML se ignoraba y la fila
+    quedaba sin sancion sin que nadie se enterara. Ahora revienta.
+    """
+    with pytest.raises(ValidationError, match="Extra inputs|extra_forbidden"):
+        modelo(**(minimo() | FUENTE_COMPLETA | {"campo_que_no_existe": 1}))

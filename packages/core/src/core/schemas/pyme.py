@@ -18,8 +18,12 @@ del proyecto, que es afirmar un requisito legal equivocado:
    afirmar algo falso.
 2. **El pago del corredor no altera su puntaje.** Ver `PuntajeRamo`.
 
-Alcance de la demo: un solo rubro, logistica terrestre. Los modelos son
-genericos, la base curada de J2 no lo es. Ver docs/DECISION-PIVOTE.md.
+Alcance: la plataforma cubre las once areas de la grilla, pero la normativa
+verificada cubre solo los cuatro arquetipos de J2 (food truck, comida desde la
+casa, fletes y drones). Son dos cosas distintas y el contrato las separa:
+`Rubro` tiene los catorce valores, `data/curated/` tiene cuatro. Un area sin
+filas curadas sale como "guia detallada en preparacion", nunca como "no
+necesitas permisos". Ver docs/ESTADO.md y docs/DECISION-PIVOTE.md.
 """
 
 from __future__ import annotations
@@ -95,15 +99,141 @@ class Norma(BaseModel):
     url: HttpUrl | None = Field(None, description="Texto de la norma, si lo tenemos")
 
 
-class Rubro(StrEnum):
+class Sancion(BaseModel):
     """
-    Rubros del pivote. La demo cubre solo logistica terrestre; los otros dos
-    existen en el contrato para que J2 no tenga que tocarlo al expandirse.
+    Que te pasa si no lo tienes. El issue #12 la pide fila por fila, y es
+    media demo: el fletero de Temuco no llega por curiosidad regulatoria,
+    llega porque le costo $2,4 millones y seis dias de clausura.
+
+    Los montos van en UTM porque asi los escriben las normas chilenas
+    (Codigo Sanitario art. 174: 0,1 a 1.000 UTM). Convertir a pesos aca seria
+    congelar el valor de la UTM dentro del dato; lo convierte la interfaz, con
+    el valor del mes a la vista.
     """
 
+    descripcion: str = Field(description="En una linea legible. Ej: 'multa y clausura del local'")
+    norma: Norma | None = Field(None, description="La norma que fija la sancion, si la leimos")
+
+    monto_min_utm: float | None = Field(None, ge=0, description="Piso del rango en UTM")
+    monto_max_utm: float | None = Field(None, ge=0, description="Techo del rango en UTM")
+    monto_descripcion: str = Field(
+        "",
+        description="Para lo que no es UTM. Ej: '5 a 500 ingresos minimos mensuales', "
+        "'decomiso de la mercaderia'",
+    )
+
+    incluye_clausura: bool = Field(
+        False,
+        description="True si la sancion puede cerrar el negocio. Se separa del monto "
+        "porque para una pyme la clausura pesa mas que la multa: seis dias sin "
+        "operar no se recuperan",
+    )
+
+    @model_validator(mode="after")
+    def _el_rango_tiene_que_ir_en_orden(self) -> Sancion:
+        if (
+            self.monto_min_utm is not None
+            and self.monto_max_utm is not None
+            and self.monto_min_utm > self.monto_max_utm
+        ):
+            raise ValueError(
+                f"el minimo ({self.monto_min_utm}) no puede ser mayor que el "
+                f"maximo ({self.monto_max_utm})"
+            )
+        return self
+
+
+class Rubro(StrEnum):
+    """
+    Rubro de la pyme, en dos niveles.
+
+    **Nivel 1 - las areas de la grilla.** Son las once opciones que la web
+    muestra como primer paso (`apps/web/data/normativa.js`). Antes el contrato
+    tenia tres valores de logistica y la web sus propios ids: dos vocabularios
+    para la misma cosa, y alguien iba a traducir mal entre ellos. Ahora el id
+    del contrato y el de la web son el mismo string.
+
+    **Nivel 2 - los sub-rubros con normativa propia.** Un area es demasiado
+    gruesa para colgarle permisos: el food truck y la cocina en la casa son
+    los dos gastronomia, pero no comparten ni un tramite. Los sub-rubros son
+    los arquetipos que de verdad tienen base curada (los cuatro de J2), y
+    `AREA_DE_RUBRO` dice a que area pertenece cada uno.
+
+    **`TRANSVERSAL` no es un rubro**, es el perchero de lo que aplica a
+    cualquier negocio: inicio de actividades, boletas, patente municipal. Se
+    guarda una sola vez y la interfaz lo suma a lo que muestre. Duplicar esas
+    filas en cada rubro era garantizar que se desincronizaran.
+
+    Agregar un valor aca **no agrega normativa**. Un area sin filas en
+    `data/curated/` sale como "guia detallada en preparacion", que es la
+    verdad. Ver la regla 1 de docs/ESTADO.md.
+    """
+
+    # Nivel 1: las areas de la grilla de la web.
+    TRANSPORTE = "transporte"
+    CONSTRUCCION = "construccion"
+    COMERCIO = "comercio"
+    GASTRONOMIA = "gastronomia"
+    AGRO = "agro"
+    PESCA = "pesca"
+    MANUFACTURA = "manufactura"
+    TURISMO = "turismo"
+    SERVICIOS = "servicios"
+    SALUD = "salud"
+    OTRO = "otro"
+
+    # Nivel 2: sub-rubros con normativa verificada propia.
     LOGISTICA_TERRESTRE = "logistica_terrestre"
     LOGISTICA_DRONES = "logistica_drones"
     LOGISTICA_MARITIMA = "logistica_maritima"
+    GASTRONOMIA_FOOD_TRUCK = "gastronomia_food_truck"
+    GASTRONOMIA_DOMICILIO = "gastronomia_domicilio"
+
+    # Lo que aplica a cualquier negocio. Ver el docstring.
+    TRANSVERSAL = "transversal"
+
+    @property
+    def area(self) -> Rubro:
+        """El area de la grilla a la que pertenece. Un area se devuelve sola."""
+        return AREA_DE_RUBRO.get(self, self)
+
+
+# Sub-rubro -> area de la grilla. Solo los sub-rubros entran: un area no
+# necesita mapeo, y `Rubro.area` la devuelve tal cual.
+#
+# TRANSVERSAL queda fuera a proposito. No pertenece a ninguna area porque
+# pertenece a todas, y meterlo aca lo haria aparecer bajo un area sola.
+AREA_DE_RUBRO: dict[Rubro, Rubro] = {
+    Rubro.LOGISTICA_TERRESTRE: Rubro.TRANSPORTE,
+    Rubro.LOGISTICA_DRONES: Rubro.TRANSPORTE,
+    Rubro.LOGISTICA_MARITIMA: Rubro.TRANSPORTE,
+    Rubro.GASTRONOMIA_FOOD_TRUCK: Rubro.GASTRONOMIA,
+    Rubro.GASTRONOMIA_DOMICILIO: Rubro.GASTRONOMIA,
+}
+
+# Las once areas, en el orden en que la web las muestra.
+AREAS: tuple[Rubro, ...] = (
+    Rubro.TRANSPORTE,
+    Rubro.CONSTRUCCION,
+    Rubro.COMERCIO,
+    Rubro.GASTRONOMIA,
+    Rubro.AGRO,
+    Rubro.PESCA,
+    Rubro.MANUFACTURA,
+    Rubro.TURISMO,
+    Rubro.SERVICIOS,
+    Rubro.SALUD,
+    Rubro.OTRO,
+)
+
+# Los cuatro arquetipos del alcance congelado de J2 (issue #12), que son los
+# unicos con permisos y seguros verificados fila por fila en inv-4.
+ARQUETIPOS_J2: tuple[Rubro, ...] = (
+    Rubro.GASTRONOMIA_FOOD_TRUCK,
+    Rubro.GASTRONOMIA_DOMICILIO,
+    Rubro.LOGISTICA_TERRESTRE,
+    Rubro.LOGISTICA_DRONES,
+)
 
 
 # --------------------------------------------------------------------------
@@ -199,6 +329,12 @@ class Permiso(ConFuente):
     propietario, art. 68 del DS 977/1996 MINSAL, vigencia de 3 anos.
     """
 
+    model_config = ConfigDict(extra="forbid")
+
+    codigo: str = Field(
+        description="Id de la fila en el informe de origen, para poder volver a "
+        "ella. Ej: 'A1' es el food truck en inv-4, 'T1' un tramite transversal"
+    )
     rubro: Rubro
     nombre: str = Field(description="Ej: 'Autorización sanitaria del vehículo'")
     organismo: str = Field(description="Quien lo otorga. Ej: 'SEREMI de Salud', 'SII'")
@@ -226,6 +362,14 @@ class Permiso(ConFuente):
         description="True si el costo, el plazo o el tramite cambian segun la comuna. "
         "Es la senal territorial del modelo: obliga a la interfaz a no dar un "
         "dato nacional como si fuera local"
+    )
+
+    sancion: Sancion | None = Field(None, description="Que pasa si no lo tienes. Ver Sancion")
+    notas: str = Field(
+        "",
+        description="Lo que la pyme necesita saber y no cabe en los otros campos: "
+        "el matiz, la excepcion, o que parte del dato quedo sin confirmar. Aca va "
+        "lo que de otro modo se afirmaria de mas",
     )
 
     @model_validator(mode="after")
@@ -267,6 +411,12 @@ class Seguro(ConFuente):
     la interfaz tiene que decirlo.
     """
 
+    model_config = ConfigDict(extra="forbid")
+
+    codigo: str = Field(
+        description="Id estable del seguro dentro del rubro, para que la interfaz "
+        "pueda referenciarlo. Ej: 'A-soap', 'C-carga'"
+    )
     rubro: Rubro
     nombre: str = Field(description="Ej: 'SOAP', 'Seguro de carga y mercadería en tránsito'")
     obligatoriedad: Obligatoriedad
@@ -290,6 +440,19 @@ class Seguro(ConFuente):
         default_factory=list,
         description="Codigos de ramo CMF con que se puntea al corredor para este "
         "seguro. Ver inv-9 §9.1. Ej: [17] para carga terrestre",
+    )
+    ramos_son_proxy: bool = Field(
+        False,
+        description="True cuando el ramo no corresponde al seguro y se usa como "
+        "aproximacion. Verificado en inv-9 §9.1: la RC del transportista usa el "
+        "ramo 15 y los drones el 12, que mezcla aviacion tripulada. **La interfaz "
+        "tiene que decirlo**, porque si no estamos puntuando a un corredor por un "
+        "ramo que no es el del seguro que le vamos a derivar",
+    )
+    notas: str = Field(
+        "",
+        description="El matiz que la pyme necesita. Ej: que la poliza de hogar "
+        "puede excluir el uso comercial de la vivienda",
     )
 
     @model_validator(mode="after")

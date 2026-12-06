@@ -1,0 +1,825 @@
+# Base curada de permisos — J2, issue #12
+#
+# Transcripcion de docs/investigacion-pivote/inv-4-mapa-regulatorio.md
+# (investigado el 2026-12-05). **Esta base no investiga: transcribe.** Si una
+# fila no esta en el informe, no esta aqui. Nunca se completa con
+# plausibilidad; es la regla 1 de docs/ESTADO.md.
+#
+# `codigo` es el id de la fila en inv-4, para poder volver a ella:
+#   T*  seccion 0, tramites transversales
+#   A*  seccion A, food truck
+#   B*  seccion B, comida preparada desde la casa
+#   C*  seccion C, fletes y carga menor
+#   D*  seccion D, delivery con drones
+#
+# `verificacion` describe **que tan firme es la exigencia del tramite**:
+#   texto_leido    el informe marca [texto leido] sobre la norma que lo exige
+#   secundaria     la fuente es una ficha de tramite, prensa o circular
+#   no_confirmado  se busco y no se pudo confirmar en la fuente primaria
+# Cuando lo que quedo sin confirmar es el **costo o el plazo** y no la
+# exigencia, la fila lo dice en `costo_descripcion` y en `notas`, y la
+# verificacion sigue describiendo la exigencia. Los 12 pendientes de la
+# seccion F del informe estan todos marcados en `notas`.
+#
+# Esto no es asesoria legal. Las ordenanzas municipales varian por comuna y
+# hay que confirmarlas en cada municipio: por eso existe `varia_por_comuna`.
+
+permisos:
+  # ------------------------------------------------------------------------
+  # Seccion 0 de inv-4: aplican a los cuatro arquetipos.
+  # Van una sola vez, con rubro `transversal`, y la interfaz los suma a lo
+  # que muestre. Duplicarlos por rubro era garantizar que se desincronicen.
+  # ------------------------------------------------------------------------
+  - codigo: T1
+    rubro: transversal
+    nombre: Inicio de actividades
+    organismo: Servicio de Impuestos Internos
+    norma:
+      nombre: Código Tributario (DL 830)
+      articulo: "art. 68: declaración jurada dentro de los 2 meses siguientes al inicio"
+      url: https://www.bcn.cl/leychile/navegar?idNorma=6374
+    costo_descripcion: gratuito
+    plazo_dias: 0
+    vigencia_descripcion: indefinida mientras no cambie el giro
+    varia_por_comuna: false
+    sancion:
+      descripcion: Multa por no declarar el inicio de actividades
+      norma:
+        nombre: Código Tributario
+        articulo: art. 97 N°1
+      monto_min_utm: 1
+      monto_descripcion: de 1 UTM a 1 UTA según fuente secundaria; el monto no se leyó en la norma
+      incluye_clausura: false
+    notas: >-
+      En linea e inmediato: desde el 01-10-2025 el sistema "Mi Negocio Cumple"
+      no pide adjuntar documentos. El monto de la multa es secundario y es el
+      pendiente 1 de la seccion F del informe: no se confirmo cuanto quedo
+      despues de la Ley 21.713.
+    fuente_url: https://www.sii.cl/preguntas_frecuentes/rut_inicio_actividades/001_105_2030.htm
+    as_of: 2026-12-05
+    verificacion: secundaria
+
+  - codigo: T2
+    rubro: transversal
+    nombre: Las plataformas y los municipios te van a exigir el inicio de actividades
+    organismo: Servicio de Impuestos Internos
+    norma:
+      nombre: Código Tributario (Ley 21.713) y Res. Ex. SII N°99 de 07-08-2025
+      articulo: art. 68 inc. 12° y final
+      url: https://www.sii.cl/normativa_legislacion/resoluciones/2025/reso99.pdf
+    costo_descripcion: sin costo, no es un trámite propio
+    vigencia_descripcion: vigente desde el 02-01-2026, con el plazo de implementación extendido
+    varia_por_comuna: false
+    notas: >-
+      No es un tramite que hagas tu: es una obligacion de terceros que te
+      afecta. Las municipalidades, los operadores de medios de pago
+      electronico y las plataformas digitales de intermediacion tienen que
+      exigir inicio de actividades a quien vende por ellas. En la practica, sin
+      T1 la app de delivery o el marketplace no deberia habilitarte.
+    fuente_url: https://www.sii.cl/normativa_legislacion/resoluciones/2025/reso99.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: T3
+    rubro: transversal
+    nombre: Emisión de boletas por cada venta
+    organismo: Servicio de Impuestos Internos
+    norma:
+      nombre: Código Tributario (modificado por la Ley 21.713, DO 24-10-2024)
+      articulo: art. 97 N°10
+      url: https://www.sii.cl/normativa_legislacion/circulares/2025/circu33.pdf
+    costo_descripcion: gratuito, la boleta electrónica se emite en sii.cl
+    varia_por_comuna: false
+    sancion:
+      descripcion: Multa y clausura. Es el único numeral del art. 97 que permite clausurar
+      norma:
+        nombre: Código Tributario
+        articulo: art. 97 N°10
+      monto_descripcion: no confirmado después de la Ley 21.713
+      incluye_clausura: true
+    notas: >-
+      Incluye la venta por Instagram y WhatsApp. La Ley 21.713 agrego un inciso
+      final al art. 68 que permite clausurar incluso el sitio web o el perfil en
+      la plataforma. El monto vigente es el pendiente 1 de la seccion F: no se
+      confirmo.
+    fuente_url: https://www.sii.cl/preguntas_frecuentes/infracc_pagos_giros_cond/001_145_8656.htm
+    as_of: 2026-12-05
+    verificacion: secundaria
+
+  - codigo: T4
+    rubro: transversal
+    nombre: Patente municipal
+    organismo: Municipalidad donde está el local o el lugar determinado
+    norma:
+      nombre: DL 3.063 (Ley de Rentas Municipales)
+      articulo: "arts. 23 y 24: grava la actividad en un local, oficina, establecimiento, kiosko o lugar determinado"
+      url: https://iura.cl/dl-3063-ministerio-del-interior/24
+    costo_descripcion: >-
+      anual, entre 2,5 y 5 por mil del capital propio, con un mínimo de 1 UTM y
+      un máximo de 4.000 UTM. Sin obligación de llevar balance: 1 UTM por 12 meses
+    vigencia_descripcion: anual
+    varia_por_comuna: true
+    sancion:
+      descripcion: Clausura y multa según la ordenanza de cada municipio
+      monto_descripcion: lo fija la ordenanza local y no se verificó por comuna
+      incluye_clausura: true
+    notas: >-
+      El monto y el plazo los fija cada municipio, asi que el dato nacional no
+      sirve para decidir: hay que confirmarlo en la comuna. El texto de los
+      arts. 23 y 24 se leyo via iura.cl.
+    fuente_url: https://iura.cl/dl-3063-ministerio-del-interior/23
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  # ------------------------------------------------------------------------
+  # Seccion A de inv-4: food truck.
+  # La fila A5 del informe (comercio en via publica sin permiso, Ley 21.426)
+  # no es un permiso sino la sancion de A3, y ahi quedo transcrita.
+  # ------------------------------------------------------------------------
+  - codigo: A1
+    rubro: gastronomia_food_truck
+    nombre: Autorización sanitaria del carro
+    organismo: SEREMI de Salud de la región donde se instala (Seremi en Línea, con ClaveÚnica)
+    norma:
+      nombre: DS 977/1996 MINSAL (Reglamento Sanitario de los Alimentos)
+      articulo: "art. 6 (toda instalación de alimentos requiere autorización) y art. 74 letra b (carros sin conexión a agua potable y alcantarillado)"
+      url: https://iura.cl/dto-977-minsal/74-b
+    costo_descripcion: >-
+      arancel por actividad de la Res. Ex. 331/2026, más 0,5% del capital inicial.
+      Ej.: expender emparedados calientes a base de cecinas cocidas $82.300;
+      elaborar platos preparados que requieren cocción (alto riesgo) $124.300
+    vigencia_meses: 36
+    vigencia_descripcion: 3 años, con prórroga automática por períodos iguales (ver A2)
+    varia_por_comuna: true
+    sancion:
+      descripcion: Multa, clausura y decomiso de los alimentos; la reincidencia puede duplicar la multa
+      norma:
+        nombre: Código Sanitario
+        articulo: art. 174
+        url: https://iura.cl/csan/174
+      monto_min_utm: 0.1
+      monto_max_utm: 1000
+      incluye_clausura: true
+    notas: >-
+      El art. 74 b limita lo que puedes vender sin agua potable ni
+      alcantarillado: freir u hornear masas sin relleno, empanadas de queso,
+      vegetales y emparedados de cecinas cocidas. Exige estanque de agua potable
+      de 100 L o mas, estanque de aguas servidas mayor que ese, lavamanos, frio
+      de 0 a 5 °C, bano a 75 m o menos y cilindros de gas con medidas de
+      seguridad. Y exige **que la autoridad comunal haya determinado el lugar de
+      instalacion**: por eso la autorizacion queda amarrada a un lugar. Si la
+      autorizacion del Biobio cubre una feria en otra comuna sin tramite
+      adicional es el pendiente 3 de la seccion F: no se pudo confirmar. Otra
+      region es otra SEREMI.
+    fuente_url: https://iura.cl/dto-977-minsal/6
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: A2
+    rubro: gastronomia_food_truck
+    nombre: Vigencia y prórroga de la autorización sanitaria
+    organismo: SEREMI de Salud
+    norma:
+      nombre: DS 977/1996 MINSAL, art. 8 reemplazado por el DS 40/2023 MINSAL (DO 25-04-2024)
+      articulo: "art. 8: válida 3 años, prorrogable automáticamente por períodos iguales salvo aviso o revocación"
+      url: https://www.diariooficial.interior.gob.cl/publicaciones/2024/04/25/43835/01/2483401.pdf
+    costo_descripcion: sin costo propio, es la vigencia de A1
+    vigencia_meses: 36
+    vigencia_descripcion: 3 años con prórroga automática; el DS 40/2023 entró en vigencia 180 días después de su publicación
+    varia_por_comuna: false
+    notas: >-
+      Buena noticia poco conocida: desde el DS 40/2023 la autorizacion ya no se
+      renueva a mano, se prorroga sola salvo aviso o revocacion.
+    fuente_url: https://www.diariooficial.interior.gob.cl/publicaciones/2024/04/25/43835/01/2483401.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: A3
+    rubro: gastronomia_food_truck
+    nombre: Permiso de ocupación de bien nacional de uso público (calle, plaza o feria)
+    organismo: Municipalidad de cada comuna donde te instalas
+    norma:
+      nombre: Ley 18.695 (LOC de Municipalidades)
+      articulo: "art. 36: los permisos sobre bienes nacionales de uso público son esencialmente precarios y pueden dejarse sin efecto sin indemnización"
+      url: https://iura.cl/18695/36
+    costo_descripcion: >-
+      derechos según la ordenanza de cada comuna. Referencia de otra comuna
+      (Quintero 2025): 0,40 UTM mensual en temporada más 30% de aseo. El monto de
+      Concepción no se pudo confirmar
+    vigencia_descripcion: precario, revocable sin indemnización
+    varia_por_comuna: true
+    sancion:
+      descripcion: >-
+        Ejercer comercio en la vía pública sin permiso: multa, con reincidencia agravada,
+        y decomiso de la mercadería (los perecibles van a beneficencia). Además, desalojo
+      norma:
+        nombre: Ley 21.426 (DO 12-02-2022)
+        articulo: "arts. 4 a 6; el art. 6 agrega la multa al art. 204 de la Ley de Tránsito"
+        url: https://www.diariooficial.interior.gob.cl/publicaciones/2022/02/12/43177/01/2086608.pdf
+      monto_min_utm: 0.5
+      monto_max_utm: 4
+      incluye_clausura: false
+    notas: >-
+      Es por comuna: cada feria en otra comuna necesita el permiso de esa
+      municipalidad, o el de quien organiza el evento con permiso municipal. La
+      Ley 21.426 faculta a policias, inspectores municipales y al SII a exigirte
+      los permisos, y obliga a los municipios a fijar en ordenanza donde se puede
+      ejercer comercio ambulante. El rango de multa es 0,5 a 2 UTM, y 2 a 4 UTM si
+      reincides. A favor tuyo: la jurisprudencia exige un acto administrativo
+      previo que deje sin efecto el permiso antes de desalojar (CS confirmando CA
+      La Serena, Coquimbo 2023). El texto de la Ordenanza N°3 de Concepcion y sus
+      derechos municipales son el pendiente 2 de la seccion F: no se obtuvieron.
+      Esta fila incluye la fila A5 de inv-4, que es la sancion de este permiso y
+      no un tramite aparte.
+    fuente_url: https://iura.cl/18695/36
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: A4
+    rubro: gastronomia_food_truck
+    nombre: Patente municipal del food truck
+    organismo: Municipalidad donde está el lugar determinado
+    norma:
+      nombre: DL 3.063 (Ley de Rentas Municipales)
+      articulo: arts. 23 y 24
+      url: https://iura.cl/dl-3063-ministerio-del-interior/24
+    costo_descripcion: entre 2,5 y 5 por mil del capital propio, con un mínimo de 1 UTM
+    vigencia_descripcion: anual
+    varia_por_comuna: true
+    notas: >-
+      Se paga donde esta el "lugar determinado". Que en las ferias de otras
+      comunas suelan cobrarte ademas un permiso o derecho temporal es practica
+      que el informe marca como no confirmada: confirmalo en el municipio.
+    fuente_url: https://iura.cl/dl-3063-ministerio-del-interior/24
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: A6
+    rubro: gastronomia_food_truck
+    nombre: Permiso de circulación del vehículo o del carro de arrastre
+    organismo: Cualquier municipalidad, a elección del dueño
+    norma:
+      nombre: DL 3.063 (Ley de Rentas Municipales)
+      articulo: art. 12
+      url: https://www.sii.cl/preguntas_frecuentes/tasac_fiscal_vehiculos/001_170_0396.htm
+    costo_uf: 0.5
+    costo_descripcion: >-
+      carro de arrastre de hasta 1.750 kg: 0,5 UTM. Sobre 1.750 kg se aplica la
+      tabla de camiones. Si es motorizado, según la tasación del SII
+    vigencia_descripcion: anual, se paga en marzo
+    varia_por_comuna: false
+    sancion:
+      descripcion: Infracción grave de tránsito
+      norma:
+        nombre: Ley 18.290 (Ley de Tránsito)
+        articulo: art. 200 N°25, sancionado por el art. 204
+        url: https://leyes-cl.com/ley_de_transito/204.htm
+      monto_min_utm: 1
+      monto_max_utm: 1.5
+      incluye_clausura: false
+    notas: >-
+      El costo esta en UTM, no en UF: `costo_uf` queda en 0,5 solo porque el
+      contrato no tiene campo en UTM, y el valor correcto es **0,5 UTM** para el
+      carro de arrastre de hasta 1.750 kg. Leer `costo_descripcion`, que es el
+      dato. Pendiente de J3 o de un cambio de contrato: agregar costo_utm.
+    fuente_url: https://www.sii.cl/preguntas_frecuentes/tasac_fiscal_vehiculos/001_170_0396.htm
+    as_of: 2026-12-05
+    verificacion: secundaria
+
+  - codigo: A7
+    rubro: gastronomia_food_truck
+    nombre: Revisión técnica
+    organismo: Plantas revisoras autorizadas por el MTT
+    norma:
+      nombre: DS 156/1990 MTT
+      articulo: art. 7
+      url: https://iura.cl/dto-156-mtt/7
+    costo_descripcion: arancel de la planta, no verificado
+    vigencia_descripcion: >-
+      anual según el dígito de la patente; semestral si es vehículo de carga de
+      más de 1.750 kg
+    varia_por_comuna: false
+    sancion:
+      descripcion: Infracción grave de tránsito
+      norma:
+        nombre: Ley 18.290 (Ley de Tránsito)
+        articulo: art. 200 N°18, sancionado por el art. 204
+        url: https://leyes-cl.com/ley_de_transito/200.htm
+      monto_min_utm: 1
+      monto_max_utm: 1.5
+      incluye_clausura: false
+    notas: >-
+      El arancel de la planta es el pendiente 10 de la seccion F: no se verifico.
+    fuente_url: https://iura.cl/dto-156-mtt/7
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  # ------------------------------------------------------------------------
+  # Seccion B de inv-4: comida preparada desde la casa (MEF).
+  # ------------------------------------------------------------------------
+  - codigo: B1
+    rubro: gastronomia_domicilio
+    nombre: Inscripción en el registro municipal de Microempresa Familiar (MEF)
+    organismo: Municipalidad del domicilio
+    norma:
+      nombre: Ley 19.749 (art. 26 inc. 5° del DL 3.063) y DS 102/2002 Hacienda
+      articulo: "DS 102 art. 3: formulario y declaración jurada simple"
+      url: https://www.bcn.cl/leychile/navegar?idNorma=198229
+    costo_descripcion: gratuito; la patente se paga aparte (ver B3)
+    varia_por_comuna: true
+    sancion:
+      descripcion: Sin la inscripción no accedes a los beneficios de la MEF; no es una multa
+      incluye_clausura: false
+    notas: >-
+      Declaras bajo juramento el capital, que la actividad se ejerce en la casa
+      habitacion familiar, que no tienes mas de 5 trabajadores ajenos a la
+      familia, que los activos productivos no pasan de 1.000 UF sin contar el
+      inmueble, que eres legitimo ocupante y que no contaminas. Si vives en
+      condominio necesitas la autorizacion del comite de administracion. Lo que
+      de verdad cambia por ser MEF: para darte la patente y autorizarte a
+      funcionar en la casa, la municipalidad **no aplica las limitaciones de
+      zonificacion** ni otras autorizaciones previas, salvo las del DS 977. Te
+      libras del plano regulador, no de la autorizacion sanitaria.
+    fuente_url: https://www.sii.cl/documentos/circulares/2002/circu60.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: B2
+    rubro: gastronomia_domicilio
+    nombre: Inicio de actividades como MEF
+    organismo: Servicio de Impuestos Internos
+    norma:
+      nombre: Código Tributario (DL 830)
+      articulo: art. 68
+      url: https://www.sii.cl/contribuyentes/empresas_por_tamano/microemp_familiares_faq.htm
+    costo_descripcion: gratuito
+    plazo_dias: 0
+    varia_por_comuna: false
+    sancion:
+      descripcion: Multa por no declarar el inicio de actividades
+      norma:
+        nombre: Código Tributario
+        articulo: art. 97 N°1
+      monto_descripcion: no confirmado después de la Ley 21.713
+      incluye_clausura: false
+    notas: >-
+      Va **despues** de la inscripcion municipal B1, no antes. Es el orden que
+      pide el tramite.
+    fuente_url: https://www.chileatiende.gob.cl/fichas/3268-inicio-de-actividades-como-microempresa-familiar-mef
+    as_of: 2026-12-05
+    verificacion: secundaria
+
+  - codigo: B3
+    rubro: gastronomia_domicilio
+    nombre: Patente municipal MEF
+    organismo: Municipalidad del domicilio
+    norma:
+      nombre: DL 3.063 (Ley de Rentas Municipales)
+      articulo: art. 24 y art. 26 (sin restricción de zonificación)
+      url: https://iura.cl/dl-3063-ministerio-del-interior/24
+    costo_descripcion: mínimo 1 UTM anual, o entre 2,5 y 5 por mil del capital
+    vigencia_descripcion: anual
+    varia_por_comuna: true
+    sancion:
+      descripcion: Clausura y multa según la ordenanza de cada municipio
+      monto_descripcion: lo fija la ordenanza local y no se verificó por comuna
+      incluye_clausura: true
+    fuente_url: https://iura.cl/dl-3063-ministerio-del-interior/24
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: B4
+    rubro: gastronomia_domicilio
+    nombre: Autorización sanitaria para elaborar alimentos en la casa
+    organismo: SEREMI de Salud (Seremi en Línea)
+    norma:
+      nombre: DS 977/1996 MINSAL, con la Ley 19.749 y el DS 102/2002 art. 4
+      articulo: "DS 977 art. 6; DS 102 art. 4: la MEF queda igualmente sujeta al DS 977"
+      url: https://iura.cl/dto-977-minsal/6
+    costo_descripcion: >-
+      Res. Ex. 331/2026 ítem 1.4.1: la MEF paga un valor base de $34.900 más 0,5%
+      del capital inicial declarado ante el SII, con tope de $986.100. La MEF con
+      capital de hasta 60 UF paga solo el valor base
+    vigencia_meses: 36
+    vigencia_descripcion: 3 años con prórroga automática (DS 40/2023)
+    varia_por_comuna: false
+    sancion:
+      descripcion: Multa, clausura y decomiso de los alimentos
+      norma:
+        nombre: Código Sanitario
+        articulo: art. 174
+        url: https://iura.cl/csan/174
+      monto_min_utm: 0.1
+      monto_max_utm: 1000
+      incluye_clausura: true
+    notas: >-
+      Es la fila que mas duele y la que menos se sabe: vender comida casera sin
+      esto expone a una multa de hasta 1.000 UTM, mas decomiso y clausura.
+      Requisitos tipicos: plano o croquis, descripcion de procesos, listado de
+      materias primas y productos, manual de buenas practicas y sistema de
+      eliminacion de desechos. Ojo con la clasificacion del arancel: "elaborar
+      platos preparados que requieren coccion", "elaborar productos de
+      pasteleria" y "elaborar cecinas y/o hamburguesas" estan clasificadas como
+      instalaciones de **alto riesgo**, que es justo lo que se vende por
+      Instagram. La autorizacion queda ligada al domicilio.
+    fuente_url: https://www.diariooficial.interior.gob.cl/publicaciones/2026/04/09/44420/01/2788376.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: B5
+    rubro: gastronomia_domicilio
+    nombre: Cocina separada del resto de la casa
+    organismo: SEREMI de Salud
+    norma:
+      nombre: Criterio citado en una guía de la Universidad de La Frontera, sin norma identificada
+      articulo: ""
+    costo_descripcion: sin costo propio, es un requisito de B4
+    varia_por_comuna: false
+    notas: >-
+      **No confirmado y no se presenta como exigencia.** El criterio dice que si
+      elaboras en la cocina de la casa, esta debe estar fisicamente separada del
+      exterior y del resto de la vivienda, con bano a 75 m o menos. La unica
+      fuente es universitaria (UFRO), no es norma ni guia de la SEREMI: es el
+      pendiente 4 de la seccion F. Confirmalo con tu SEREMI antes de invertir en
+      obras.
+    fuente_url: https://agroindustria.ufro.cl/images/documentos/Instructivo-de-Autorizaciones-Sanitarias-Instituto-de-Agroindustria.pdf
+    as_of: 2026-12-05
+    verificacion: no_confirmado
+
+  - codigo: B6
+    rubro: gastronomia_domicilio
+    nombre: Venta por apps de delivery y marketplaces
+    organismo: La plataforma, por obligación del SII
+    norma:
+      nombre: Código Tributario (Ley 21.713) y Res. Ex. SII N°99 de 07-08-2025
+      articulo: art. 68 inc. 12°
+      url: https://www.sii.cl/normativa_legislacion/resoluciones/2025/reso99.pdf
+    costo_descripcion: sin costo, no es un trámite propio
+    vigencia_descripcion: vigente desde el 02-01-2026
+    varia_por_comuna: false
+    notas: >-
+      Los operadores de plataformas digitales de intermediacion tienen que exigir
+      y verificar tu inicio de actividades. Sin B2 la plataforma no deberia
+      habilitarte como vendedor.
+    fuente_url: https://www.sii.cl/normativa_legislacion/resoluciones/2025/reso99.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: B7
+    rubro: gastronomia_domicilio
+    nombre: Boleta por cada venta, incluida la venta por Instagram o WhatsApp
+    organismo: Servicio de Impuestos Internos
+    norma:
+      nombre: Código Tributario
+      articulo: art. 97 N°10
+      url: https://www.sii.cl/normativa_legislacion/circulares/2025/circu33.pdf
+    costo_descripcion: gratuito
+    varia_por_comuna: false
+    sancion:
+      descripcion: >-
+        Multa y clausura, que por el nuevo inciso final del art. 68 puede alcanzar
+        al sitio web o al perfil en la plataforma
+      norma:
+        nombre: Código Tributario
+        articulo: art. 97 N°10 y art. 68 inc. final (Ley 21.713)
+      monto_descripcion: no confirmado después de la Ley 21.713
+      incluye_clausura: true
+    notas: >-
+      Vender por redes sociales no te saca de la obligacion de emitir boleta, y la
+      clausura ahora puede caer sobre el perfil con que vendes.
+    fuente_url: https://www.sii.cl/normativa_legislacion/resoluciones/2025/reso99.pdf
+    as_of: 2026-12-05
+    verificacion: secundaria
+
+  # ------------------------------------------------------------------------
+  # Seccion C de inv-4: fletes y transporte de carga menor.
+  # Es el rubro de la demo. C1 es el hallazgo que mas sorprende: no hay
+  # registro nacional de transporte de carga.
+  # ------------------------------------------------------------------------
+  - codigo: C1
+    rubro: logistica_terrestre
+    nombre: Inicio de actividades con giro de transporte de carga
+    organismo: Servicio de Impuestos Internos
+    norma:
+      nombre: Código Tributario (DL 830)
+      articulo: art. 68
+      url: https://www.bcn.cl/leychile/navegar?idNorma=6374
+    costo_descripcion: gratuito
+    plazo_dias: 0
+    varia_por_comuna: false
+    sancion:
+      descripcion: Multa por no declarar el inicio de actividades
+      norma:
+        nombre: Código Tributario
+        articulo: art. 97 N°1
+      monto_descripcion: no confirmado después de la Ley 21.713
+      incluye_clausura: false
+    notas: >-
+      **No existe un registro nacional obligatorio vigente para transportistas de
+      carga por carretera**, a diferencia del de pasajeros: basta el inicio de
+      actividades. El Boletin 13.125-15 propone crear ese registro, y su estado
+      legislativo actual es el pendiente 5 de la seccion F: no se confirmo. Esto
+      es una buena noticia que casi nadie sabe, y conviene decirla asi.
+    fuente_url: https://obtienearchivo.bcn.cl/obtienearchivo?id=repositorio%2F10221%2F28208%2F2%2FBCN_registro_transporte_carga_terrestre_comparado.pdf
+    as_of: 2026-12-05
+    verificacion: secundaria
+
+  - codigo: C2
+    rubro: logistica_terrestre
+    nombre: Patente municipal
+    organismo: Municipalidad del domicilio u oficina
+    norma:
+      nombre: DL 3.063 (Ley de Rentas Municipales)
+      articulo: arts. 23 y 24
+      url: https://iura.cl/dl-3063-ministerio-del-interior/24
+    costo_descripcion: entre 2,5 y 5 por mil del capital propio, con un mínimo de 1 UTM
+    vigencia_descripcion: anual
+    varia_por_comuna: true
+    sancion:
+      descripcion: Clausura y multa según la ordenanza de cada municipio
+      monto_descripcion: lo fija la ordenanza local y no se verificó por comuna
+      incluye_clausura: true
+    notas: Se paga donde tienes la oficina o el lugar determinado, no donde circulas.
+    fuente_url: https://iura.cl/dl-3063-ministerio-del-interior/24
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: C3
+    rubro: logistica_terrestre
+    nombre: Permiso de circulación
+    organismo: Cualquier municipalidad, a elección del dueño
+    norma:
+      nombre: DL 3.063 (Ley de Rentas Municipales)
+      articulo: art. 12
+      url: https://www.bcn.cl/portal/leyfacil/recurso/permiso-de-circulacion
+    costo_descripcion: >-
+      camiones: 1 UTM si la capacidad de carga está entre 1.750 y 5.000 kg, 2 UTM
+      entre 5.000 y 10.000 kg, 3 UTM sobre 10.000 kg. Furgón o camioneta: según la
+      tasación del SII
+    vigencia_descripcion: anual
+    varia_por_comuna: false
+    sancion:
+      descripcion: Infracción grave de tránsito
+      norma:
+        nombre: Ley 18.290 (Ley de Tránsito)
+        articulo: art. 200 N°25, sancionado por el art. 204
+        url: https://leyes-cl.com/ley_de_transito/204.htm
+      monto_min_utm: 1
+      monto_max_utm: 1.5
+      incluye_clausura: false
+    notas: >-
+      Lo pagas en la comuna que quieras, asi que no es una traba territorial. El
+      costo del camion esta en UTM.
+    fuente_url: https://www.sii.cl/preguntas_frecuentes/tasac_fiscal_vehiculos/001_170_0396.htm
+    as_of: 2026-12-05
+    verificacion: secundaria
+
+  - codigo: C4
+    rubro: logistica_terrestre
+    nombre: Revisión técnica
+    organismo: Plantas revisoras autorizadas por el MTT
+    norma:
+      nombre: DS 156/1990 MTT
+      articulo: art. 7
+      url: https://iura.cl/dto-156-mtt/7
+    costo_descripcion: arancel de la planta, no verificado
+    vigencia_descripcion: >-
+      semestral para vehículos de carga con capacidad de más de 1.750 kg y sus
+      remolques; anual para el resto, como el furgón liviano
+    varia_por_comuna: false
+    sancion:
+      descripcion: Infracción grave de tránsito
+      norma:
+        nombre: Ley 18.290 (Ley de Tránsito)
+        articulo: art. 200 N°18, sancionado por el art. 204
+        url: https://leyes-cl.com/ley_de_transito/200.htm
+      monto_min_utm: 1
+      monto_max_utm: 1.5
+      incluye_clausura: false
+    notas: >-
+      Ojo con la frecuencia: si pasas de 1.750 kg de capacidad de carga es
+      **semestral**, no anual. Es el error de calendario mas facil de cometer. El
+      arancel es el pendiente 10 de la seccion F.
+    fuente_url: https://iura.cl/dto-156-mtt/7
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: C5
+    rubro: logistica_terrestre
+    nombre: Licencia de conducir de la clase adecuada
+    organismo: Dirección de Tránsito de cualquier municipalidad
+    norma:
+      nombre: Ley 18.290 (Ley de Tránsito)
+      articulo: "art. 12: clase B hasta 3.500 kg de peso bruto vehicular; clase A4 profesional para carga simple sobre 3.500 kg; A5 para articulados"
+      url: https://www.chileatiende.gob.cl/fichas/24034-licencia-de-conducir-profesional-clase-a
+    costo_descripcion: arancel municipal, no verificado
+    vigencia_descripcion: >-
+      para la A4 se exige tener 20 años cumplidos y 2 años con licencia clase B
+    varia_por_comuna: false
+    sancion:
+      descripcion: Conducir con licencia de clase distinta a la exigida es infracción grave
+      norma:
+        nombre: Ley 18.290 (Ley de Tránsito)
+        articulo: art. 200 N°2, sancionado por el art. 204
+        url: https://leyes-cl.com/ley_de_transito/200.htm
+      monto_min_utm: 1
+      monto_max_utm: 1.5
+      incluye_clausura: false
+    notas: >-
+      El corte esta en 3.500 kg de peso bruto vehicular: bajo eso basta la clase
+      B. El arancel de la A4 es el pendiente 10 de la seccion F.
+    fuente_url: https://www.chileatiende.gob.cl/fichas/20592
+    as_of: 2026-12-05
+    verificacion: secundaria
+
+  - codigo: C6
+    rubro: logistica_terrestre
+    nombre: Autorización sanitaria del vehículo, solo si transportas alimentos perecibles
+    organismo: SEREMI de Salud
+    norma:
+      nombre: DS 977/1996 MINSAL, con el arancel de la Res. Ex. 331/2026 ítem 1.4.6
+      articulo: art. 6
+      url: https://iura.cl/dto-977-minsal/6
+    costo_clp: 47100
+    costo_descripcion: $47.100 por vehículo sin acoplado, más $15.800 por cada acoplado
+    varia_por_comuna: false
+    sancion:
+      descripcion: Multa, clausura y decomiso
+      norma:
+        nombre: Código Sanitario
+        articulo: art. 174
+        url: https://iura.cl/csan/174
+      monto_min_utm: 0.1
+      monto_max_utm: 1000
+      incluye_clausura: true
+    notas: >-
+      Solo aplica si llevas alimentos perecibles. Si fletas carga general, no la
+      necesitas.
+    fuente_url: https://www.diariooficial.interior.gob.cl/publicaciones/2026/04/09/44420/01/2788376.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  # ------------------------------------------------------------------------
+  # Seccion D de inv-4: delivery con drones.
+  # El hallazgo: con la DAN 151 Ed. 3 vigente, el delivery comercial urbano
+  # no es viable hoy en Chile. Es el semaforo rojo de la demo.
+  # ------------------------------------------------------------------------
+  - codigo: D1
+    rubro: logistica_drones
+    nombre: Certificado de Operador Aéreo (AOC) para operar con fines de lucro
+    organismo: DGAC
+    norma:
+      nombre: DAN 151 Ed. 3 (Res. Ex. DGAC N°04/3/0089/1033 de 27-05-2024)
+      articulo: 151.003(b)
+      url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    costo_descripcion: tasas del DAR 50, monto no verificado
+    varia_por_comuna: false
+    sancion:
+      descripcion: Sin AOC no puedes pedir la autorización de operación
+      norma:
+        nombre: Código Aeronáutico (Ley 18.916)
+        articulo: art. 185
+        url: https://leyes-cl.com/codigo_aeronautico/185.htm
+      monto_descripcion: >-
+        amonestación escrita, multa de 5 a 500 ingresos mínimos mensuales,
+        suspensión de permisos o licencias hasta 3 años, o cancelación definitiva
+      incluye_clausura: false
+    notas: >-
+      Si no es con fines de lucro, es un CEO en vez de un AOC. Las tasas del
+      DAR 50 y los plazos de tramitacion del AOC son el pendiente 6 de la
+      seccion F: no se verificaron. El valor en pesos de la multa es el
+      pendiente 8: esta en ingresos minimos mensuales y no se convirtio.
+    fuente_url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: D2
+    rubro: logistica_drones
+    nombre: Registro del dron (RPA) y tarjeta de registro
+    organismo: DGAC, Subdepartamento de Aeronavegabilidad
+    norma:
+      nombre: DAN 151 Ed. 3
+      articulo: "151.201 a 151.205: inscribir antes de operar; tarjeta con número de registro; grabar el número si no hay serie de fábrica"
+      url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    costo_descripcion: no verificado
+    vigencia_descripcion: hasta dar de baja el equipo
+    varia_por_comuna: false
+    sancion:
+      descripcion: Suspensión o cancelación de la autorización
+      norma:
+        nombre: DAN 151 Ed. 3
+        articulo: "151.101"
+      incluye_clausura: false
+    notas: Las tasas son el pendiente 6 de la seccion F.
+    fuente_url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: D3
+    rubro: logistica_drones
+    nombre: Credencial de piloto a distancia
+    organismo: DGAC, a través de SIPA (sipa.dgac.gob.cl)
+    norma:
+      nombre: DAN 151 Ed. 3
+      articulo: "151.303 a 151.307: 18 años o más, declaración jurada de instrucción teórica y práctica en el modelo, y examen escrito con 75% mínimo"
+      url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    costo_descripcion: tasa del DAR 50, monto no verificado
+    vigencia_meses: 36
+    vigencia_descripcion: 36 meses, con revalidación mediante un nuevo examen
+    varia_por_comuna: false
+    sancion:
+      descripcion: Suspensión o cancelación de la autorización
+      norma:
+        nombre: DAN 151 Ed. 3
+        articulo: "151.101"
+      incluye_clausura: false
+    notas: >-
+      La declaracion jurada necesita el certificado de la empresa AOC o CEO que
+      te instruyo, asi que no es un tramite que puedas hacer solo. El examen
+      cubre DAN 151, DAN 91, NOTAM, METAR y aerodinamica. La credencial habilita
+      solo VLOS y solo en los modelos registrados.
+    fuente_url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: D4
+    rubro: logistica_drones
+    nombre: Autorización de operación sobre área poblada
+    organismo: DGAC
+    norma:
+      nombre: DAN 151 Ed. 3
+      articulo: "151.101(a): formulario del Apéndice A, tarjeta de registro, credencial, póliza (CEO) o resolución JAC (AOC), KMZ del lugar, permiso del dueño o administrador y matriz de riesgo"
+      url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    costo_descripcion: no verificado
+    vigencia_meses: 6
+    vigencia_descripcion: hasta 6 meses
+    varia_por_comuna: true
+    sancion:
+      descripcion: Suspensión o cancelación de la autorización
+      norma:
+        nombre: DAN 151 Ed. 3
+        articulo: "151.101"
+      incluye_clausura: false
+    notas: >-
+      Es **por lugar**: la autorizacion va amarrada a un KMZ y cambia con cada
+      zona, asi que no hay una autorizacion nacional. Ese es el nudo territorial
+      del rubro.
+    fuente_url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: D5
+    rubro: logistica_drones
+    nombre: Autorización especial para lanzar o descargar objetos desde el aire
+    organismo: DGAC
+    norma:
+      nombre: DAN 151 Ed. 3
+      articulo: "151.103(g)(12): prohibido el lanzamiento o descarga de objetos desde el aire sin autorización especial"
+      url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    costo_descripcion: no verificado
+    varia_por_comuna: false
+    sancion:
+      descripcion: Infracción aeronáutica
+      norma:
+        nombre: Código Aeronáutico (Ley 18.916)
+        articulo: art. 185
+        url: https://leyes-cl.com/codigo_aeronautico/185.htm
+      monto_descripcion: >-
+        multa de 5 a 500 ingresos mínimos mensuales, suspensión hasta 3 años o
+        cancelación definitiva
+      incluye_clausura: false
+    notas: >-
+      Esta es la fila que hace rojo el semaforo: soltar el paquete es
+      exactamente "descargar objetos desde el aire", y sin esta autorizacion
+      especial el delivery no se puede hacer. Sumado a que la 151.105(d) limita
+      las operaciones BVLOS a instituciones de servicio publico y a que la
+      151.104(b) solo permite VLOS en zona urbana, a 30 m horizontales de
+      personas ajenas y sin sobrevolar predios sin permiso del dueno, **el
+      delivery comercial urbano con drones no es viable hoy en Chile**. Limites
+      adicionales: 9 kg de peso maximo de despegue sin contar el paracaidas, que
+      es obligatorio (151.005); 500 m de distancia y 400 pies (120 m) de altura
+      en VLOS, vuelos de hasta 60 min y hasta el 80% de la autonomia
+      (151.103(g)(11)). El borrador de la Ed. 4 (abril 2026) agrega transporte de
+      carga, pero **fuera de areas pobladas** y no esta vigente; su fecha de
+      entrada en vigencia es el pendiente 7 de la seccion F.
+    fuente_url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
+
+  - codigo: D6
+    rubro: logistica_drones
+    nombre: Cumplir además los requisitos municipales, tributarios y sanitarios
+    organismo: Municipalidad, SII y SEREMI de Salud, según el caso
+    norma:
+      nombre: DAN 151 Ed. 3
+      articulo: "151.103(m): la operación debe cumplir además todo requisito legal, tributario, municipal, sanitario, medioambiental o de seguros"
+      url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    costo_descripcion: el de cada trámite; ver los transversales T1 a T4
+    varia_por_comuna: true
+    notas: >-
+      La propia DAN te remite a todo lo demas: la patente va en la comuna del
+      domicilio. No es un permiso aparte, es la regla que conecta el rubro con
+      los tramites transversales.
+    fuente_url: https://www.dgac.gob.cl/wp-content/uploads/2024/05/DAN-151-ED3-27MAY2024.pdf
+    as_of: 2026-12-05
+    verificacion: texto_leido
