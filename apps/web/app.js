@@ -1502,7 +1502,9 @@
         partes.push(
           el(
             "details",
-            { class: "otros" },
+            // Hereda el plegado de .otros, pero con clase propia: no es la lista de
+            // corredores, y hay que poder distinguirlas.
+            { class: "otros cerradas" },
             el("summary", { text: `Contexto: ${fmt.format(cerradas.total)} ya cerradas en ${nombreRegion[c]}` }),
             el("p", { class: "papel-d", text: "Cerradas: no se puede postular. Sirven para ver cuánto se licita de tu rubro acá y con qué señales de alerta." }),
             el("ul", { class: "licitaciones" }, cerradas.top.slice(0, 3).map(itemLicitacion)),
@@ -1527,10 +1529,20 @@
     const vende = P.lugares.some((l) => l.roles.has("vende"));
     const dondeT = P.misma ? "en tu región" : varias ? (vende ? "donde operas y vendes" : "donde operas") : `en ${nombreRegion[regiones[0]]}`;
     const bajada = AB.hay
-      ? `${fmt.format(total)} abiertas a las que todavía puedes postular, de la que cierra antes a la que cierra después.` +
+      ? (total === 0
+          ? "Ninguna abierta hoy en lo que bajamos."
+          : `${fmt.format(total)} abiertas a las que todavía puedes postular, de la que cierra antes a la que cierra después.`) +
         (totalCerradas ? ` Además, ${fmt.format(totalCerradas)} ya cerradas, como contexto.` : "")
       : "No tenemos las abiertas: lo que hay es la muestra de 9.120 licitaciones ya cerradas, que sirve de contexto y no para postular.";
-    const fuentes = [AB.hay ? `Abiertas: ${AB.fuente}, consultadas el ${fechaCorta((AB.consultado_en || "").slice(0, 10))}.` : "", `Cerradas: ${D.fuentes.licitaciones}. El riesgo es el puntaje de señales de alerta de LicitaCheck.`, "Garantías según el DS 661/2024, art. 52."];
+    // Que el rubro lo haya puesto un modelo es parte del dato: se dice, con el
+    // nombre del modelo y la fecha, igual que cualquier otra fuente.
+    const cl = AB.clasificador || {};
+    const quienClasifica = AB.hay
+      ? cl.con_modelo
+        ? `El rubro de cada abierta lo asignó ${cl.modelo} (Velum Labs) el ${fechaCorta((cl.consultado_en || "").slice(0, 10))}, leyendo el nombre y la descripción; puede equivocarse.`
+        : "El rubro de cada abierta se asignó por palabras clave del nombre: quedan falsos positivos."
+      : "";
+    const fuentes = [AB.hay ? `Abiertas: ${AB.fuente}, consultadas el ${fechaCorta((AB.consultado_en || "").slice(0, 10))}.` : "", quienClasifica, `Cerradas: ${D.fuentes.licitaciones}. El riesgo es el puntaje de señales de alerta de LicitaCheck.`, "Garantías según el DS 661/2024, art. 52."];
     const aviso =
       AB.hay && AB.no_leidas
         ? `La lista de abiertas está incompleta a propósito: de ${fmt.format(AB.revisadas)} licitaciones en proceso que revisamos, ${fmt.format(AB.no_leidas)} no se pudieron leer porque la API corta el paso. Lo decimos en vez de dar la lista por completa.`

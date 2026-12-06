@@ -38,6 +38,7 @@ RAIZ = Path(__file__).resolve().parents[3]
 CSV_CORREDORES = RAIZ / "data/curated/corredores_pj_ramos_202512.csv"
 SEED = RAIZ / "data/seed/graph_data.json"
 ABIERTAS = RAIZ / "cache/licitaciones_abiertas.json"
+RUBROS_ABIERTAS = RAIZ / "cache/rubros_abiertos.json"
 COMUNAS = RAIZ / "data/curated/comunas_cut.json"
 SALIDA = RAIZ / "apps/web/data/generado.js"
 
@@ -297,6 +298,17 @@ PATRONES_RUBRO: dict[str, re.Pattern[str]] = {
 }
 
 
+def _clasificacion_modelo() -> dict:
+    """Lo que clasifico el modelo de Velum, si alguien corrio clasificar_rubros.py.
+
+    Es un archivo de cache como cualquier otro: si no esta, se clasifica con
+    palabras clave y el sitio lo dice. Nunca se llama al modelo desde aca.
+    """
+    if not RUBROS_ABIERTAS.exists():
+        return {}
+    return json.loads(RUBROS_ABIERTAS.read_text(encoding="utf-8"))
+
+
 def _rubros_abiertos(lic: dict) -> list[str]:
     """Rubros de una licitacion abierta, por palabras del titulo y la descripcion."""
     texto = f"{lic.get('nombre') or ''} {lic.get('descripcion') or ''}"
@@ -317,7 +329,11 @@ def abiertas() -> dict:
     if not ABIERTAS.exists():
         return {"hay": False}
     bruto = json.loads(ABIERTAS.read_text(encoding="utf-8"))
+    clasif = _clasificacion_modelo()
+    del_modelo = clasif.get("rubros") or {}
     hoy = date.today()
+    por_modelo = 0
+    por_palabras = 0
     grupos: dict[str, dict[int, list]] = defaultdict(lambda: defaultdict(list))
     vigentes = 0
     sin_rubro = 0
@@ -339,7 +355,17 @@ def abiertas() -> dict:
             "t": lic.get("tipo") or "",
             "cierre": cierre,
         }
-        rubros = _rubros_abiertos(lic)
+        # El modelo manda cuando lo clasifico: mira el texto entero y acierta donde
+        # la expresion regular no ("mejoramiento de dependencias del CESFAM" es
+        # construccion, no salud). "ninguno" es una respuesta valida y deja la
+        # licitacion sin rubro, en vez de forzarle uno.
+        dicho = del_modelo.get(lic["id"])
+        if dicho:
+            por_modelo += 1
+            rubros = [dicho["rubro"]] if dicho["rubro"] in RUBROS_NIVEL1 else []
+        else:
+            por_palabras += 1
+            rubros = _rubros_abiertos(lic)
         if not rubros:
             sin_rubro += 1
         for rubro in rubros:
@@ -360,6 +386,13 @@ def abiertas() -> dict:
         "no_leidas": bruto.get("no_leidas", 0),
         "vigentes": vigentes,
         "sin_rubro": sin_rubro,
+        "clasificador": {
+            "modelo": clasif.get("modelo", ""),
+            "fuente": clasif.get("fuente", ""),
+            "consultado_en": clasif.get("consultado_en", ""),
+            "con_modelo": por_modelo,
+            "con_palabras": por_palabras,
+        },
         "por_rubro": salida,
     }
 
@@ -431,6 +464,14 @@ def main() -> None:
     if ab["hay"]:
         por = {k: sum(r["total"] for r in v.values()) for k, v in ab["por_rubro"].items()}
         print(f"  abiertas {ab['vigentes']} vigentes, {ab['sin_rubro']} sin rubro: {por}")
+        cl = ab["clasificador"]
+        if cl["con_modelo"]:
+            print(
+                f"  rubros: {cl['con_modelo']} con {cl['modelo']}, "
+                f"{cl['con_palabras']} con palabras clave"
+            )
+        else:
+            print("  rubros: todos con palabras clave (corre clasificar_rubros.py)")
     else:
         print("  abiertas: sin cache/licitaciones_abiertas.json (corre fetch_abiertas.py)")
 

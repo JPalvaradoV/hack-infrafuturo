@@ -32,7 +32,8 @@ ruta usa el lugar que le corresponde:
   casa matriz y no las sucursales (inv-9), así que puede tener oficina cerca
   sin que se vea acá. **En un empate exacto de puntaje decide la cercanía** y
   solo después la prima.
-- **Licitaciones:** las de todas las regiones donde opera o vende, agrupadas.
+- **Licitaciones:** las **abiertas** de todas las regiones donde opera o vende,
+  agrupadas y ordenadas por la que cierra antes.
 - **Mapa:** cada región muestra sus roles; tocarla la suma o la quita de
   donde operas.
 
@@ -55,6 +56,32 @@ fletes, y el tonelaje se pregunta en vez de suponerse. `modos.mayor` solo se
 activa con señales inequívocas de vehículo pesado (tracto, rampla,
 semirremolque, carga pesada, alto tonelaje).
 
+**Licitaciones abiertas.** La lista para postular son las que todavía están
+abiertas, con el plazo adelante ("Cierra en 3 días") y ordenadas por la que
+cierra antes. Salen de la API OCDS de Mercado Público y **viven en `cache/`**:
+la demo nunca llama a la API en vivo. Esa API responde 429 muy seguido, así que
+`scripts/fetch_abiertas.py` va con dos hilos, respeta `Retry-After` y se puede
+correr de nuevo para ir sumando; la interfaz dice cuántas no se pudieron leer en
+vez de dar la lista por completa. Las del seed están todas cerradas: quedan
+plegadas como contexto, diciendo que no se puede postular, y son las únicas con
+riesgo de LicitaCheck, porque ese puntaje **no está calculado para las
+abiertas** y no se inventa.
+
+**El rubro de cada abierta lo asigna un modelo.** La API entrega el código
+UNSPSC del ítem y el seed entrega la categoría `nivel1`, y no hay forma de
+cruzarlos. Clasificar por palabras clave dejaba 15 de 44 sin rubro y metía
+otras donde no iban ("mejoramiento de dependencias del CESFAM" caía en salud, y
+es construcción). `scripts/clasificar_rubros.py` le pregunta el rubro a
+**Inkling 2 Mini (Velum Labs)**, una vez por licitación, **offline**, y guarda
+la respuesta con la razón que dio el modelo en `cache/rubros_abiertos.json`.
+De 556 abiertas clasificó 556, y solo 7 quedaron sin rubro. La tarjeta **dice
+que el rubro lo puso ese modelo, con fecha, y que puede equivocarse**; el modelo
+puede contestar `ninguno`, porque forzarle un rubro sería completar con
+plausibilidad. Si el archivo no está, se clasifica por palabras clave y la web
+lo dice. Las llaves van en `.env` (`VELUM_API_KEY`, `VELUM_BASE_URL`,
+`VELUM_MODEL`), nunca en el código. Ojo: es un modelo de razonamiento, así que
+necesita `reasoning_effort` bajo y tokens de sobra, o devuelve `content` vacío.
+
 **Comunas:** solo de la lista oficial de 346 comunas con su Código Único
 Territorial (`data/curated/comunas_cut.json`, con `fuente_url`, `as_of` y
 verificación). Una comuna fuera de la lista se guarda como nota y no decide
@@ -70,6 +97,8 @@ jsDelivr solo para animar; sin red el sitio funciona igual, sin animación.
 ## Correr
 
 ```bash
+uv run python apps/web/scripts/fetch_abiertas.py     # baja abiertas a cache/
+uv run python apps/web/scripts/clasificar_rubros.py  # les asigna rubro, a cache/
 uv run python apps/web/scripts/build_data.py         # regenera data/generado.js
 uv run python -m http.server 5173 --directory apps/web
 ```
@@ -86,7 +115,9 @@ clic: los datos van como `.js`, no `.json`, para no depender de `fetch`.
 | `app.js` | Interpreta el relato, arma la ruta, puntúa corredores y dibuja el mapa |
 | `data/normativa.js` | Base curada a mano: rubros, papeles, seguros y drones, cada permiso con norma, fuente y nivel de verificación |
 | `data/generado.js` | Corredores (CMF), licitaciones (seed) y comunas (CUT). **Generado: no editar** |
-| `scripts/build_data.py` | Produce `generado.js` desde `data/curated/` y `data/seed/` |
+| `scripts/build_data.py` | Produce `generado.js` desde `data/curated/`, `data/seed/` y `cache/` |
+| `scripts/fetch_abiertas.py` | Baja las licitaciones abiertas de Mercado Público a `cache/` |
+| `scripts/clasificar_rubros.py` | Asigna el rubro de cada abierta con Inkling 2 Mini, a `cache/` |
 
 `normativa.js` trae dos casos de demo (`casos`): un fletero registrado en
 Victoria, con bodega en Temuco, que reparte en Biobío y Ñuble, y un pescador
@@ -120,9 +151,10 @@ etiquetas [CONFIRMADO] / [SECUNDARIA] / [NO CONFIRMADO] de los informes de
   no se puede pedir el micrófono) o si el reconocedor falla, el aviso explica el
   caso y qué hacer. Ojo: el dictado de Chrome manda el audio a sus servidores,
   así que sin red no funciona.
-- **Licitaciones por rubro:** se asignan por categoría de Mercado Público
-  (`nivel1`); transporte y pesca usan además palabras clave sobre el nombre.
-  Quedan falsos positivos.
+- **Licitaciones por rubro:** las cerradas del seed se asignan por categoría de
+  Mercado Público (`nivel1`), y transporte y pesca usan además palabras clave
+  sobre el nombre: quedan falsos positivos. Las abiertas las clasifica el modelo
+  de Velum y la web lo dice.
 - **Seguros típicos por rubro:** criterio del equipo, no exigencia legal, y la
   web lo dice. Conviene que un corredor lo revise.
 - **`aplica` y cercanía con varias regiones:** viven solo en la web. El
