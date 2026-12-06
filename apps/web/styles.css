@@ -96,7 +96,7 @@ a:hover { color: var(--ruta-osc); }
 .portada {
   max-width: var(--ancho); margin: 0 auto; padding: 2rem 1.25rem 3rem;
   display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.5rem;
-  align-items: stretch;
+  align-items: start;
 }
 .letrero {
   background: var(--ruta);
@@ -107,12 +107,13 @@ a:hover { color: var(--ruta-osc); }
   padding: 2.75rem 2.5rem 2.5rem;
   display: flex; flex-direction: column; gap: 1.1rem;
   box-shadow: 0 1px 0 var(--ruta-osc), 0 18px 40px -24px rgb(0 77 55 / 0.55);
+  position: sticky; top: 76px;
 }
 .letrero-sub { font-weight: 600; opacity: 0.9; }
 .letrero h1 { font-size: var(--t4); font-weight: 800; max-width: 12ch; }
 .letrero-txt { font-size: var(--t1); line-height: 1.45; max-width: 36ch; }
 .letrero-pasos {
-  list-style: none; margin: auto 0 0; padding: 1rem 0 0;
+  list-style: none; margin: 0.5rem 0 0; padding: 1rem 0 0;
   display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem;
   border-top: 2px solid rgb(255 255 255 / 0.35);
   counter-reset: paso; font-weight: 600;
@@ -350,6 +351,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 
 @media (max-width: 860px) {
   .portada { grid-template-columns: 1fr; padding-top: 1.25rem; }
+  .letrero { position: static; }
   .letrero { padding: 2.25rem 1.75rem 1.75rem; }
   .metodo { grid-template-columns: 1fr; }
   .barra nav { display: none; }
