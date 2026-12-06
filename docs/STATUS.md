@@ -73,3 +73,4 @@
 - 2026-12-06 08:25 — docs/EL-PROBLEMA.md: la evidencia dura del problema en cuatro capas (72% de inscripciones nominales, 58% del mapa región×ramo sin especialista real, 74% de comunas sin corredora) y cómo contarla; la app pasa a ser la consecuencia, no el centro.
 - 2026-12-06 · web: cada seguro muestra arriba la mejor corredora cerca de la pyme y abajo la que más coloca ese seguro en Chile (mayor prima en el ramo, FECU); «Cómo elegimos» lo explica.
 - 2026-12-06 · web: «Quiénes somos» pasa a ser una vista aparte (#nosotros, con «Volver a Hansel») y la foto ya no se monta sobre el texto al pasar el mouse.
+- 2026-12-06 09:00 — docs/CORRECCIONES-DECK.md: revisión del Hansel-pitch.pptx. La cita del SII de la lámina 2 no está en el repo y hay que resolverla; 29/16 son cifras viejas (son 55 y 20); faltan tres láminas (cómo se usa con capturas, por qué la IA no inventa, el mapa del hueco) y el circuito de los dos lados.
