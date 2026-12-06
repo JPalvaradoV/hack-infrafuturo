@@ -17,6 +17,8 @@
 
 - [dom 06-dic] JP apps/web se divide en dos lados: la página arranca con "¿Eres una pyme o un corredor de seguros?" y el corredor tiene vista propia — busca su corredora por nombre y ve su puntaje por ramo (sobre 65, porque la cercanía depende de dónde esté la pyme) con el componente que más le movería, las regiones de sus ramos sin ningún especialista, la demanda por territorio con las 549 licitaciones abiertas y qué cuesta aparecer (3 UF/mes por región y ramo). El mapa y "Cómo elegimos" quedan en las dos vistas, así que la regla de que pagar no cambia el puntaje se ve de los dos lados; el lado se guarda en localStorage aparte del perfil
 
+- [dom 06-dic] JP datos de licitaciones refrescados: 587 abiertas vigentes (de 4.948 candidatas revisadas, 20 que la API no dejó leer), clasificadas 587 de 587 por Inkling 2 Mini. La primera cierra el 7 de diciembre, así que hay que volver a correr los tres scripts antes de la demo. `fetch_abiertas.py` ahora avisa cómo va cada 100 candidatas, con flush: antes la salida redirigida se quedaba en memoria y la corrida parecía colgada por 20 minutos
+
 ## En curso
 -
 
