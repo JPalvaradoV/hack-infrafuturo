@@ -3273,6 +3273,36 @@
     },
     { passive: true },
   );
+  // Quiénes somos es una vista aparte: con #nosotros en la dirección se muestra
+  // sola, y cualquier otro destino la cierra y vuelve a la página de siempre.
+  function vistaNosotros() {
+    const solo = location.hash === "#nosotros";
+    document.body.classList.toggle("solo-nos", solo);
+    const link = $('header nav a[href="#nosotros"]');
+    if (solo) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+    if (solo) {
+      window.scrollTo({ top: 0 });
+      const h = $("#nos-titulo");
+      h.setAttribute("tabindex", "-1");
+      h.focus({ preventScroll: true });
+      return;
+    }
+    // El navegador intentó bajar al ancla mientras estaba oculta: se repite.
+    const destino = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (destino) destino.scrollIntoView();
+  }
+  window.addEventListener("hashchange", vistaNosotros);
+  vistaNosotros();
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target.closest("[data-salir-nos], #nosotros [data-ir-lado]") : null;
+    if (!t || !document.body.classList.contains("solo-nos")) return;
+    if (t.matches("[data-salir-nos]")) e.preventDefault();
+    history.pushState(null, "", location.pathname + location.search);
+    vistaNosotros();
+    window.scrollTo({ top: 0 });
+  });
+
   // La barra superior gana sombra apenas la página baja.
   const barra = $(".barra");
   const sombraBarra = () => barra.classList.toggle("baja", window.scrollY > 8);

@@ -1272,6 +1272,13 @@ textarea, select, .perfil input, .corr-busca input { background: rgb(255 255 255
    ===================================================================== */
 .nosotros { max-width: var(--ancho); margin: 0 auto; padding: 4.5rem 1.5rem 5rem; border-top: 1px solid var(--glass-linea); }
 .nosotros[hidden] { display: none; }
+/* Quiénes somos es una vista aparte: se abre con #nosotros y tapa lo demás. */
+body:not(.solo-nos) #nosotros { display: none; }
+body.solo-nos main > :not(#nosotros) { display: none !important; }
+body.solo-nos #nosotros { display: block; border-top: 0; padding-top: 2rem; }
+.nos-volver { display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 1.25rem; font-weight: 600; color: var(--ruta); text-decoration: none; }
+.nos-volver:hover { text-decoration: underline; }
+header nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.3em; }
 .nos-banner {
   position: relative; isolation: isolate; overflow: hidden;
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: stretch;
@@ -1294,7 +1301,7 @@ textarea, select, .perfil input, .corr-busca input { background: rgb(255 255 255
 .nos-banner .btn-primario::after { background: linear-gradient(110deg, transparent 30%, rgb(27 58 99 / 0.12) 50%, transparent 70%); }
 .nos-link { color: var(--blanco); font-weight: 600; text-decoration: none; opacity: 0.9; }
 .nos-link:hover { color: var(--blanco); opacity: 1; text-decoration: underline; }
-.nos-foto { margin: 0; position: relative; min-height: 26rem; }
+.nos-foto { margin: 0; position: relative; min-height: 26rem; overflow: hidden; }
 .nos-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 .nos-foto::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
