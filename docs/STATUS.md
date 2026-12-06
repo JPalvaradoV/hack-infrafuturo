@@ -54,3 +54,4 @@
   `ANTHROPIC_API_KEY` a las variables de Vercel. Sin ella el endpoint responde
   `ok: false` y la web cae a palabras clave: no se rompe, pero la IA no se ve
 - 2026-12-06 07:10 — prompt de traspaso para conectar `/api/clasificar` con `app.js`, con el contrato, los puntos de enganche y qué recortar si no alcanza el tiempo (docs/PROMPT-APP-JS.md).
+- 2026-12-06 07:25 — la web llama a `/api/clasificar` al terminar de contar (blur, fin del dictado o botón «Afinar con IA»): el modelo se suma a las palabras clave sin pisar lo que la persona corrigió, y se muestra quién lo encasilló con su razón. Sin llave, el botón se esconde y la web sigue con palabras clave.

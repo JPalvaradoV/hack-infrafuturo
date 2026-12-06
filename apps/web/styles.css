@@ -475,6 +475,18 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
   font-size: 0.92rem; margin-top: 0.4rem;
 }
 .btn-mic[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+/* Afinar con IA. Va fuera del cuadro del relato y no encima, porque el boton
+   de dictar esta posicionado absoluto ahi y crece al decir "Escuchando...". */
+.btn-ia {
+  display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.5rem;
+  border: 1px solid var(--ruta-medio); background: var(--ruta-claro); color: var(--ruta);
+  border-radius: 999px; padding: 0.3rem 0.85rem; font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+}
+.btn-ia svg { width: 17px; height: 17px; fill: currentColor; }
+.btn-ia[disabled] { opacity: 0.6; cursor: progress; }
+/* El aviso de la IA informa, no advierte: azul de ruta, no el ambar de aviso. */
+.ia-aviso { background: var(--ruta-claro); border-left-color: var(--ruta); }
 .casos .btn-link { display: inline; font-size: inherit; }
 
 /* Perfil territorial: ¿dónde está tu empresa? */

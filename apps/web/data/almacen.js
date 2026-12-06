@@ -20,14 +20,23 @@
   const LLAVE_CODIGO = "guia-ruta:codigo-pyme:v1";
   const LLAVE_CODIGO_CORR = "guia-ruta:codigo-corredora:v1";
   const ESPERA = 2500; // ms: más que esto en escena es lo mismo que caído
+  // El modelo se toma entre uno y cuatro segundos, así que 2.500 lo cortaría
+  // casi siempre. Igual tiene plazo: una pantalla esperando es peor que la
+  // respuesta por palabras clave, que ya está puesta antes de llamar.
+  const ESPERA_IA = 8000;
 
   let hayApi = false;
   let persiste = false;
+  // Si el servidor tiene la llave de Anthropic. Sin ella no se llama al
+  // clasificador: no hay para qué gastar un viaje que ya sabemos que falla.
+  let clasifica = false;
 
   function conPlazo(url, opciones) {
+    // `plazo` no es de fetch: se saca acá para que no viaje en las opciones.
+    const { plazo = ESPERA, ...resto } = opciones || {};
     const corta = new AbortController();
-    const reloj = setTimeout(() => corta.abort(), ESPERA);
-    return fetch(url, { ...opciones, signal: corta.signal }).finally(() => clearTimeout(reloj));
+    const reloj = setTimeout(() => corta.abort(), plazo);
+    return fetch(url, { ...resto, signal: corta.signal }).finally(() => clearTimeout(reloj));
   }
 
   async function pedir(url, opciones) {
@@ -86,11 +95,13 @@
       const r = await pedir("/api/entorno");
       hayApi = Boolean(r.api);
       persiste = Boolean(r.persiste);
+      clasifica = Boolean(r.clasifica);
     } catch {
       hayApi = false;
       persiste = false;
+      clasifica = false;
     }
-    return { hayApi, persiste };
+    return { hayApi, persiste, clasifica };
   }
 
   /* ---------- solicitudes ---------- */
@@ -173,8 +184,35 @@
     }
   }
 
+  /* ---------- encasillar el relato con un modelo ---------- */
+
+  /* Manda el relato y la lista cerrada de ids que existen, y devuelve qué
+     eligió el modelo. El servidor valida id por id lo que vuelve (ver
+     `sanear` en api/_clasificar.py), así que acá no hay que volver a validar.
+
+     **Esto nunca lanza, y es a propósito.** Sin servidor, sin llave, con la
+     API caída o lenta, devuelve `ok: false` con el motivo y la web se queda
+     con su detección por palabras clave. Mismo trato que el resto del archivo:
+     el fallback no es un detalle, es la red de seguridad de la demo. */
+  async function clasificar(relato, catalogo) {
+    if (!hayApi) return { ok: false, motivo: "sin-servidor" };
+    try {
+      const r = await pedir("/api/clasificar", {
+        method: "POST",
+        body: JSON.stringify({ relato, catalogo }),
+        plazo: ESPERA_IA,
+      });
+      if (!r || typeof r !== "object") return { ok: false, motivo: "respuesta-rara" };
+      return r;
+    } catch (e) {
+      // AbortError es el plazo, no un error del servidor: se dice distinto.
+      return { ok: false, motivo: e.name === "AbortError" ? "lento" : "error", error: e.message };
+    }
+  }
+
   window.ALMACEN = {
     despertar,
+    clasificar,
     enviar,
     bandeja,
     registrarCorredora,
@@ -189,6 +227,9 @@
     },
     get persiste() {
       return persiste;
+    },
+    get clasifica() {
+      return clasifica;
     },
   };
 })();

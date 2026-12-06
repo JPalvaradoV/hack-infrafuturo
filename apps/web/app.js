@@ -74,6 +74,10 @@
     condiciones: {},
     // Las que contestó la persona: el relato no las pisa.
     condManual: new Set(),
+    // Lo que devolvió el modelo para el relato que está escrito AHORA, o null.
+    // `texto` es la llave: si la persona sigue escribiendo, esto deja de
+    // aplicar solo, sin que nadie tenga que acordarse de limpiarlo.
+    delModelo: null,
     // Seguros que la pyme ya tiene: la búsqueda de corredor es solo por lo que falta.
     tengoSeg: new Set(),
     buscandoCorredor: false,
@@ -405,15 +409,33 @@
     return [...salida.values()];
   }
 
+  // Lo que el modelo dijo de ESTE texto, o null si dijo otra cosa o no habló.
+  // Comparar el texto es lo que hace que no haya que invalidar nada a mano.
+  const modeloDe = (texto) =>
+    estado.delModelo && estado.delModelo.texto === texto.trim() ? estado.delModelo : null;
+
+  // ¿Vale esta condición en este rubro? `rubros` ausente = en todos.
+  const condVale = (id, rid) => {
+    const c = N.condiciones[id];
+    return Boolean(c) && (!c.rubros || c.rubros.includes(rid));
+  };
+
   // rubroFijo: la persona eligió el rubro en la grilla; el relato no lo cambia.
   function interpretar(texto, rubroFijo = false) {
     const t = ` ${normalizar(texto)} `;
+    const M = modeloDe(texto);
     let rubro = null;
     let mejor = 0;
     for (const r of RUBROS) {
       const n = coincide(t, r.claves);
       if (n > mejor) [rubro, mejor] = [r.id, n];
     }
+    // Cuando el modelo encasilló, gana él. Las palabras clave solo pegan si la
+    // pyme usó la palabra que esperábamos: "hago empanadas para eventos" no
+    // pega con ninguna clave de gastronomía, y "coso ropa para tiendas" cae en
+    // fletes por la clave "tiendas". Si el modelo no contestó o dijo que no
+    // alcanza, queda lo de las palabras clave, que es el piso de siempre.
+    if (M && M.rubro) rubro = M.rubro;
     // Las actividades solo del rubro que se está describiendo: "camión" es fletes
     // en transporte, pero no prende nada en construcción.
     const deRubro = rubroFijo ? estado.rubro : rubro || estado.rubro;
@@ -428,7 +450,19 @@
         .map(([id]) => id),
     );
     const ideas = new Set(IDEAS.filter((i) => coincide(t, i.claves)).map((i) => i.id));
-    return { rubro, modos, condiciones, ideas, lugares: lugaresDelTexto(texto) };
+    // Lo del modelo se suma a lo de las palabras clave, nunca lo resta: si las
+    // dos cosas leyeron algo, las dos se muestran y la persona corrige.
+    // El rubro se vuelve a filtrar acá porque el servidor lo validó contra el
+    // rubro que ÉL eligió, y la persona pudo haber elegido otro en la grilla.
+    const condNo = new Set();
+    if (M) {
+      for (const m of M.modos) if (N.modos[m]?.rubro === deRubro) modos.add(m);
+      for (const id of M.condSi) if (condVale(id, deRubro)) condiciones.add(id);
+      // Un "no" del modelo es una respuesta, no un silencio: vale aparte.
+      for (const id of M.condNo) if (condVale(id, deRubro) && !condiciones.has(id)) condNo.add(id);
+      for (const i of M.ideas) if (i in ideaPorId) ideas.add(i);
+    }
+    return { rubro, modos, condiciones, condNo, ideas, lugares: lugaresDelTexto(texto) };
   }
 
 
@@ -819,7 +853,7 @@
 
   // Lo leído del relato se rehace en cada cambio; lo que tocó la persona se respeta.
   function aplicarRelato(texto, { rubroFijo = false } = {}) {
-    const { rubro, modos, condiciones, ideas, lugares } = interpretar(texto, rubroFijo);
+    const { rubro, modos, condiciones, condNo, ideas, lugares } = interpretar(texto, rubroFijo);
     if (!rubroFijo && rubro && rubro !== estado.rubro) elegirRubro(rubro, true);
     const nuevas = new Set();
     for (const m of modos) if (!estado.modosVistos.has(m)) nuevas.add(`m:${m}`);
@@ -842,8 +876,12 @@
     guardar();
 
     for (const id of Object.keys(N.condiciones)) {
+      // Lo que contestó la persona no se pisa, venga del relato o del modelo.
       if (estado.condManual.has(id)) continue;
       if (condiciones.has(id)) estado.condiciones[id] = true;
+      // "No" contestado por el modelo. Sin esto habría que dejarlo sin
+      // responder, y la ruta seguiría preguntando algo que ya está dicho.
+      else if (condNo && condNo.has(id)) estado.condiciones[id] = false;
       else delete estado.condiciones[id];
     }
 
@@ -1069,7 +1107,11 @@
         relato.value = base + [...ev.results].map((r) => r[0].transcript).join(" ");
         aplicarRelato(relato.value);
       };
-      rec.onend = soltar;
+      rec.onend = () => {
+        soltar();
+        // Terminó de hablar: ahora sí vale la pena preguntarle al modelo.
+        afinarConModelo();
+      };
       rec.onerror = (ev) => {
         const dicho = ERRORES_DICTADO[ev.error];
         decirDictado(dicho === undefined ? `El dictado falló (${ev.error}). Escribe tu relato en el cuadro.` : dicho);
@@ -1087,6 +1129,122 @@
       etiquetaMic.textContent = "Escuchando…";
     });
   }
+
+  // ---------- afinar el relato con un modelo ----------
+  // Las palabras clave contestan al instante y gratis; el modelo contesta
+  // mejor y cuesta plata y tokens. Así que el modelo NO va en el `input` del
+  // relato, que dispara cada 250 ms: va cuando la persona TERMINÓ de contar
+  // (sale del cuadro, termina de dictar, o lo pide con el botón). Y nunca dos
+  // veces con el mismo texto.
+  //
+  // El orden en pantalla es el que importa: primero responden las palabras
+  // clave, y la pantalla ya tiene algo; el modelo llega después y reemplaza lo
+  // que puso el relato. Si no llega, no pasa nada.
+  const botonIa = $("#afinar");
+  const avisoIa = $("#ia-aviso");
+  const PALABRAS_MINIMAS = 4; // menos que esto no alcanza ni para el modelo
+  const palabras = (txt) => txt.trim().split(/\s+/).filter(Boolean).length;
+  let ultimoAfinado = "";
+  let afinando = false;
+
+  // La lista cerrada que puede elegir el modelo. Va en el pedido porque
+  // `normativa.js` es un objeto JavaScript con comentarios y comas finales, no
+  // JSON: parsearlo desde Python sería frágil, y la función de Vercel no
+  // instala el workspace. Acá ya está cargado y este es su dueño.
+  //
+  // Las `claves` (las expresiones regulares) NO se mandan: al modelo no le
+  // sirven y son ruido en el prompt.
+  function catalogoParaModelo() {
+    const op = (id, n, d, rubros) => ({ id, n: n || "", d: d || "", rubros: rubros || [] });
+    return {
+      rubros: RUBROS.map((r) => op(r.id, r.n, r.d)),
+      // `N.modos[id].rubro` es UN string y el catálogo quiere una lista. Si se
+      // manda vacío, el servidor entiende "vale en cualquier rubro", que acá
+      // sería falso: una actividad de gastronomía no puede prenderse en pesca.
+      modos: Object.entries(N.modos).map(([id, m]) => op(id, m.n, m.d, [m.rubro])),
+      // En las condiciones la pregunta es el nombre y la nota la explica.
+      condiciones: Object.entries(N.condiciones).map(([id, c]) => op(id, c.pregunta, c.nota, c.rubros)),
+      ideas: IDEAS.map((i) => op(i.id, i.n, "")),
+    };
+  }
+
+  // Un solo lugar dice qué está pasando con la IA, y siempre dice la verdad:
+  // "lo puso un modelo" y "lo pusieron palabras clave" no son lo mismo, y la
+  // pyme tiene que poder saber cuál de los dos está mirando.
+  function pintarIa(fase, extra) {
+    const M = estado.delModelo;
+    let txt = "";
+    if (fase === "pensando") txt = "Leyendo tu relato con IA…";
+    else if (fase === "corto") txt = "Cuéntanos un poco más y lo afinamos con IA.";
+    else if (fase === "sin-modelo") {
+      txt =
+        extra && extra.motivo === "lento"
+          ? "La IA se demoró, así que esto quedó con palabras clave. Puedes volver a intentarlo."
+          : "Esto lo entendimos con palabras clave: la IA no está disponible ahora.";
+    } else if (fase === "listo" && M) {
+      const pct = Math.round(M.confianza * 100);
+      const cuando = M.asof ? fechaCorta(M.asof.slice(0, 10)) : "";
+      txt = `Lo afinó ${M.modelo || "un modelo"}${M.razon ? `: ${M.razon}` : ""} (confianza ${pct}%${cuando ? `, ${cuando}` : ""}). Si se equivocó, corrígelo tocando los chips.`;
+    }
+    avisoIa.textContent = txt;
+    avisoIa.hidden = !txt;
+    botonIa.disabled = fase === "pensando";
+    botonIa.querySelector("span").textContent = fase === "pensando" ? "Leyendo…" : "Afinar con IA";
+  }
+
+  async function afinarConModelo({ aPedido = false } = {}) {
+    if (afinando) return;
+    const texto = relato.value.trim();
+    if (palabras(texto) < PALABRAS_MINIMAS) {
+      if (aPedido) pintarIa("corto");
+      return;
+    }
+    // Mismo texto, misma respuesta: no se gastan tokens dos veces. Si lo pide
+    // la persona con el botón, se vuelve a llamar igual, porque lo pidió.
+    if (texto === ultimoAfinado && !aPedido) return;
+    afinando = true;
+    pintarIa("pensando");
+    const r = await ALMACEN.clasificar(texto, catalogoParaModelo());
+    afinando = false;
+    ultimoAfinado = texto;
+    // El relato pudo cambiar mientras esperábamos. Lo que volvió describe un
+    // texto que ya no está escrito, así que se descarta: mostrarlo sería
+    // decirle a la pyme que entendimos algo que no dijo.
+    if (relato.value.trim() !== texto) {
+      pintarIa("");
+      return;
+    }
+    if (!r.ok) {
+      estado.delModelo = null;
+      pintarIa("sin-modelo", r);
+      return;
+    }
+    // El servidor ya validó id por id contra el catálogo que le mandamos (ver
+    // `sanear` en api/_clasificar.py), así que acá no se vuelve a validar:
+    // solo se acomoda a la forma que usa `estado`.
+    const condiciones = r.condiciones && typeof r.condiciones === "object" ? r.condiciones : {};
+    estado.delModelo = {
+      texto,
+      rubro: r.rubro && r.rubro in rubroPorId ? r.rubro : null,
+      modos: new Set(Array.isArray(r.modos) ? r.modos : []),
+      condSi: new Set(Object.keys(condiciones).filter((k) => condiciones[k] === true)),
+      condNo: new Set(Object.keys(condiciones).filter((k) => condiciones[k] === false)),
+      ideas: new Set(Array.isArray(r.ideas) ? r.ideas : []),
+      razon: typeof r.razon === "string" ? r.razon : "",
+      confianza: Number(r.confianza) || 0,
+      modelo: typeof r.modelo === "string" ? r.modelo : "",
+      asof: typeof r.asof === "string" ? r.asof : "",
+    };
+    // Y de acá en adelante es el camino de siempre: `interpretar` suma lo del
+    // modelo a lo de las palabras clave y `aplicarRelato` respeta lo que la
+    // persona corrigió. No hay un segundo mecanismo que mantener de acuerdo.
+    aplicarRelato(relato.value);
+    pintarIa("listo");
+  }
+
+  botonIa.addEventListener("click", () => afinarConModelo({ aPedido: true }));
+  // Salir del cuadro es la señal más confiable de "ya terminé de contar".
+  relato.addEventListener("blur", () => afinarConModelo());
 
   // ---------- condiciones: lo que depende de qué transportas ----------
   function responder(id, valor) {
@@ -2813,8 +2971,12 @@
   // ¿Hay servidor? Si lo hay, las solicitudes y el perfil salen del navegador;
   // si no, el sitio funciona igual contra localStorage y lo dice. Se pregunta
   // una vez, al arrancar, y la vista del corredor se repinta sola después.
-  ALMACEN.despertar().then(({ hayApi }) => {
+  ALMACEN.despertar().then(({ hayApi, clasifica }) => {
     if (hayApi && corredoraVista) pintarFicha(corredoraVista);
+    // Sin llave en el servidor no se ofrece lo que no se puede hacer: el botón
+    // se esconde y la web sigue con palabras clave, igual que siempre.
+    botonIa.hidden = !clasifica;
+    if (!clasifica && relato.value.trim()) pintarIa("sin-modelo", {});
   });
 
   import("https://cdn.jsdelivr.net/npm/motion@12/+esm")
