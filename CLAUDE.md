@@ -37,7 +37,12 @@ Python 3.13, gestionado con **uv** (workspace en el `pyproject.toml` raíz).
 Node existe solo como runtime de herramientas MCP, no es lenguaje del proyecto.
 
 ## Antes de empezar
-Lee `docs/CONTEXTO-INICIAL.md`: tiene las decisiones tomadas y por qué, el
+**Lee `docs/ESTADO.md` primero.** Es el estado actual del proyecto después del
+pivote: qué construimos, dónde vamos, las reglas que no se rompen, lo que no se
+puede decir frente al jurado y el mapa de los demás documentos.
+
+Después, si necesitas detalle del repo o del dataset heredado,
+`docs/CONTEXTO-INICIAL.md`: tiene las decisiones tomadas y por qué, el
 estado del repo, el hallazgo del endpoint `urlAward`, las trampas conocidas del
 dataset y las dependencias entre issues.
 
