@@ -26,7 +26,12 @@ ruta usa el lugar que le corresponde:
 - **Corredores:** la cercanía (15 misma región, 7 vecina) se mide contra el
   conjunto de regiones de registro y de operación, se queda con la mejor y la
   frase dice contra cuál ganó. Si la mejor del ranking no está cerca, se
-  muestra además "la mejor cerca de ti", sin cambiar el orden.
+  muestra además "la mejor cerca de ti", sin cambiar el orden, y **la tarjeta
+  explica por qué ganó una de otra región**: con cuál de los componentes se
+  abrió la diferencia contra la mejor cercana, y que la CMF solo registra la
+  casa matriz y no las sucursales (inv-9), así que puede tener oficina cerca
+  sin que se vea acá. **En un empate exacto de puntaje decide la cercanía** y
+  solo después la prima.
 - **Licitaciones:** las de todas las regiones donde opera o vende, agrupadas.
 - **Mapa:** cada región muestra sus roles; tocarla la suma o la quita de
   donde operas.

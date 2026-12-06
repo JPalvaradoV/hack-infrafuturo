@@ -10,6 +10,8 @@
 
 - [dom 06-dic] JP apps/web deja de inferir actividades que nadie dijo: los permisos que dependen de la carga llevan `si` y se preguntan con un toque en vez de mostrarse como exigencia; "camiones 3/4" ya no activa carga mayor y el tonelaje se pregunta; el dictado por voz explica por qué falla (sin API, `file://`, permiso o red) en vez de quedarse callado
 
+- [dom 06-dic] JP apps/web explica en la tarjeta por qué gana una corredora de otra región (contra la mejor cercana, nombrando el componente donde se abrió la diferencia, más la advertencia de que la CMF solo registra la casa matriz) y el empate de puntaje lo decide la cercanía en vez de la prima: en RC para Chillán y Concepción eso cambia la recomendada de Massi (Iquique) a María Carmen Cordero (Concepción), las dos con 60 de 80
+
 ## En curso
 -
 

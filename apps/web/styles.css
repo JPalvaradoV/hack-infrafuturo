@@ -423,6 +423,13 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .tipo.tipico { background: var(--papel); color: var(--asfalto-2); border: 1px solid var(--linea); }
 .nota-fuente { margin-top: 0.8rem; }
 
+/* Por qué gana una corredora de otra región: el criterio, en la tarjeta */
+.lejos {
+  margin-top: 0.7rem; background: var(--papel); border-left: 3px solid var(--linea);
+  padding: 0.55rem 0.75rem; border-radius: 0 var(--r-chico) var(--r-chico) 0;
+  font-size: 0.92rem; display: flex; flex-direction: column; gap: 0.3rem;
+}
+
 /* Cambio de rubro desde la ruta: prueba que el mecanismo es general */
 .res-otro { margin-top: 1rem; }
 .btn-cambio {
