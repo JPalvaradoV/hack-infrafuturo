@@ -11,6 +11,12 @@ dependencies = [
     # abiertas de Mercado Publico a cache/. Ya venia por transitividad; va
     # explicito para que el script no dependa de la suerte.
     "httpx>=0.27",
+    # Lo usa api/_clasificar.py. Ya venia por transitividad desde `agents`; va
+    # explicito por la misma razon que httpx: que no dependa de la suerte.
+    # Para Vercel va aparte, en requirements.txt.
+    "anthropic>=0.40",
+    # Las llaves viven en .env y los scripts las cargan solos (ver CLAUDE.md).
+    "python-dotenv>=1.0",
 ]
 
 [tool.uv.workspace]
