@@ -1,7 +1,7 @@
 # Estado del proyecto — el primer archivo que hay que leer
 
-> Actualizado el 2026-12-06, después de mergear J1 y de ampliar el alcance a
-> todos los rubros (acordado entre JP y Martin, PR #17).
+> Actualizado el 2026-12-06, después de **cambiar el foco a los seguros** y de
+> mergear todo lo de la web (PRs #17 a #25).
 > **Si abres una sesión nueva de Claude, esto es lo único que tienes que leer
 > para estar al día.** Los demás documentos son el detalle.
 
@@ -9,9 +9,23 @@
 
 **Track: Sociedad, Ciudades y Territorio.**
 
-Una capa de orientación territorial: la pyme dice **qué negocio y dónde**, y
-recibe los **permisos**, los **seguros** y las **garantías** que necesita, con
-la norma y la URL de cada uno, por texto y por voz.
+**Conectamos pymes y startups con los corredores de seguros que de verdad saben
+de su seguro y están en su región.** La pyme dice **qué negocio y dónde**, y
+recibe los **permisos** que necesita para operar y los **seguros** que le
+sirven, separando los vitales de los convenientes, con la norma y la URL de cada
+uno. Y con eso, las corredoras **especialistas en esos seguros** cerca de ella.
+
+Del otro lado, la corredora recibe **las pymes que buscan lo que ella sabe
+colocar**. Los dos lados se alimentan entre sí: eso es el producto.
+
+**Las licitaciones dejaron de ser una pata del producto** (decisión del 6 de
+diciembre, `docs/DECISION-FOCO-SEGUROS.md`): mostrarlas era reinventar lo que
+Mercado Público, LicitaUno y SmarTenderAI ya hacen. Quedan solo como contexto de
+la póliza de garantía y de la demanda por territorio.
+
+Por qué esto sí es nuevo: la CMF **puede** subdividir su registro por ramos y
+**no lo hace** (art. 58 del DFL 251, `inv-9` §22), así que hoy una pyme no tiene
+cómo saber quién sabe de su seguro. Ese dato lo calculamos nosotros.
 
 **Gratis para la pyme. Paga el corredor de seguros** (3 UF/mes por región y
 ramo). El argumento no es "no hay competencia" —Maxxa, Simplee y LicitaLAB
@@ -23,9 +37,8 @@ pesca, manufactura, turismo, servicios profesionales y salud) más "Otro". Hay
 dos niveles de profundidad:
 
 - **Todos los rubros:** seguros típicos del rubro con el corredor mejor
-  puntuado (CMF), licitaciones del rubro en su región (seed) y los papeles
-  comunes con fuente (inicio de actividades y patente municipal). Sale de
-  datos, no de investigación nueva.
+  puntuado (CMF) y los papeles comunes con fuente (inicio de actividades y
+  patente municipal). Sale de datos, no de investigación nueva.
 - **Solo transporte:** la guía completa de permisos, multas y semáforo de
   drones. Terrestre es el núcleo; drones van como semáforo (rojo en delivery
   urbano, que hoy no es legal por la DAN 151); marítimo queda fuera.
@@ -44,22 +57,42 @@ rubro.
 
 | Tarea | Estado |
 |---|---|
-| **J1** contrato (Permiso, Seguro, Corredor, PuntajeRamo) | ✅ mergeado, 63 tests |
-| **J2** base curada de logística | pendiente — issue #12 |
-| **J3** puntaje de corredores | **de Martin**, autorizado en `core` — issue #13. Hoy la web usa uno provisional (ver abajo) |
+| **J1** contrato (Permiso, Seguro, Corredor, PuntajeRamo) | ✅ mergeado |
+| **J2** base curada (29 permisos, 16 seguros) | ✅ mergeado — PR #18 |
+| **J3** puntaje de corredores en `core` | **de Martin** — issue #13. Hoy la web lo calcula (ver abajo) |
 | **J4** herramientas + mcp-server | pendiente — issue #14 |
 | **J5** cachear normas | pendiente — issue #15 |
-| **M1** web: grilla de áreas, ruta y mapa territorial | PR #17 abierto, falta revisión de JP |
-| **M2–M6** voz, demo | de Martin. El dictado usa hoy la Web Speech API del navegador |
+| **M1** web: grilla de áreas, ruta y mapa territorial | ✅ mergeado — PRs #17, #19 |
+| web: arreglos de la revisión, dictado, condiciones y criterio de corredora | ✅ mergeado — PRs #20, #21, #22 |
+| web: pyme o corredor, con vista propia de corredora | ✅ mergeado — PR #24 |
+| **M2–M6** voz, demo | de Martin. El dictado usa hoy la Web Speech API del navegador; `packages/agents` está vacío |
+
+`main` pasa lint, formato y **287 tests**, y la web corre de punta a punta desde
+`main`. No hay PRs abiertas.
+
+### Lo que falta para el foco nuevo
+
+1. **La corredora tiene que ver pymes, no solo mercado.** Hoy su vista muestra
+   el agregado (puntaje, huecos por región, demanda). Falta la demanda **pyme por
+   pyme**. Eso necesita que el perfil salga del `localStorage`, y la web no tiene
+   backend: hay que decidir entre un backend o casos sembrados. Está planteado en
+   `docs/DECISION-FOCO-SEGUROS.md`.
+2. **Separar los seguros vitales de los convenientes.** Hoy la web los lista sin
+   jerarquía. El criterio es del equipo y falta que un corredor lo revise.
+3. **Sacar la lista de licitaciones para postular** y dejar el dato como contexto
+   de garantías y demanda.
 
 ### Lo que quedó abierto con el cambio de alcance
 
-- **Enum `Rubro`:** solo tiene logística. La web usa sus propios ids
-  (`construccion`, `gastronomia`…). Decide JP si entran al contrato.
 - **Puntaje provisional en la web:** `apps/web/scripts/build_data.py` calcula
   experiencia, foco y trayectoria; la cercanía la suma el navegador según la
-  región de la pyme. Faltan acceso a aseguradoras y conducta, y se reescala
-  sobre 80. Cuando J3 exista en `core`, la web lo lee en vez de calcularlo.
+  región de la pyme. Faltan acceso a aseguradoras y conducta, así que **el
+  máximo es 80 y el umbral 40**, sin reescalar. A la corredora se le muestra
+  sobre 65, porque la cercanía no es suya. Cuando J3 exista en `core`, la web lo
+  lee en vez de calcularlo.
+- **El peso de la cercanía:** decisión abierta de Martin. Hoy experiencia y foco
+  pesan 55 y la cercanía 15, así que una especialista nacional le gana a una
+  local salvo empate, y el empate lo decide la cercanía.
 - **Seguros típicos por rubro:** criterio del equipo, no exigencia legal, y la
   web lo dice. Falta que un corredor lo revise.
 
@@ -84,7 +117,11 @@ explicación**. Detalle en `docs/RUBRICA.md`.
 ## Mapa de los documentos
 
 **Decisiones y contexto**
-- `docs/DECISION-PIVOTE.md` — qué construimos y por qué, con las condiciones
+- `docs/DECISION-FOCO-SEGUROS.md` — ⭐ **el rumbo actual**: por qué el producto
+  son los seguros y no las licitaciones, el flujo de los dos lados y las tres
+  cosas que hay que decidir antes de construir
+- `docs/DECISION-PIVOTE.md` — el pivote anterior. Sigue siendo válido para el
+  modelo de negocio (gratis para la pyme, paga el corredor), no para el alcance
 - `docs/RUBRICA.md` — cómo nos evalúan y qué implica
 - `docs/CONTRATO-J1-PARA-MARTIN.md` — el contrato y lo que cambia para la web
 - `apps/web/README.md` — cómo correr la web, qué es provisional y cómo muestra

@@ -19,8 +19,13 @@
 
 - [dom 06-dic] JP datos de licitaciones refrescados: 587 abiertas vigentes (de 4.948 candidatas revisadas, 20 que la API no dejó leer), clasificadas 587 de 587 por Inkling 2 Mini. La primera cierra el 7 de diciembre, así que hay que volver a correr los tres scripts antes de la demo. `fetch_abiertas.py` ahora avisa cómo va cada 100 candidatas, con flush: antes la salida redirigida se quedaba en memoria y la corrida parecía colgada por 20 minutos
 
+- [dom 06-dic] JP **cambio de foco: el producto son los seguros, no las licitaciones.** Documentado en `docs/DECISION-FOCO-SEGUROS.md`, con el flujo de los dos lados (la pyme cuenta qué hace y recibe permisos, seguros y corredoras especialistas cerca; la corredora recibe las pymes que buscan lo que ella coloca) y las tres cosas que hay que decidir antes de construir. `CLAUDE.md` y `docs/ESTADO.md` actualizados al rumbo nuevo
+
 ## En curso
--
+- La demanda **pyme por pyme** en la vista de corredora. Falta decidir backend o
+  casos sembrados (ver `docs/DECISION-FOCO-SEGUROS.md`)
+- Separar los seguros vitales de los convenientes
+- Sacar la lista de licitaciones para postular y dejarla como contexto
 
 ## Bloqueado
 -
