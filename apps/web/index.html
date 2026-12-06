@@ -19,6 +19,7 @@
         <svg class="escudo" viewBox="0 0 32 36" aria-hidden="true"><path d="M3 3h26v17c0 7-6 11-13 13C9 31 3 27 3 20z"/></svg>
         Guía de Ruta
       </a>
+      <button type="button" id="cambiar-lado" class="btn-lado" hidden></button>
       <nav aria-label="Secciones">
         <a href="#consulta">Asistente</a>
         <a href="#territorio">Por región</a>
@@ -28,6 +29,24 @@
   </header>
 
   <main>
+    <section id="puerta" class="puerta" aria-labelledby="puerta-t" hidden>
+      <h1 id="puerta-t">¿Eres una pyme o un corredor de seguros?</h1>
+      <p class="lede">Los dos miran los mismos datos desde lados distintos. Elige el tuyo y te mostramos lo que te sirve.</p>
+      <div class="puerta-ops" role="group" aria-labelledby="puerta-t">
+        <button type="button" id="soy-pyme" class="puerta-op" aria-labelledby="soy-pyme-n" aria-describedby="soy-pyme-d">
+          <span class="puerta-n" id="soy-pyme-n">Soy una pyme</span>
+          <span class="puerta-d" id="soy-pyme-d">Qué papeles necesito, qué seguros me exigen, qué corredor sabe del mío y qué licitaciones puedo postular.</span>
+          <span class="puerta-g">Gratis, sin cuenta</span>
+        </button>
+        <button type="button" id="soy-corredor" class="puerta-op" aria-labelledby="soy-corr-n" aria-describedby="soy-corr-d">
+          <span class="puerta-n" id="soy-corr-n">Soy un corredor</span>
+          <span class="puerta-d" id="soy-corr-d">Cómo sales en el ranking de tu ramo, en qué regiones no hay especialistas y qué demanda hay por territorio.</span>
+          <span class="puerta-g">Pagar no cambia tu puntaje</span>
+        </button>
+      </div>
+      <p class="fuente">Puedes cambiar de lado cuando quieras, arriba a la derecha. Lo guardamos solo en este navegador.</p>
+    </section>
+
     <section class="portada" aria-labelledby="titulo">
       <div class="letrero">
         <p class="letrero-sub">Para emprendimientos de cualquier rubro</p>
@@ -121,6 +140,42 @@
         <span class="ruta-linea" aria-hidden="true"></span>
         <ol id="paradas" class="paradas"></ol>
       </div>
+    </section>
+
+    <section id="corredor" class="seccion vista-corredor" aria-labelledby="corr-titulo" hidden>
+      <h2 id="corr-titulo">Tu lugar en el mapa de los seguros de pyme</h2>
+      <p class="lede">La CMF <strong>no subdivide su registro por ramos</strong>, aunque el art. 58 del DFL 251 la faculta para hacerlo. Por eso una pyme no tiene cómo saber quién sabe de verdad de su seguro. Nosotros lo calculamos con lo que cada corredora intermedia de hecho en cada ramo.</p>
+
+      <div class="corr-busca">
+        <label for="corr-nombre">Busca tu corredora por nombre</label>
+        <div class="fila-input">
+          <input id="corr-nombre" list="corr-lista" autocomplete="off" placeholder="Ej.: Massi, Best Brokers, Ojeda">
+          <button type="button" id="corr-ver" class="btn-agregar">Ver mi puntaje</button>
+        </div>
+        <datalist id="corr-lista"></datalist>
+        <p id="corr-error" class="error" role="alert" hidden></p>
+        <p class="fuente">Buscamos por nombre dentro del registro de la CMF. Si tienes varias razones sociales, prueba con cada una.</p>
+      </div>
+
+      <div id="corr-ficha" class="corr-ficha" aria-live="polite"></div>
+
+      <div class="corr-bloques">
+        <article class="corr-bloque" aria-labelledby="corr-huecos-t">
+          <h3 id="corr-huecos-t">Dónde no hay nadie de tu ramo</h3>
+          <div id="corr-huecos-c"></div>
+        </article>
+        <article class="corr-bloque" aria-labelledby="corr-demanda-t">
+          <h3 id="corr-demanda-t">Cuánta demanda hay, por territorio</h3>
+          <div id="corr-demanda-c"></div>
+        </article>
+      </div>
+
+      <article class="corr-bloque corr-precio" aria-labelledby="corr-precio-t">
+        <h3 id="corr-precio-t">Qué cuesta aparecer</h3>
+        <p><strong>3 UF al mes por región y ramo</strong>, con tope de corredores por casilla para que la recomendación siga sirviendo, y un mínimo de contactos garantizado: si no se cumple, se descuenta.</p>
+        <p class="compromiso"><strong>Pagar no cambia tu puntaje.</strong> Pagas por aparecer en una región y un ramo, nunca por subir en el ranking. Si no alcanzas 40 de los 80 puntos posibles, no te recomendamos aunque pagues.</p>
+        <p class="fuente">Precio de referencia del equipo (rango 2,5 a 4 UF), no una tarifa publicada: ver <code>docs/investigacion-pivote/inv-10-mercado.md</code>. Para la pyme siempre es gratis.</p>
+      </article>
     </section>
 
     <section id="territorio" class="seccion" aria-labelledby="terr-titulo">

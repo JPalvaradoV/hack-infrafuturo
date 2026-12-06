@@ -568,3 +568,87 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .rol-marca { font-size: 0.68rem; border: 1px solid; border-radius: 4px; padding: 0.02rem 0.3rem 0; }
 .cerca { border-top: 1px dashed var(--linea); padding-top: 0.6rem; margin-top: 0.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
 [hidden] { display: none !important; }
+
+/* ---------- La puerta: pyme o corredor ---------- */
+.puerta {
+  max-width: var(--ancho); margin: 0 auto; padding: clamp(2.5rem, 7vw, 5rem) 1.25rem;
+  text-align: center;
+}
+.puerta h1 { font-size: var(--t4); line-height: 1.05; margin: 0 0 0.6rem; letter-spacing: -0.02em; }
+.puerta .lede { max-width: 46ch; margin: 0 auto 2.2rem; color: var(--asfalto-2); }
+.puerta-ops {
+  display: grid; gap: 1rem; text-align: left;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.puerta-op {
+  display: flex; flex-direction: column; gap: 0.5rem; cursor: pointer;
+  padding: 1.6rem 1.5rem; font: inherit; text-align: left; color: inherit;
+  background: var(--blanco); border: 2px solid var(--linea);
+  border-radius: var(--r-letrero); transition: border-color 0.15s, transform 0.15s;
+}
+.puerta-op:hover { border-color: var(--ruta-medio); }
+.puerta-op:hover .puerta-n { color: var(--ruta-osc); }
+.puerta-op:focus-visible { outline: 3px solid var(--ruta); outline-offset: 3px; }
+.puerta-n { font-size: var(--t2); font-weight: 800; line-height: 1.15; }
+.puerta-d { color: var(--asfalto-2); font-size: 0.97rem; }
+.puerta-g {
+  align-self: start; margin-top: 0.2rem; padding: 0.15rem 0.5rem 0.05rem;
+  font-size: var(--t-1); font-weight: 700;
+  background: var(--ruta-claro); color: var(--ruta-osc); border-radius: var(--r-chico);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .puerta-op:hover { transform: translateY(-2px); }
+}
+
+.btn-lado {
+  margin-left: auto; cursor: pointer; font: inherit; font-size: 0.92rem; font-weight: 700;
+  padding: 0.3rem 0.8rem 0.2rem; color: var(--blanco);
+  background: transparent; border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+}
+.btn-lado:hover { border-color: var(--blanco); background: rgba(255, 255, 255, 0.12); }
+.btn-lado:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+/* ---------- La vista del corredor ---------- */
+.corr-busca { margin: 1.5rem 0 0.5rem; max-width: 34rem; }
+.corr-busca label { display: block; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.35rem; }
+.corr-ficha:not(:empty) {
+  margin: 1.5rem 0; padding: 1.4rem 1.5rem;
+  background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--r-medio);
+}
+.corr-cab h3 { margin: 0 0 0.3rem; font-size: var(--t1); line-height: 1.2; }
+.corr-donde { margin: 0 0 0.3rem; color: var(--asfalto-2); }
+.corr-resumen { font-weight: 700; margin: 1.2rem 0 0.6rem; }
+.corr-ramos { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.corr-ramo { padding: 1rem 1.1rem; background: var(--papel); border-radius: var(--r-medio); }
+.corr-ramo-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+.corr-ramo-cab h4 { margin: 0; font-size: var(--t0); }
+.corr-puesto {
+  flex: none; font-size: var(--t-1); font-weight: 700;
+  color: var(--ruta-osc); background: var(--ruta-claro);
+  padding: 0.1rem 0.45rem 0; border-radius: var(--r-chico);
+}
+.corr-puntos { margin: 0.4rem 0 0.7rem; }
+.corr-puntos b { font-size: var(--t2); line-height: 1; }
+.corr-puntos-d { color: var(--asfalto-2); font-size: 0.95rem; }
+.corr-sube { margin: 0.7rem 0 0; font-size: 0.95rem; }
+.corr-ok, .corr-no { margin: 0.4rem 0 0; font-size: 0.95rem; font-weight: 700; }
+.corr-ok { color: var(--ruta-osc); }
+.corr-no { color: #6b5000; }
+.corr-ops { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.corr-bloques {
+  display: grid; gap: 1rem; margin: 1.5rem 0 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+.corr-bloque {
+  padding: 1.3rem 1.4rem; background: var(--blanco);
+  border: 1px solid var(--linea); border-radius: var(--r-medio);
+}
+.corr-bloque h3 { margin: 0 0 0.6rem; font-size: var(--t1); line-height: 1.2; }
+.corr-bloque > div > p:first-child { margin-top: 0; }
+.corr-huecos, .corr-demanda { list-style: none; margin: 0.8rem 0; padding: 0; display: grid; gap: 0.5rem; }
+.corr-huecos li, .corr-demanda li {
+  font-size: 0.95rem; padding-left: 0.8rem; border-left: 3px solid var(--senal);
+}
+.corr-demanda li { border-left-color: var(--ruta-medio); }
+.corr-precio { max-width: 52rem; }
