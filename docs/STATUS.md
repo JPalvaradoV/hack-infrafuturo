@@ -53,3 +53,4 @@
 - **`/api/clasificar` en produccion**, hasta que Martin agregue
   `ANTHROPIC_API_KEY` a las variables de Vercel. Sin ella el endpoint responde
   `ok: false` y la web cae a palabras clave: no se rompe, pero la IA no se ve
+- 2026-12-06 07:10 — prompt de traspaso para conectar `/api/clasificar` con `app.js`, con el contrato, los puntos de enganche y qué recortar si no alcanza el tiempo (docs/PROMPT-APP-JS.md).
