@@ -30,6 +30,7 @@
 
 - [dom 06-dic] JP sitio **desplegado** en https://hack-infrafuturo-zeta.vercel.app (cuenta de Vercel de Martin, por GitHub Actions con los secretos del repo: los dos podemos pushear y despliega solo). Falta **una variable**, `DATABASE_URL`, para que persista: `/api/salud` lo avisa. Instrucciones paso a paso en `docs/DEPLOY.md`, enviadas a Martin por correo. `docs/ARRANQUE-IA-RUBROS.md` deja el estado y el plan para la sesion siguiente: la IA que encasilla en los 10 rubros, con la regla de que **el modelo clasifica y nunca redacta normativa** (la base curada solo cubre 4 arquetipos con fuente)
 - [dom 06-dic] JP **`/api/clasificar`**: un modelo encasilla el relato de la pyme en los 10 rubros, sobre una **lista cerrada** que manda el navegador (los ids de `normativa.js`), y el servidor valida id por id lo que vuelve: un rubro inventado, o una actividad de otro rubro, se descartan en `sanear()`. Devuelve `{rubro, modos, condiciones, ideas, confianza, razon}`, los mismos nombres de `estado` en `app.js`. **El modelo clasifica, nunca redacta normativa.** Sin llave o si la API falla responde `ok: false` con el motivo y la web se queda con sus palabras clave: la demo no se cae. Probado en vivo con 6 relatos de 6 rubros distintos, 5 de ellos sin ninguna palabra clave que el regex de hoy pesque. 27 tests nuevos (332 en total)
+- [dom 06-dic] JP **el deploy estaba roto y se veia verde.** Todos los deploys de commits de JP estaban bloqueados por Vercel (`TEAM_ACCESS_REQUIRED`: el autor del commit no esta en el equipo) desde las 07:59, y el workflow los reportaba `success` porque hacia `vercel deploy | tail` y en un pipeline manda el codigo de salida del ultimo comando, con `bash -e` que no trae `pipefail`. Lo vivo era el build de Martin de las 07:59: nada de lo mergeado despues llego al sitio. Arreglado el paso para que un deploy que no publica sea rojo, con el codigo de salida guardado a mano y un mensaje que nombra `TEAM_ACCESS_REQUIRED` cuando es eso. Probado contra las salidas reales de Vercel (bloqueada, exitosa, y salida 0 sin URL). **El bloqueo en si lo tiene que levantar Martin invitando a JP al equipo de Vercel.** Corregida la premisa falsa en `docs/ARRANQUE-IA-RUBROS.md`
 
 ## En curso
 - **La persistencia:** falta que Martin cree el Postgres en Neon y pegue
@@ -42,4 +43,8 @@
 - Sacar la lista de licitaciones para postular y dejarla como contexto
 
 ## Bloqueado
--
+- **Los deploys de commits de JP**, hasta que Martin lo invite al equipo de
+  Vercel. Un deploy bloqueado no se redespliega: hay que relanzar el workflow
+- **`/api/clasificar` en produccion**, hasta que Martin agregue
+  `ANTHROPIC_API_KEY` a las variables de Vercel. Sin ella el endpoint responde
+  `ok: false` y la web cae a palabras clave: no se rompe, pero la IA no se ve
