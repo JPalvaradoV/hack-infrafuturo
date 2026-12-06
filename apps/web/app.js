@@ -1229,26 +1229,13 @@
   // público de la CMF. Si quiere, le envía su solicitud: ahí, y solo ahí, sus
   // datos van a esa corredora, con un consentimiento explícito (ver
   // docs/TERMINOS-BORRADOR.md). El elegido sale del puntaje: pagar no lo cambia.
-  const LLAVE_SOL = "guia-ruta:solicitudes:v1";
   const contactoPyme = { empresa: "", nombre: "", correo: "", tel: "" };
 
-  function leerSolicitudes() {
-    try {
-      const v = JSON.parse(localStorage.getItem(LLAVE_SOL));
-      return Array.isArray(v) ? v : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function guardarSolicitud(s) {
-    try {
-      localStorage.setItem(LLAVE_SOL, JSON.stringify([s, ...leerSolicitudes()].slice(0, 50)));
-      return true;
-    } catch {
-      return false;
-    }
-  }
+  // Las solicitudes las guarda ALMACEN (data/almacen.js): en el servidor si hay
+  // API, y si no en este navegador, diciéndolo. Acá quedan los dos nombres de
+  // antes porque el resto de la vista los usa tal cual.
+  const leerSolicitudes = () => ALMACEN.todasLocales();
+  const enviarSolicitud = (s) => ALMACEN.enviar(s);
 
   // La corredora recomendada para un seguro: la misma regla que la tarjeta.
   function recomendadaPara(id, P) {
@@ -1440,12 +1427,22 @@
           asunto: c.asunto,
           cuerpo: c.cuerpo,
         };
-        guardarSolicitud(s);
         boton.hidden = true;
         ok.disabled = true;
         estadoEnvio.hidden = false;
-        estadoEnvio.textContent = `Enviamos tu solicitud a ${nombre}. En esta demo el correo queda simulado en este navegador: la corredora lo ve en su bandeja, en la vista "Soy un corredor".`;
+        estadoEnvio.textContent = `Enviando tu solicitud a ${nombre}…`;
         if (motion && !sinMovimiento) motion.animate(estadoEnvio, { opacity: [0, 1], y: [-4, 0] }, { duration: 0.25 });
+        // El texto dice la verdad de dónde quedó: que le llegó a la corredora y
+        // que quedó en este navegador no son lo mismo.
+        enviarSolicitud(s).then((r) => {
+          if (r.donde === "servidor") {
+            estadoEnvio.textContent = r.correoCorredora
+              ? `Enviamos tu solicitud a ${nombre}. La ve en su bandeja y le avisamos al correo que registró.`
+              : `Enviamos tu solicitud a ${nombre}. La ve en su bandeja cuando entre con su código; todavía no registra un correo donde avisarle.`;
+          } else {
+            estadoEnvio.textContent = `Guardamos tu solicitud a ${nombre} en este navegador: no pudimos alcanzar el servidor, así que todavía no le llega. La corredora la ve en la vista "Soy un corredor" de este mismo navegador.`;
+          }
+        });
       });
       const yaEnviada = enviadas.has(`${k.rut}|${contactoPyme.empresa}`) && contactoPyme.empresa;
       const tarjeta = el(
@@ -2168,10 +2165,38 @@
     pintarHuecos();
   }
 
-  // Las solicitudes que le enviaron las pymes a esta corredora. En la demo
-  // viven en este navegador: con servidor, cada una sería un correo real.
+  // Las solicitudes que le enviaron las pymes a esta corredora.
+  //
+  // Las del servidor son las de verdad: las que mandó una pyme desde otro
+  // navegador. Pero el servidor no las entrega sin el código de la corredora,
+  // porque son datos de personas. Así que la caja se dibuja al instante con lo
+  // que haya en este navegador y se repinta cuando el servidor contesta: la
+  // vista nunca queda en blanco esperando la red.
+  function tarjetaSolicitud(s) {
+    const tel = telefonoChile(s.tel);
+    return el(
+      "article",
+      { class: "solicitud" },
+      el("p", { class: "solicitud-asunto", text: s.asunto }),
+      el("p", { class: "fuente", text: `Recibida el ${new Date(s.fecha).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}` }),
+      el(
+        "dl",
+        { class: "contacto-corr" },
+        el("dt", { text: "Empresa" }),
+        el("dd", { text: `${s.empresa}: ${s.rubro}, en ${s.lugar}` }),
+        el("dt", { text: "Busca" }),
+        el("dd", { text: listaHumana(s.seguros) }),
+        el("dt", { text: "Contacto" }),
+        el("dd", {}, `${s.nombre} · `, el("a", { href: `mailto:${s.correo}?subject=${encodeURIComponent(`Re: ${s.asunto}`)}`, text: s.correo }), tel ? [" · ", el("a", { href: `tel:${tel}`, text: s.tel })] : null),
+      ),
+      el("details", { class: "correo" }, el("summary", { text: "Ver el correo completo" }), el("pre", { class: "correo-cuerpo", text: s.cuerpo })),
+    );
+  }
+
   function bandeja(f) {
-    const mias = leerSolicitudes().filter((s) => s.rut === f.rut);
+    const cuenta = el("span", { class: "bandeja-n" });
+    const cuerpo = el("div", { class: "bandeja-cuerpo" });
+    const origen = el("p", { class: "fuente" });
     const caja = el(
       "section",
       { class: "bandeja", "aria-labelledby": "bandeja-t" },
@@ -2179,37 +2204,95 @@
         "div",
         { class: "bandeja-cab" },
         el("h4", { id: "bandeja-t", text: "Solicitudes de pymes" }),
-        el("span", { class: `bandeja-n${mias.length ? " hay" : ""}`, text: mias.length ? `${mias.length} ${mias.length === 1 ? "nueva" : "nuevas"}` : "Sin solicitudes" }),
+        cuenta,
       ),
+      cuerpo,
+      registroCorredora(f, () => refrescar()),
+      origen,
     );
-    if (!mias.length) {
-      caja.append(
-        el("p", { text: "Cuando una pyme te elija para los seguros que le faltan y te envíe su solicitud, te llega un correo y aparece acá, con sus datos para que la contactes." }),
+
+    function pintar(lista, donde) {
+      cuenta.textContent = lista.length ? `${lista.length} ${lista.length === 1 ? "nueva" : "nuevas"}` : "Sin solicitudes";
+      cuenta.className = `bandeja-n${lista.length ? " hay" : ""}`;
+      cuerpo.replaceChildren(
+        ...(lista.length
+          ? lista.map(tarjetaSolicitud)
+          : [el("p", { text: "Cuando una pyme te elija para los seguros que le faltan y te envíe su solicitud, aparece acá con sus datos para que la contactes." })]),
       );
+      origen.textContent =
+        donde === "servidor"
+          ? "Estas solicitudes vienen del servidor: las mandaron pymes de verdad, desde su propio navegador. La pyme autorizó compartir sus datos contigo solo para contactarla y cotizarle."
+          : ALMACEN.hayApi
+            ? "Solo se ven las solicitudes de este navegador. Registra tu correo y entra con tu código para ver las que te mandaron desde otros."
+            : "Sin servidor: solo se ven las solicitudes de este navegador. La pyme autorizó compartir sus datos contigo solo para contactarla y cotizarle.";
     }
-    for (const s of mias) {
-      const tel = telefonoChile(s.tel);
-      caja.append(
-        el(
-          "article",
-          { class: "solicitud" },
-          el("p", { class: "solicitud-asunto", text: s.asunto }),
-          el("p", { class: "fuente", text: `Recibida el ${new Date(s.fecha).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}` }),
-          el(
-            "dl",
-            { class: "contacto-corr" },
-            el("dt", { text: "Empresa" }),
-            el("dd", { text: `${s.empresa}: ${s.rubro}, en ${s.lugar}` }),
-            el("dt", { text: "Busca" }),
-            el("dd", { text: listaHumana(s.seguros) }),
-            el("dt", { text: "Contacto" }),
-            el("dd", {}, `${s.nombre} · `, el("a", { href: `mailto:${s.correo}?subject=${encodeURIComponent(`Re: ${s.asunto}`)}`, text: s.correo }), tel ? [" · ", el("a", { href: `tel:${tel}`, text: s.tel })] : null),
-          ),
-          el("details", { class: "correo" }, el("summary", { text: "Ver el correo completo" }), el("pre", { class: "correo-cuerpo", text: s.cuerpo })),
-        ),
-      );
+
+    function refrescar() {
+      pintar(ALMACEN.localesDe(f.rut), "local");
+      ALMACEN.bandeja(f.rut, ALMACEN.codigoCorredora()).then((r) => pintar(r.solicitudes, r.donde));
     }
-    caja.append(el("p", { class: "fuente", text: "Demo: las solicitudes se simulan en este navegador. La pyme autorizó compartir sus datos contigo solo para contactarla y cotizarle." }));
+
+    refrescar();
+    return caja;
+  }
+
+  // El correo de la corredora: la CMF publica su teléfono y su domicilio, pero
+  // no su correo (inv-9), así que lo da ella. A cambio recibe un código, que es
+  // con lo que vuelve a ver su bandeja desde cualquier parte. Sin contraseñas:
+  // no hay nada que recuperar si se pierde.
+  function registroCorredora(f, listo) {
+    const caja = el("details", { class: "correo registro-corr" });
+    const estado = el("p", { class: "envio-ok", role: "status", hidden: true });
+    const correo = el("input", { type: "email", id: "corr-correo", placeholder: "contacto@tucorredora.cl", autocomplete: "email" });
+    const codigo = el("input", { type: "text", id: "corr-codigo", placeholder: "7K2M-BQXT", value: ALMACEN.codigoCorredora(), autocomplete: "off" });
+    const yaTiene = Boolean(ALMACEN.codigoCorredora());
+
+    const guardar = el("button", {
+      type: "button",
+      class: "btn-primario",
+      text: "Guardar mi correo",
+      onclick: () => {
+        if (!/.+@.+\..+/.test(correo.value.trim())) {
+          estado.hidden = false;
+          estado.textContent = "Ese correo no se ve bien. Revísalo.";
+          return;
+        }
+        estado.hidden = false;
+        estado.textContent = "Guardando…";
+        ALMACEN.registrarCorredora(f.rut, correo.value.trim(), codigo.value.trim()).then((r) => {
+          if (r.ok) {
+            codigo.value = r.codigo;
+            estado.textContent = `Listo. Tu código es ${r.codigo}: anótalo, es con lo que vuelves a ver tus solicitudes desde cualquier navegador.`;
+            listo();
+          } else if (r.motivo === "ya-registrada") {
+            estado.textContent = "Esa corredora ya registró un correo. Para cambiarlo, escribe el código que te dimos.";
+          } else if (r.motivo === "sin-servidor") {
+            estado.textContent = "No hay servidor ahora, así que no podemos guardar tu correo. Tus solicitudes de este navegador se siguen viendo.";
+          } else {
+            estado.textContent = "No pudimos guardarlo. Intenta de nuevo.";
+          }
+        });
+      },
+    });
+
+    const ver = el("button", {
+      type: "button",
+      class: "btn-cond",
+      text: "Ver mis solicitudes",
+      onclick: () => {
+        ALMACEN.registrarCorredora(f.rut, correo.value.trim() || "x@x.cl", codigo.value.trim());
+        listo();
+      },
+    });
+
+    caja.append(
+      el("summary", { text: yaTiene ? "Tu correo y tu código" : "Recibe estas solicitudes donde sea que entres" }),
+      el("p", { text: "La CMF publica tu teléfono y tu domicilio, no tu correo. Déjanoslo y te damos un código: con ese código ves tus solicitudes desde cualquier navegador, sin contraseña." }),
+      el("label", { class: "campo", for: "corr-correo" }, "Tu correo", correo),
+      el("label", { class: "campo", for: "corr-codigo" }, "Tu código, si ya tienes uno", codigo),
+      el("div", { class: "corr-ops" }, guardar, yaTiene || codigo.value ? ver : null),
+      estado,
+    );
     return caja;
   }
 
@@ -2369,6 +2452,13 @@
     el("a", { href: D.comunas.fuente_url, target: "_blank", rel: "noopener", text: "HL7 Chile" }),
     `. ${VERIF[D.comunas.verificacion].t}, revisada el ${fechaCorta(D.comunas.as_of)}.`,
   );
+
+  // ¿Hay servidor? Si lo hay, las solicitudes y el perfil salen del navegador;
+  // si no, el sitio funciona igual contra localStorage y lo dice. Se pregunta
+  // una vez, al arrancar, y la vista del corredor se repinta sola después.
+  ALMACEN.despertar().then(({ hayApi }) => {
+    if (hayApi && corredoraVista) pintarFicha(corredoraVista);
+  });
 
   import("https://cdn.jsdelivr.net/npm/motion@12/+esm")
     .then((m) => {

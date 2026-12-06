@@ -25,9 +25,12 @@
 
 - [dom 06-dic] Martin apps/web con acabado profesional (Newsreader + Instrument Sans, textos revisados) y el flujo de la pyme a la corredora: "Ya lo tengo" en cada seguro, "Buscar corredor para lo que me falta" con el contacto público de la CMF (`fetch_contactos_cmf.py` → `data/contactos.js`), solicitud con consentimiento explícito y bandeja de solicitudes en la vista del corredor (correo simulado en la demo); sale el mapa "Dónde faltan especialistas" y "Cómo elegimos" se explica en cuatro criterios con un ejemplo. Borrador legal en `docs/TERMINOS-BORRADOR.md`
 
+- [dom 06-dic] JP **la web tiene servidor: las solicitudes salen del navegador.** `api/index.py` (FastAPI) guarda solicitudes, perfil de pyme y correo de corredora; Postgres en produccion porque **SQLite no persiste en Vercel** (disco efimero), SQLite en el escritorio. Sin contrasenas: cada lado recibe un **codigo**. La bandeja de una corredora solo se lee con su codigo, y sin consentimiento explicito no se guarda nada. `apps/web/data/almacen.js` decide servidor o `localStorage` y **la pantalla dice en cual quedo**: si la API no responde la demo sigue viva. Probado de punta a punta en dos navegadores: la pyme envia en uno, la corredora la ve en el otro. 16 tests nuevos (303). Falta subirlo: `docs/DEPLOY.md`
+
 ## En curso
-- La demanda **pyme por pyme** en la vista de corredora. Falta decidir backend o
-  casos sembrados (ver `docs/DECISION-FOCO-SEGUROS.md`)
+- Subir la web a Vercel con su Postgres (`docs/DEPLOY.md`): los dos pasos que
+  piden la cuenta de JP. Decidido el 6-dic: **backend de verdad**, no casos
+  sembrados
 - Separar los seguros vitales de los convenientes
 - Sacar la lista de licitaciones para postular y dejarla como contexto
 
