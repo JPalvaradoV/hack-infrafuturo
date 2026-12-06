@@ -405,7 +405,8 @@
     return [...salida.values()];
   }
 
-  function interpretar(texto) {
+  // rubroFijo: la persona eligió el rubro en la grilla; el relato no lo cambia.
+  function interpretar(texto, rubroFijo = false) {
     const t = ` ${normalizar(texto)} `;
     let rubro = null;
     let mejor = 0;
@@ -413,11 +414,19 @@
       const n = coincide(t, r.claves);
       if (n > mejor) [rubro, mejor] = [r.id, n];
     }
-    const modos = new Set(Object.entries(N.modos).filter(([, m]) => coincide(t, m.claves)).map(([id]) => id));
+    // Las actividades solo del rubro que se está describiendo: "camión" es fletes
+    // en transporte, pero no prende nada en construcción.
+    const deRubro = rubroFijo ? estado.rubro : rubro || estado.rubro;
+    const modos = new Set(Object.entries(N.modos).filter(([, m]) => m.rubro === deRubro && coincide(t, m.claves)).map(([id]) => id));
     // Las condiciones que el relato responde solo. Las que no nombra quedan sin
     // responder a propósito: suponerlas es lo que mostraba permisos de alimentos
-    // a quien nunca habló de alimentos.
-    const condiciones = new Set(Object.entries(N.condiciones).filter(([, c]) => coincide(t, c.claves)).map(([id]) => id));
+    // a quien nunca habló de alimentos. Y solo las del rubro: "comida" no
+    // responde "¿transportas alimentos?" en un restorán.
+    const condiciones = new Set(
+      Object.entries(N.condiciones)
+        .filter(([, c]) => (!c.rubros || c.rubros.includes(deRubro)) && coincide(t, c.claves))
+        .map(([id]) => id),
+    );
     const ideas = new Set(IDEAS.filter((i) => coincide(t, i.claves)).map((i) => i.id));
     return { rubro, modos, condiciones, ideas, lugares: lugaresDelTexto(texto) };
   }
@@ -425,7 +434,8 @@
 
   // Señales del negocio que se leen del relato. Son descriptivas: ayudan a
   // confirmar que entendimos, pero NO suman permisos ni seguros, porque eso
-  // solo entra con norma verificada (ver docs/ESTADO.md).
+  // solo entra con norma verificada (ver docs/ESTADO.md). Las que suman
+  // permisos son las actividades de N.modos; por eso acá no se repiten.
   const IDEAS = [
     // transversales
     { id: "trabajadores", n: "Con trabajadores contratados", claves: ["trabajador(es)?", "empleado(s)?", "personal\\b", "contrato(s)? de trabajo", "dependiente(s)?"] },
@@ -444,54 +454,39 @@
     { id: "ruralruta", n: "Rutas rurales o de montaña", claves: ["cordillera", "camino rural", "caminos de tierra", "ruta rural", "precordillera"] },
     { id: "mineria", n: "Servicio a minería", claves: ["mineria", "minera", "faena minera"] },
     // construcción
-    { id: "obramenor", n: "Obras menores y ampliaciones", claves: ["obra menor", "obras menores", "ampliacion", "ampliaciones"] },
-    { id: "remodelacion", n: "Remodelaciones", claves: ["remodelacion", "remodelaciones", "remodelar"] },
     { id: "contratista", n: "Maestro o contratista", claves: ["maestro", "contratista", "albanil", "constructor"] },
     { id: "altura", n: "Trabajo en altura", claves: ["altura", "andamio(s)?", "techumbre", "techos"] },
     { id: "maquinaria", n: "Maquinaria pesada", claves: ["retroexcavadora", "excavadora", "bulldozer", "maquinaria pesada", "motoniveladora"] },
-    { id: "electrico", n: "Instalaciones eléctricas", claves: ["electric(o|a|idad)", "instalador electrico", "tableros"] },
-    { id: "gasfiteria", n: "Gasfitería y sanitarias", claves: ["gasfiter", "sanitari(o|a)s?", "plomer"] },
     { id: "subcontrato", n: "Trabaja como subcontratista", claves: ["subcontrat", "subcontrato"] },
     // comercio
-    { id: "local", n: "Local o tienda a la calle", claves: ["local\\b", "tienda\\b", "almacen", "minimarket", "kiosco", "negocio de barrio"] },
-    { id: "feria", n: "Feria o venta ambulante", claves: ["feria", "ambulante", "puesto\\b", "mercado persa"] },
     { id: "reventa", n: "Reventa de productos", claves: ["reventa", "revendo", "distribuidor", "mayorista"] },
     // gastronomía
-    { id: "foodtruck", n: "Food truck o carro", claves: ["food truck", "foodtruck", "carro de comida", "carrito"] },
     { id: "alcohol", n: "Venta de alcohol", claves: ["alcohol", "cerveza", "vino\\b", "pub\\b", "botilleria", "bar\\b"] },
     { id: "eventos", n: "Eventos y banquetería", claves: ["evento(s)?", "banquete", "banqueteria", "catering", "matrimonios"] },
     { id: "produccion", n: "Cocina de producción", claves: ["pasteleria", "panaderia", "pastelero", "cocina de produccion", "conservas"] },
     // agro
-    { id: "frutales", n: "Frutales y huertos", claves: ["frutal(es)?", "huerto", "cerezo(s)?", "palto(s)?", "manzano(s)?", "arandano(s)?"] },
-    { id: "ganaderia", n: "Ganadería", claves: ["ganado", "vacuno(s)?", "ovino(s)?", "cerdos", "vacas", "ovejas"] },
     { id: "riego", n: "Riego y derechos de agua", claves: ["riego", "pozo\\b", "derechos de agua", "regante"] },
     { id: "apicola", n: "Apicultura", claves: ["apicol", "abejas", "miel\\b", "colmenas"] },
     { id: "tractor", n: "Maquinaria agrícola", claves: ["tractor(es)?", "cosechadora", "maquinaria agricola"] },
     // pesca y acuicultura
-    { id: "bote", n: "Embarcación artesanal", claves: ["bote\\b", "lancha", "embarcacion", "pescador"] },
-    { id: "cultivo", n: "Centro de cultivo", claves: ["centro de cultivo", "salmon", "mitilicultura", "choritos", "mejillon"] },
-    { id: "algas", n: "Recolección de algas u orilla", claves: ["alga(s)?\\b", "luga\\b", "recolector de orilla", "buzo mariscador"] },
     // manufactura
-    { id: "taller", n: "Taller o maestranza", claves: ["taller\\b", "maestranza", "soldadura", "torno\\b"] },
     { id: "textil", n: "Textil y confección", claves: ["costura", "confeccion", "textil", "ropa\\b", "bordado"] },
     { id: "carpinteria", n: "Carpintería y muebles", claves: ["carpinter", "muebles", "ebanister"] },
     { id: "elabora", n: "Elabora alimentos para vender", claves: ["elaboro", "elaboramos", "mermelada", "dulces", "embutidos", "quesos"] },
     // turismo
-    { id: "alojamiento", n: "Alojamiento o cabañas", claves: ["cabana(s)?", "hostal", "hospedaje", "hotel\\b", "camping", "residencial"] },
-    { id: "tours", n: "Tours y excursiones", claves: ["tour(s)?\\b", "excursion(es)?", "guia turistico", "trekking", "senderismo"] },
-    { id: "aventura", n: "Actividades de aventura", claves: ["rafting", "kayak", "cabalgata(s)?", "parapente", "canopy", "aventura"] },
     // servicios
-    { id: "software", n: "Software o tecnología", claves: ["software", "aplicacion web", "desarrollo web", "programacion", "tecnologia"] },
-    { id: "consultoria", n: "Consultoría o asesorías", claves: ["consultor", "consultoria", "asesoria(s)?", "asesor\\b"] },
     { id: "datos", n: "Maneja datos de clientes", claves: ["base de datos", "datos personales", "datos de clientes", "crm\\b"] },
     { id: "remoto", n: "Trabajo remoto", claves: ["remoto", "teletrabajo", "a distancia"] },
     // salud y cuidado
-    { id: "pacientes", n: "Atención de pacientes", claves: ["paciente(s)?", "kinesiolog", "psicolog", "consulta medica", "dentista", "nutricionista"] },
-    { id: "estetica", n: "Estética y peluquería", claves: ["estetica", "peluquer", "manicure", "masajes", "barberia", "spa\\b"] },
-    { id: "adultomayor", n: "Cuidado de adultos mayores", claves: ["adulto(s)? mayor(es)?", "geriatr", "hogar de ancianos", "cuidador(a)?"] },
     { id: "farmacia", n: "Medicamentos o farmacia", claves: ["farmacia", "medicamento(s)?", "botiquin"] },
   ];
   const ideaPorId = Object.fromEntries(IDEAS.map((i) => [i.id, i]));
+
+  // Las actividades de un rubro, en el orden de normativa.js, y las prendidas del rubro actual.
+  // estado.modos puede guardar actividades de otro rubro (si la persona cambia y
+  // vuelve, no las pierde), pero la ruta solo usa las del rubro elegido.
+  const modosDe = (rid) => Object.keys(N.modos).filter((m) => N.modos[m].rubro === rid);
+  const modosActivos = () => modosDe(estado.rubro).filter((m) => estado.modos.has(m));
 
   // ---------- formulario ----------
   const form = $("#consulta");
@@ -509,10 +504,20 @@
   for (const r of RUBROS) {
     const b = el(
       "button",
-      { type: "button", class: "area", "data-rubro": r.id, "aria-pressed": "false", title: r.d, onclick: () => elegirRubro(r.id, true) },
+      {
+        type: "button",
+        class: "area",
+        "data-rubro": r.id,
+        "aria-pressed": "false",
+        title: r.d,
+        onclick: () => {
+          elegirRubro(r.id, true);
+          // Las actividades se leen del relato para el rubro que eligió la persona.
+          if (relato.value.trim()) aplicarRelato(relato.value, { rubroFijo: true });
+        },
+      },
       svg(ICONOS[r.id]),
       el("span", { class: "area-n", text: r.n }),
-      r.guia ? el("span", { class: "area-guia", text: "Guía completa" }) : null,
     );
     grilla.append(b);
   }
@@ -759,7 +764,7 @@
   function pintarIdeas(nuevas = new Set()) {
     const cont = $("#ideas");
     const items = [
-      ...Object.keys(N.modos)
+      ...modosDe(estado.rubro)
         .filter((id) => estado.modosVistos.has(id) || estado.modos.has(id))
         .map((id) => ({ k: `m:${id}`, n: N.modos[id].n, d: N.modos[id].d, on: estado.modos.has(id), alternar: () => {
           if (estado.modos.has(id)) {
@@ -781,10 +786,8 @@
     ];
     const vacio = $("#ideas-vacio");
     vacio.hidden = items.length > 0;
-    vacio.textContent =
-      estado.rubro === "transporte"
-        ? "Todavía no hay nada. Cuéntanos qué transportas arriba (fletes, reparto, carga mayor, internacional, drones…) y aquí aparece lo que entendimos."
-        : "Todavía no hay nada. Cuéntanos tu negocio arriba y aquí aparece lo que entendimos.";
+    const pista = rubroPorId[estado.rubro]?.pista;
+    vacio.textContent = `Todavía no hay nada. ${pista || "Cuéntanos tu negocio arriba y aquí aparece lo que entendimos."}`;
     $("#ideas-nota").hidden = items.length === 0;
     cont.replaceChildren(
       ...items.map((it) => {
@@ -815,9 +818,9 @@
   });
 
   // Lo leído del relato se rehace en cada cambio; lo que tocó la persona se respeta.
-  function aplicarRelato(texto) {
-    const { rubro, modos, condiciones, ideas, lugares } = interpretar(texto);
-    if (rubro && rubro !== estado.rubro) elegirRubro(rubro, true);
+  function aplicarRelato(texto, { rubroFijo = false } = {}) {
+    const { rubro, modos, condiciones, ideas, lugares } = interpretar(texto, rubroFijo);
+    if (!rubroFijo && rubro && rubro !== estado.rubro) elegirRubro(rubro, true);
     const nuevas = new Set();
     for (const m of modos) if (!estado.modosVistos.has(m)) nuevas.add(`m:${m}`);
     for (const i of ideas) if (!estado.ideas.has(i)) nuevas.add(`i:${i}`);
@@ -985,13 +988,15 @@
     relato.focus({ preventScroll: true });
   });
 
-  const listo = () => estado.rubro && perfil() && (estado.rubro !== "transporte" || estado.modos.size);
+  // Un rubro con guía necesita al menos una actividad: sin ella no sabemos qué permisos mostrar.
+  const faltaActividad = () => rubroPorId[estado.rubro]?.guia && !modosActivos().length;
+  const listo = () => estado.rubro && perfil() && !faltaActividad();
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const faltan = [];
     if (!estado.rubro) faltan.push("a qué te dedicas (elige un área)");
-    else if (estado.rubro === "transporte" && !estado.modos.size) faltan.push("qué transportas (fletes, reparto, carga mayor…): cuéntalo arriba");
+    else if (faltaActividad()) faltan.push(`${rubroPorId[estado.rubro].falta}: cuéntalo arriba`);
     if (!perfil()) faltan.push(estado.misma ? "dónde está tu empresa (elige tu región)" : "dónde está tu empresa (agrega al menos un lugar y marca qué tienes ahí)");
     if (faltan.length) {
       error.textContent = `Para armar tu ruta nos falta saber ${faltan.join(" y ")}.`;
@@ -1117,11 +1122,11 @@
     const P = perfil();
     const rubro = rubroPorId[estado.rubro];
     const esTransporte = rubro.id === "transporte";
-    const modos = Object.keys(N.modos).filter((m) => estado.modos.has(m));
+    const modos = modosActivos();
     const paradas = $("#paradas");
     paradas.replaceChildren();
 
-    const que = esTransporte ? listaHumana(modos.map((m) => minuscula(N.modos[m].n))) : minuscula(rubro.n);
+    const que = rubro.guia ? listaHumana(modos.map((m) => minuscula(N.modos[m].n))) : minuscula(rubro.n);
     $("#res-titulo").textContent = `Tu ruta: ${que} en ${nombresDe(P.regiones)}`;
 
     const pasos = [paradaPapeles(rubro, modos, P), paradaSeguros(rubro, modos, P)];
@@ -1144,10 +1149,11 @@
       el("button", {
         type: "button",
         class: "btn-cambio",
-        text: esTransporte ? "Ver el mismo mecanismo en Construcción, en los mismos lugares" : "Volver a transporte, el rubro con guía completa",
+        text: `Ver el mismo mecanismo en ${rubroPorId[destino].n}, en los mismos lugares`,
         onclick: () => {
           elegirRubro(destino);
-          if (destino === "transporte" && !estado.modos.size) estado.modos.add("fletes");
+          // Sin actividad no hay ruta: se prende la de por defecto del rubro destino.
+          if (!modosActivos().length) estado.modos.add(modosDe(destino).find((m) => N.modos[m].porDefecto) || modosDe(destino)[0]);
           pintarChips();
           mostrarRuta({ animar: true });
         },
@@ -1208,11 +1214,17 @@
       if (items.length) caja.append(el("ul", { class: "donde-lista" }, items));
       else caja.append(el("p", { class: "donde-falta", text: "Marca arriba dónde está registrada tu empresa o dónde tienes local para decirte en qué comunas." }));
     } else if (p.aplica === "domicilio") {
+      // quien = la autoridad, con {region} y {comuna} del domicilio. Sin quien, es
+      // el caso original: la SEREMI de Salud del dueño del vehículo refrigerado.
       const l = P.registro;
+      const quien = p.quien || "SEREMI de Salud de {region}";
+      const comuna = l?.cut ? comunaPorCut[l.cut].n : null;
+      const falta = quien.includes("{comuna}") && !comuna;
+      const texto = l && !falta ? quien.replace("{region}", nombreRegion[l.region]).replace("{comuna}", comuna) : null;
       caja.append(
-        l
-          ? el("p", {}, "Si el vehículo es de tu empresa: ", el("b", { text: `SEREMI de Salud de ${nombreRegion[l.region]}` }), ".")
-          : el("p", { class: "donde-falta", text: "Marca arriba dónde está registrada tu empresa para decirte cuál SEREMI." }),
+        texto
+          ? el("p", {}, p.quien ? "" : "Si el vehículo es de tu empresa: ", el("b", { text: texto }), ".")
+          : el("p", { class: "donde-falta", text: `Marca arriba ${falta && l ? "en qué comuna está registrada tu empresa" : "dónde está registrada tu empresa"} para decirte dónde se tramita.` }),
       );
     }
     return caja;
@@ -1282,7 +1294,7 @@
       lista.append(ul);
     };
 
-    const todosLosEspecificos = rubro.guia ? modos.flatMap((m) => N.permisos[m] || []) : N.extras[rubro.id] || [];
+    const todosLosEspecificos = rubro.guia ? modos.flatMap((m) => N.permisos[m] || []) : [];
     const reemplazados = new Set(todosLosEspecificos.map((p) => p.reemplaza).filter(Boolean));
     // Las que salen del perfil se resuelven solas; las de N.condiciones se preguntan.
     const delPerfil = { vende_fuera: P.vendeFuera };
@@ -1297,8 +1309,18 @@
     grupo("Para cualquier emprendimiento", comunes);
     if (rubro.guia) {
       for (const m of modos) grupo(N.modos[m].n, (N.permisos[m] || []).filter(cumple));
+      // Una actividad sin papeles propios verificados lo dice, en vez de quedar muda.
+      const sinPropios = modos.filter((m) => !(N.permisos[m] || []).length);
+      if (sinPropios.length) {
+        lista.append(
+          el(
+            "p",
+            { class: "vacio" },
+            `Para ${listaHumana(sinPropios.map((m) => minuscula(N.modos[m].n)))} no encontramos un permiso propio verificado: te mostramos los papeles comunes. No te mostramos nada que no hayamos confirmado en su fuente.`,
+          ),
+        );
+      }
     } else {
-      grupo(rubro.n, especificos);
       lista.append(
         el(
           "p",
@@ -1310,10 +1332,11 @@
     }
     // Lo que no se muestra porque no sabemos: se pregunta, no se supone.
     const porPreguntar = [...new Set([...N.comunes, ...todosLosEspecificos].filter(sinRespuesta).map((p) => p.si))];
-    // El tonelaje no cuelga de un permiso: decide si además corre la guía de
-    // carga mayor. Solo tiene sentido preguntarlo si hoy no está activa.
-    if (rubro.guia && estado.modos.has("fletes") && !estado.modos.has("mayor") && estado.condiciones.tonelaje === undefined) {
-      porPreguntar.push("tonelaje");
+    // Condiciones que no cuelgan de un permiso sino que deciden si se suma otra
+    // actividad (el tonelaje suma carga mayor). Solo se preguntan si la
+    // actividad de `cuando` está prendida y la que `activa` todavía no.
+    for (const [id, c] of Object.entries(N.condiciones)) {
+      if (c.cuando && modos.includes(c.cuando) && !estado.modos.has(c.activa) && estado.condiciones[id] === undefined) porPreguntar.push(id);
     }
     if (porPreguntar.length) {
       lista.append(
@@ -1321,7 +1344,7 @@
           "div",
           { class: "pendientes" },
           el("p", { class: "modo-titulo" }, el("strong", { text: "Nos falta una respuesta" })),
-          el("p", { class: "papel-d", text: "Hay permisos que dependen de qué transportas. No te los mostramos como exigencia sin saberlo." }),
+          el("p", { class: "papel-d", text: `Hay permisos que dependen de ${rubro.id === "transporte" ? "qué transportas" : "lo que haces"}. No te los mostramos como exigencia sin saberlo.` }),
           el("ul", { class: "preguntas" }, porPreguntar.map(preguntaCondicion)),
         ),
       );
@@ -1352,7 +1375,13 @@
       ? nombreRegion[estado.region]
       : `donde está registrada tu empresa y donde operas: ${nombresDe(new Set(P.cercania.map((x) => x.region)))}`;
     const orden_ = `Marca los que ya tienes. Corredoras ordenadas por puntaje; la cercanía se mide contra ${dondeCerca}.`;
-    const nota = rubro.guia ? orden_ : `Seguros típicos del rubro, sugeridos por el equipo: no son exigencias legales. ${orden_}`;
+    // En transporte los recomendables vienen de la investigación (inv-4, inv-6);
+    // en los demás rubros son criterio del equipo, y la web lo dice.
+    const nota = !rubro.guia
+      ? `Seguros típicos del rubro, sugeridos por el equipo: no son exigencias legales. ${orden_}`
+      : rubro.id !== "transporte" && items.some(([, t]) => t === "rec")
+        ? `Los recomendables los sugiere el equipo según tu actividad: no son exigencias legales. ${orden_}`
+        : orden_;
     repintar();
     return parada(
       "Seguros y el corredor que mejor conoce cada uno",
@@ -1394,7 +1423,7 @@
 
   function rubroPyme() {
     const r = rubroPorId[estado.rubro];
-    if (r.guia) return listaHumana(Object.keys(N.modos).filter((m) => estado.modos.has(m)).map((m) => minuscula(N.modos[m].n)));
+    if (r.guia) return listaHumana(modosActivos().map((m) => minuscula(N.modos[m].n)));
     return minuscula(r.n);
   }
 

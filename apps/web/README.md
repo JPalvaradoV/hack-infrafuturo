@@ -22,11 +22,25 @@ El puntaje que ve el corredor va **sobre 65**, no sobre 80: la cercanía (15) no
 es suya, depende de dónde esté la pyme que pregunta, así que la ficha dice
 cuánto suma en su propia región y si con eso pasa el umbral de 40.
 
-**Dos niveles de profundidad.** Todos los rubros tienen lo que sale de datos
-(seguros y corredores de la CMF, licitaciones del seed, papeles comunes con
-fuente). Solo transporte tiene la guía completa de permisos, multas y el
-semáforo de drones: es el caso con que se explica el mecanismo. Los demás
-dicen "guía detallada en preparación" en vez de inventar requisitos.
+**El mismo mecanismo en los diez rubros.** Cada rubro tiene sus
+**actividades** (`NORMATIVA.modos`, con `rubro`): transporte tiene fletes,
+última milla, carga mayor…; gastronomía, restorán, food truck y cocina desde
+la casa; pesca, artesanal, orilla y acuicultura; y así hasta salud (31 en
+total). El relato prende las actividades **del rubro elegido** (o el que
+detecta), cada una trae sus permisos (`permisos[id]`) y sus seguros
+(`segurosPorModo[id]`), y las condiciones (`condiciones`, con `rubros`) se
+preguntan con un toque: ¿vendes alcohol?, ¿vendes por apps?, ¿subcontratas?,
+¿aplicas plaguicidas?, ¿guardas datos personales? Sin actividad, la ruta pide
+que la cuente, con el ejemplo del rubro (`falta`, `pista`).
+
+Los papeles de los rubros nuevos salen de fichas de ChileAtiende, de la BCN y
+de inv-4 e inv-8; los que solo conocemos por el resumen de la ficha van como
+`secundaria`, y la ley de datos personales va como `no_confirmado` porque su
+vigencia está en discusión. Una actividad sin papel propio verificado (tours y
+agencia) lo dice y muestra solo los papeles comunes. Los seguros
+"recomendables" de los rubros nuevos son **criterio del equipo**, y la web lo
+dice. Lo que sigue siendo solo de transporte: el semáforo de drones y el filtro
+de licitaciones por vehículo.
 
 **Perfil territorial.** Una empresa no está en un solo lugar. La web pregunta
 "¿Dónde está tu empresa?" con "Todo en la misma región" por defecto (un paso,

@@ -43,6 +43,7 @@
   los subio con norma y URL, la mayoria como `secundaria`
 - Separar los seguros vitales de los convenientes
 - Sacar la lista de licitaciones para postular y dejarla como contexto
+- [dom 06-dic] Martin apps/web aplica **el mismo mecanismo de transporte a los diez rubros**: 31 actividades (`NORMATIVA.modos` con `rubro`), cada una con permisos con norma, URL y verificación y con sus seguros; 6 condiciones nuevas que se preguntan (alcohol, apps, venta de alimentos, subcontrato, plaguicidas, datos personales); el relato solo prende actividades del rubro elegido. Fuentes: fichas de ChileAtiende, BCN, inv-4 e inv-8; lo que solo vimos en resumen va `secundaria`. Rama `feat/8-todos-los-rubros`, sin subir: falta la sección de JP entre el relato y "Lo que entendimos"
 
 ## Bloqueado
 - **Los deploys de commits de JP.** La invitacion al equipo de Vercel necesita

@@ -37,16 +37,17 @@ grilla de 10 áreas (transporte, construcción, comercio, gastronomía, agro,
 pesca, manufactura, turismo, servicios profesionales y salud) más "Otro". Hay
 dos niveles de profundidad:
 
-- **Todos los rubros:** seguros típicos del rubro con el corredor mejor
-  puntuado (CMF) y los papeles comunes con fuente (inicio de actividades y
-  patente municipal). Sale de datos, no de investigación nueva.
-- **Solo transporte:** la guía completa de permisos, multas y semáforo de
-  drones. Terrestre es el núcleo; drones van como semáforo (rojo en delivery
-  urbano, que hoy no es legal por la DAN 151); marítimo queda fuera.
+- **Todos los rubros (desde el 6-dic, rama `feat/8-todos-los-rubros`):** el
+  mismo mecanismo de transporte. Cada rubro tiene sus actividades (31 en
+  total), cada actividad sus permisos con norma, URL y verificación y sus
+  seguros, y las condiciones se preguntan en vez de suponerse. Las fuentes son
+  fichas de ChileAtiende, la BCN, inv-4 e inv-8; lo que solo vimos en resumen
+  va `secundaria`. Detalle en `apps/web/README.md`.
+- **Solo transporte:** el semáforo de drones (rojo en delivery urbano, que hoy
+  no es legal por la DAN 151) y el filtro de licitaciones por vehículo.
 
-Los otros rubros dicen "guía detallada en preparación". **No se agregan
-permisos de otros rubros sin fuente verificada**: se amplió la cobertura de
-datos, no la de normativa.
+**No se agregan permisos sin fuente**: una actividad sin papel propio
+verificado lo dice y muestra solo los papeles comunes.
 
 **Caso de la demo:** un fletero de Victoria a Temuco multado con $2,4 millones y
 6 días de clausura por llevar carga sin guía de despacho. La Araucanía tiene
