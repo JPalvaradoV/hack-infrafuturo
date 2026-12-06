@@ -154,12 +154,39 @@ window.NORMATIVA = {
 
   // Actividades dentro de transporte, el rubro con guía completa.
   modos: {
-    fletes: { n: "Fletes y mudanzas", d: "Camioneta o furgón", claves: ["flete", "camioneta", "furgon", "mudanza", "tiendas"] },
+    // camion sin mas va a fletes: un camion 3/4 es carga liviana-mediana. Para
+    // pasar a carga mayor hace falta el tonelaje, y eso se pregunta (condiciones).
+    fletes: { n: "Fletes y mudanzas", d: "Camioneta, furgón o camión chico", claves: ["flete", "camioneta", "furgon", "camion(es)?\\b", "mudanza", "tiendas"] },
     ultima: { n: "Última milla", d: "Reparto en moto, bici o auto", claves: ["delivery", "repartidor", "reparto\\b", "motos?\\b", "bicicleta", "ultima milla", "courier", "app\\b"] },
-    mayor: { n: "Carga mayor", d: "Camión, refrigerada o peligrosa", claves: ["camion(es)?\\b", "tracto", "refrigerad", "peligros", "carga pesada", "rampla"] },
+    // Solo senales inequivocas de vehiculo pesado. Lo que se transporta ya no
+    // activa este modo: "refrigerad" y "peligros" son condiciones, no modos.
+    mayor: { n: "Carga mayor", d: "Tracto, rampla o sobre 3.500 kg", claves: ["tracto", "rampla", "semirremolque", "carga pesada", "alto tonelaje"] },
     internacional: { n: "Internacional", d: "Cruzas la frontera", claves: ["argentina", "bolivia", "peru", "internacional", "frontera", "mendoza"] },
     drones: { n: "Drones", d: "Vuelos con carga o servicios", claves: ["dron", "drones", "rpa"] },
     estado: { n: "Venderle al Estado", d: "Licitaciones en Mercado Público", claves: ["licitacion", "estado\\b", "municipio", "mercado publico", "municipalidad"] },
+  },
+
+  // Lo que no se deduce del rubro ni del lugar: depende de QUE transportas o de
+  // que tan grande es tu vehiculo. Un permiso con `si` no se muestra como
+  // exigencia hasta que la condicion sea verdadera, y mientras tanto la web
+  // pregunta. `claves` deja que el relato la responda solo.
+  condiciones: {
+    alimentos: {
+      pregunta: "¿Transportas alimentos que necesiten frío?",
+      nota: "Si llevas carga refrigerada o congelada, el vehículo necesita su propia autorización sanitaria.",
+      claves: ["refrigerad", "congelad", "cadena de frio", "alimento", "perecible", "comida"],
+    },
+    peligrosa: {
+      pregunta: "¿Transportas carga peligrosa?",
+      nota: "Combustibles, químicos, inflamables o explosivos.",
+      claves: ["peligros", "quimic", "combustible", "explosiv", "inflamab", "corrosiv"],
+    },
+    tonelaje: {
+      pregunta: "¿Alguno de tus vehículos pasa los 3.500 kg de peso bruto?",
+      nota: "Un camión 3/4 queda por debajo. Un tracto o una rampla, por encima. Si pasas ese peso, se suma la guía de carga mayor.",
+      claves: [],
+      activa: "mayor",
+    },
   },
 
   permisos: {
@@ -237,13 +264,14 @@ window.NORMATIVA = {
         v: "texto_leido",
       },
       { t: "Jornada de choferes de máximo 180 horas al mes", d: "Distribuidas en al menos 21 días.", norma: "Código del Trabajo, art. 25 bis (Ley 21.755)", url: "https://dt.gob.cl/portal/1628/w3-article-60075.html", v: "secundaria" },
-      { t: "Licencia A5 para carga peligrosa", d: "Además de los requisitos del vehículo y sus rótulos.", norma: "DS 298", url: "https://www.bcn.cl/leychile/navegar?idNorma=151009", v: "secundaria" },
+      { t: "Licencia A5 para carga peligrosa", d: "Además de los requisitos del vehículo y sus rótulos.", norma: "DS 298", url: "https://www.bcn.cl/leychile/navegar?idNorma=151009", v: "secundaria", si: "peligrosa" },
       {
         t: "Vehículo apto para alimentos refrigerados",
         d: "Carrocería cerrada, equipo de frío y termómetro legible desde afuera, con autorización sanitaria del vehículo.",
         norma: "DS 977/1996, art. 68",
         url: "https://iura.cl/dto-977-minsal/68",
         v: "texto_leido",
+        si: "alimentos",
         // inv-6 §3.3: la autorización la otorga la SEREMI de Salud del domicilio
         // del propietario, con visita inspectiva (ChileAtiende, ficha 16583).
         aplica: "domicilio",
