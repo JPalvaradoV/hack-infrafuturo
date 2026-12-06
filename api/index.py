@@ -27,9 +27,10 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr, Field
 
-from ._db import Conexion, carga, codigo_nuevo, dump, en_vercel, motor, persiste
+from ._db import RAIZ, Conexion, carga, codigo_nuevo, dump, en_vercel, motor, persiste
 
 app = FastAPI(title="Guia de Ruta — API", version="1.0")
 
@@ -253,3 +254,19 @@ def listar_solicitudes(rut: str, codigo: str) -> dict[str, Any]:
 def entorno() -> dict[str, Any]:
     """Lo que el navegador necesita saber: si hay servidor, usa servidor."""
     return {"api": True, "persiste": persiste(), "en_vercel": en_vercel(), "as_of": ahora()}
+
+
+# ---------------------------------------------------------------------------
+# El sitio lo sirve esta misma aplicacion.
+#
+# En Vercel todo entra por el servicio `app` (ver `vercel.json`), asi que si
+# FastAPI no sirve `apps/web`, el jurado recibe un 404 en todo lo que no sea
+# `/api/*`. Montarlo aca deja **un solo origen y un solo servicio**: sin CORS,
+# sin repartir rutas entre lo estatico y la funcion, y sin la parte del deploy
+# que no se podia probar desde el escritorio.
+#
+# Va al final a proposito: un `mount` en "/" atrapa todo lo que sobre, asi que
+# las rutas de `/api/*` de mas arriba se resuelven primero.
+WEB = RAIZ / "apps" / "web"
+if WEB.is_dir():
+    app.mount("/", StaticFiles(directory=WEB, html=True), name="web")

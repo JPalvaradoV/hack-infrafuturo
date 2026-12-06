@@ -90,6 +90,20 @@ def persiste() -> bool:
     return motor() == "postgres" or not en_vercel()
 
 
+def ruta_sqlite() -> Path:
+    """Donde va el SQLite de respaldo.
+
+    En Vercel el disco es de solo lectura salvo `/tmp`, asi que escribir en
+    `cache/` revienta con un error de permisos. Si falta `DATABASE_URL` alla,
+    esto NO salva los datos —`/tmp` es efimero— pero deja la API en pie para
+    que `/api/salud` pueda decir que falta la variable, en vez de un 500 mudo
+    diez minutos antes de la demo.
+    """
+    if en_vercel():
+        return Path("/tmp") / "solicitudes.sqlite3"
+    return SQLITE_POR_DEFECTO
+
+
 def codigo_nuevo(largo: int = 8) -> str:
     """Un codigo tipo `7K2M-BQXT`, facil de dictar y de escribir a mano."""
     bruto = "".join(secrets.choice(ALFABETO) for _ in range(largo))
@@ -111,8 +125,9 @@ class Conexion:
             self.cx = psycopg.connect(self.url, autocommit=True)
             self.marcador = "%s"
         else:
-            SQLITE_POR_DEFECTO.parent.mkdir(parents=True, exist_ok=True)
-            self.cx = sqlite3.connect(SQLITE_POR_DEFECTO, isolation_level=None)
+            archivo = ruta_sqlite()
+            archivo.parent.mkdir(parents=True, exist_ok=True)
+            self.cx = sqlite3.connect(archivo, isolation_level=None)
             self.marcador = "?"
 
     def __enter__(self) -> Conexion:

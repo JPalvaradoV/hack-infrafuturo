@@ -21,8 +21,10 @@ En el escritorio no hace falta base ninguna: sin `DATABASE_URL`, la API usa
    plan gratis. Copiar la cadena **pooled** (la que trae `-pooler` en el host);
    la directa abre una conexión por invocación y se acaba el cupo.
 2. **Conectar el repo** `JPalvaradoV/hack-infrafuturo` como proyecto nuevo. Sin
-   framework y sin comando de build: `vercel.json` ya dice que lo estático sale
-   de `apps/web` y que `/api/*` va a la función.
+   framework y sin comando de build: `vercel.json` declara **un solo servicio**
+   (`app`, con `entrypoint: api/index.py`) y manda todo ahí. El sitio lo sirve
+   esa misma aplicación, así que no hay reparto entre lo estático y la función,
+   ni CORS, ni dos orígenes.
 3. **Pegar la variable** `DATABASE_URL` en Settings → Environment Variables, en
    Production y Preview. Volver a desplegar.
 
@@ -39,18 +41,21 @@ La prueba de verdad son dos navegadores distintos: enviar una solicitud en uno
 y verla en el otro con el código de la corredora. En el mismo navegador no
 prueba nada, porque el fallback local la muestra igual.
 
-## Si el deploy falla
+## Por qué el sitio lo sirve FastAPI
 
-Lo único que no se pudo probar desde el escritorio es la **forma** del
-`vercel.json`: necesita la cuenta. Si Vercel sirve la API pero no el sitio (o al
-revés), el arreglo es ahí y son minutos:
+El `vercel.json` manda **todas** las rutas al servicio `app`. Con eso, si
+FastAPI no sirviera `apps/web`, el jurado recibiría un 404 en todo lo que no
+fuera `/api/*` — comprobado: `/`, `/app.js` y `/styles.css` daban 404. Por eso
+`api/index.py` monta `apps/web` al final, después de las rutas de la API.
 
-- El sitio no carga, la API sí → sobra `outputDirectory`: mover el contenido de
-  `apps/web` a `public/`, que es la carpeta que Vercel sirve por convención.
-- La API da 404 y el sitio carga → sobra el `rewrites`: Vercel detecta FastAPI
-  en `api/index.py` solo, y la regla lo está pisando.
+La ventaja es que **no queda ninguna parte del deploy sin probar**: un servicio,
+un origen, y en el escritorio se levanta exactamente igual que en Vercel.
 
-**Mientras tanto la demo no se cae:** sin API, la web funciona contra
+```bash
+uv run uvicorn api.index:app --port 8099    # la misma forma que allá
+```
+
+Si algo falla igual, **la demo no se cae**: sin API, la web funciona contra
 `localStorage` y lo dice en pantalla.
 
 ## Lo que no hace todavía

@@ -149,3 +149,23 @@ def test_un_correo_invalido_se_rechaza(cliente):
 def test_el_codigo_no_trae_caracteres_ambiguos(cliente):
     for _ in range(50):
         assert not (set(_db.codigo_nuevo()) & set("01OIL"))
+
+
+def test_en_vercel_sin_postgres_responde_en_vez_de_reventar(cliente, monkeypatch):
+    """El disco de Vercel es de solo lectura: escribir en cache/ tira OSError.
+
+    Si falta DATABASE_URL, la API tiene que seguir en pie y decir que falta,
+    no caerse con un 500 mudo diez minutos antes de la demo.
+    """
+    monkeypatch.setenv("VERCEL", "1")
+    r = cliente.get("/api/salud").json()
+    assert r["ok"] is True
+    assert r["persiste"] is False
+    assert "DATABASE_URL" in r["aviso"]
+
+
+def test_el_sitio_lo_sirve_la_misma_app(cliente):
+    """En Vercel todo entra por el servicio `app`: si no sirve apps/web, 404."""
+    assert cliente.get("/").status_code == 200
+    assert cliente.get("/data/almacen.js").status_code == 200
+    assert cliente.get("/api/entorno").status_code == 200  # la API gana sobre el mount
