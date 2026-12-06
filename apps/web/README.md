@@ -77,16 +77,23 @@ que hace todo en Los Lagos.
 
 Cada permiso lleva `v`, con los valores del enum `Verificacion` de
 `packages/core` (`texto_leido`, `secundaria`, `no_confirmado`), y la web lo
-muestra con una etiqueta distinta. Un `no_confirmado` no se presenta como
+muestra con una etiqueta distinta, **junto a la fecha en que se revisó el dato**
+(el `as_of` propio del papel si lo tiene, si no el global de `normativa.js`).
+Un `texto_leido` sin enlace a la norma no se muestra como tal: baja a
+`secundaria` hasta que exista el enlace. Un `no_confirmado` no se presenta como
 exigencia: va sin casilla y con fondo amarillo. Los niveles salen de las
 etiquetas [CONFIRMADO] / [SECUNDARIA] / [NO CONFIRMADO] de los informes de
 `docs/investigacion-pivote/` y de `docs/GARANTIAS.md`.
 
 ## Lo provisional
 
-- **Puntaje de corredores:** usa 4 de los 6 componentes (falta acceso a
-  aseguradoras y conducta) y reescala a 100. Cuando exista `PuntajeRamo` en
-  `packages/core`, `build_data.py` debe leerlo en vez de calcularlo.
+- **Puntaje de corredores:** se miden 4 de los 6 componentes (faltan acceso a
+  aseguradoras y conducta), así que **el máximo es 80 y el umbral de
+  recomendación es 40**. No se reescala a 100: los componentes que muestra la
+  tarjeta suman exactamente el puntaje, y los dos pendientes aparecen igual,
+  marcados. Reescalar daría por promedio lo que no sabemos. Cuando exista
+  `PuntajeRamo` en `packages/core`, `build_data.py` debe leerlo en vez de
+  calcularlo.
 - **Asistente:** hoy reconoce palabras clave y dicta con la Web Speech API del
   navegador (Chrome y Edge). El agente de voz de ElevenLabs lo reemplaza después.
 - **Licitaciones por rubro:** se asignan por categoría de Mercado Público
@@ -97,5 +104,3 @@ etiquetas [CONFIRMADO] / [SECUNDARIA] / [NO CONFIRMADO] de los informes de
 - **`aplica` y cercanía con varias regiones:** viven solo en la web. El
   contrato (`Permiso` tiene `varia_por_comuna`, no `aplica`) y
   `puntaje_para(...)` en `core` son de JP; van como propuesta en el PR.
-- **Rubros:** los ids de la web (`construccion`, `gastronomia`…) no existen
-  todavía en el enum `Rubro` de `packages/core`, que solo tiene logística.

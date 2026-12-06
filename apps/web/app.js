@@ -16,8 +16,11 @@
   ];
   const rubroPorId = Object.fromEntries(RUBROS.map((r) => [r.id, r]));
   const SEGUROS_TRANSPORTE = ["carga", "rc", "flota", "accidentes", "dron", "garantia"];
-  const UMBRAL = 50;
-  const PUNTOS_DISPONIBLES = 80; // 30 + 25 + 15 + 10; faltan acceso (15) y conducta (5)
+  // El maximo real de hoy: 30 + 25 + 15 + 10. Faltan acceso a aseguradoras (15)
+  // y conducta (5), asi que NO se reescala a 100: afirmar que un corredor del que
+  // no sabemos eso se comporta como el promedio seria completar con plausibilidad.
+  const PUNTAJE_MAXIMO = 80;
+  const UMBRAL = 40; // sobre 80, equivalente al 50 de antes sobre 100
   const VERIF = {
     texto_leido: { t: "Norma leída", c: "leida" },
     secundaria: { t: "Fuente secundaria", c: "secundaria" },
@@ -248,7 +251,10 @@
     return lista
       .map((k) => {
         const cerca = cercania(k.r, P.cercania);
-        return { ...k, cerca, puntaje: Math.round(((k.b + cerca.puntos) / PUNTOS_DISPONIBLES) * 100) };
+        // El puntaje es la suma de los componentes YA redondeados, no el redondeo
+        // de la suma: si no, la tarjeta muestra 62 y sus componentes suman 63.
+        const puntaje = Math.round(k.k.experiencia) + Math.round(k.k.foco) + Math.round(k.k.trayectoria) + cerca.puntos;
+        return { ...k, cerca, puntaje };
       })
       .sort((a, b) => b.puntaje - a.puntaje || b.p - a.p);
   }
@@ -896,9 +902,16 @@
     );
   }
 
-  function insignia(v) {
-    const x = VERIF[v];
-    return el("span", { class: `verif ${x.c}`, title: "Nivel de verificación del dato", text: x.t });
+  // Verificacion y fecha van juntas: un dato sin fecha no se puede juzgar.
+  // Si el papel no trae su propio as_of, vale el global de normativa.js.
+  function insignia(p) {
+    const x = VERIF[p.v];
+    return el(
+      "span",
+      { class: "verif-fecha" },
+      el("span", { class: `verif ${x.c}`, title: "Nivel de verificación del dato", text: x.t }),
+      el("span", { class: "fecha-dato", title: "Cuándo revisamos este dato", text: `revisado el ${fechaCorta(p.as_of || N.asOf)}` }),
+    );
   }
 
   // Dónde rige un papel, con los lugares del perfil. Solo para papeles con `aplica`.
@@ -934,7 +947,7 @@
     const meta = el(
       "p",
       { class: "papel-meta" },
-      insignia(p.v),
+      insignia(p),
       el("span", { class: "norma" }, p.url ? el("a", { href: p.url, target: "_blank", rel: "noopener", text: p.norma }) : p.norma),
       p.comuna && !p.aplica ? el("span", { class: "norma", text: "Varía según tu comuna" }) : null,
       p.multa && !noConf ? el("span", { class: "sancion", text: `Si no lo tienes: ${p.multa}` }) : null,
@@ -1047,17 +1060,29 @@
     );
   }
 
+  // Los cuatro con datos suman exactamente el puntaje de la tarjeta. Los dos
+  // pendientes van igual a la vista: es la unica forma de que se entienda por
+  // que el maximo es 80 y no 100.
   function componentes(k) {
     const filas = [
       ["Experiencia", k.k.experiencia, 30],
       ["Foco", k.k.foco, 25],
       ["Cercanía", k.cerca.puntos, 15],
       ["Trayectoria", k.k.trayectoria, 10],
+      ["Acceso a aseguradoras", null, 15],
+      ["Conducta", null, 5],
     ];
     return el(
       "ul",
       { class: "comp", "aria-label": "Componentes del puntaje" },
-      filas.map(([n, v, max]) => el("li", {}, el("span", { text: n }), el("b", { text: `${fmt.format(Math.round(v))}/${max}` }))),
+      filas.map(([n, v, max]) =>
+        el(
+          "li",
+          { class: v == null ? "pendiente" : null, title: v == null ? "Nos falta el dato para medirlo" : null },
+          el("span", { text: n }),
+          el("b", { text: v == null ? `—/${max}` : `${fmt.format(Math.round(v))}/${max}` }),
+        ),
+      ),
     );
   }
 
@@ -1089,22 +1114,23 @@
       bloque.append(el("p", { class: "sin-local", text: `No hay especialistas en este seguro en ${nombresDe(new Set(cercanas))}. Te mostramos la mejor del país.` }));
     }
     const relleno = el("span");
-    relleno.style.width = `${top.puntaje}%`;
+    relleno.style.width = `${Math.round((top.puntaje / PUNTAJE_MAXIMO) * 100)}%`;
     bloque.append(
       el("p", { class: "fuente", text: "Te recomendamos" }),
       el("p", { class: "corredor-n", text: titulo(top.n) }),
       el("p", { class: "corredor-lugar", text: `${top.c}, ${nombreRegion[top.r] || "región sin dato"}` }),
       el(
         "div",
-        { class: "puntaje", role: "img", "aria-label": `Puntaje ${top.puntaje} de 100` },
+        { class: "puntaje", role: "img", "aria-label": `Puntaje ${top.puntaje} de ${PUNTAJE_MAXIMO} posibles` },
         el("div", { class: "barra-p" }, relleno),
-        el("b", { text: `${top.puntaje}` }),
+        el("b", {}, `${top.puntaje}`, el("span", { class: "de-maximo", text: ` de ${PUNTAJE_MAXIMO}` })),
       ),
       componentes(top),
+      el("p", { class: "fuente", text: `${PUNTAJE_MAXIMO} es el máximo que podemos medir hoy: faltan acceso a aseguradoras (15) y conducta (5).` }),
       el("p", { class: "porque", text: porQue(top, id, P) }),
     );
     if (top.puntaje < UMBRAL) {
-      bloque.append(el("p", { class: "sin-local", text: `Nadie llega a ${UMBRAL} puntos en este ramo: tómalo como referencia.` }));
+      bloque.append(el("p", { class: "sin-local", text: `Nadie llega a ${UMBRAL} de ${PUNTAJE_MAXIMO} puntos en este ramo: tómalo como referencia.` }));
     }
     if (s.debil) bloque.append(el("p", { class: "fuente", text: `Se mide con ${s.ramos.toLowerCase()}: no hay un ramo propio para drones.` }));
     // Si la mejor del ranking no está cerca, mostramos también la mejor que sí lo está.
@@ -1116,7 +1142,7 @@
           "div",
           { class: "cerca" },
           el("p", { class: "fuente", text: "La mejor cerca de ti" }),
-          el("p", { class: "corredor-n", text: `${titulo(cerca.n)}: ${cerca.puntaje} puntos` }),
+          el("p", { class: "corredor-n", text: `${titulo(cerca.n)}: ${cerca.puntaje} de ${PUNTAJE_MAXIMO}` }),
           el("p", { class: "corredor-lugar", text: `${cerca.c}, ${nombreRegion[cerca.r]}` }),
           el("p", { class: "porque", text: fraseCercania(cerca, P) }),
         ),
@@ -1129,7 +1155,7 @@
           "details",
           { class: "otros" },
           el("summary", { text: `Ver otras ${resto.length}` }),
-          el("ol", {}, resto.map((k) => el("li", { text: `${titulo(k.n)} (${k.c}): ${k.puntaje} puntos` }))),
+          el("ol", {}, resto.map((k) => el("li", { text: `${titulo(k.n)} (${k.c}): ${k.puntaje} de ${PUNTAJE_MAXIMO}` }))),
         ),
       );
     }
@@ -1173,7 +1199,13 @@
       for (const [k, l] of Object.entries(luces)) l.classList.toggle("on", k === z.luz);
       semaforo.setAttribute("aria-label", `Semáforo en ${z.luz}`);
       for (const b of botones.children) b.setAttribute("aria-pressed", String(b.dataset.zona === estado.zona));
-      veredicto.replaceChildren(el("b", { text: z.t }), el("p", { text: z.d }));
+      const partes = [el("b", { text: z.t }), el("p", { text: z.d })];
+      if (z.fuente) {
+        partes.push(
+          el("p", { class: "fuente" }, "Fuente: ", el("a", { href: z.fuente.url, target: "_blank", rel: "noopener", text: z.fuente.t })),
+        );
+      }
+      veredicto.replaceChildren(...partes);
       if (animar && motion && !sinMovimiento) {
         motion.animate(luces[z.luz], { scale: [0.7, 1.12, 1] }, { duration: 0.4 });
         motion.animate(veredicto, { opacity: [0, 1], x: [-6, 0] }, { duration: 0.25 });
@@ -1286,7 +1318,8 @@
     if (/5000|5\.000|\(lr\)|\(i2\)/.test(t)) return "Sobre 5.000 UTM: te pedirían garantía de fiel cumplimiento del 5%.";
     if (/1000|1\.000|\(lp\)|mop/.test(t) && !/inferior a 1\.?000|entre 100 y 1000|\(le\)/.test(t))
       return "Sobre 1.000 UTM: te pedirían garantía de fiel cumplimiento del 5%. Una póliza de garantía evita inmovilizar tu capital.";
-    return "Bajo 1.000 UTM: normalmente no se exige garantía de fiel cumplimiento.";
+    // Si la regex no reconocio el tramo, no sabemos en que tramo esta: no se afirma.
+    return "No pudimos reconocer el tramo de esta licitación: revisa las bases para saber qué garantía piden.";
   }
 
   // ---------- el único momento orquestado: se dibuja la ruta ----------

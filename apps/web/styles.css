@@ -224,6 +224,8 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .papel.tengo label { color: var(--asfalto-2); text-decoration: line-through; text-decoration-thickness: 2px; }
 .papel-d { color: var(--asfalto-2); font-size: 0.97rem; }
 .papel-meta { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.9rem; }
+.verif-fecha { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem; }
+.fecha-dato { font-size: 0.78rem; color: var(--asfalto-2); white-space: nowrap; }
 .norma { color: var(--asfalto-2); }
 .sancion { color: var(--multa); font-weight: 600; }
 .faltan {
@@ -412,7 +414,9 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .vacio { margin-top: 0.75rem; }
 
 /* Componentes del puntaje */
-.comp { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; }
+.comp { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
+.comp li.pendiente { opacity: 0.6; border: 1px dashed var(--linea); background: transparent; }
+.de-maximo { font-size: 0.8rem; font-weight: 600; color: var(--asfalto-2); }
 .comp li { background: var(--papel); border-radius: 4px; padding: 0.25rem 0.35rem 0.15rem; display: flex; flex-direction: column; }
 .comp span { font-size: 0.72rem; color: var(--asfalto-2); }
 .comp b { font-size: 0.9rem; }
