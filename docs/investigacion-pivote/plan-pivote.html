@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan logística y seguros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research brief, business model and team schedule for colleagues, dense and exact, every figure sourced
+   IDEA a construction site's programa de obra, preceded by the expediente that justifies the obra
+   PICTURE the Business Model Canvas as a ruled sheet, then the Gantt: JP and Martin from Saturday 17:00 to Sunday 13:00
+   COLOUR stone ground, black ink, brick for what is live, yours to do now, or must not be said
+   TYPE Schibsted Grotesk 700 + Schibsted Grotesk
+   LAYOUT finding and figures, links, transport modes, canvas, broker matching, demo, evidence tables, then the plan */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141414,#ece8e2);--panel:light-dark(#fff,#221f1c);--rule:light-dark(#c9c4bc,#3a3531);--mut:light-dark(#5d5852,#a59e95);--brick:light-dark(#c8371e,#e2553a);--lane:light-dark(#f4f2ee,#1d1a18);--ok:light-dark(#2f6b3a,#7cc48a);--amb:light-dark(#9a6a00,#e0b34a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:24px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;font-weight:700}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:16px;margin:0 0 6px}
+a{color:inherit;text-decoration-color:var(--brick);text-underline-offset:2px}
+.lede{max-width:74ch;margin:0}
+.meta{font-size:13px;color:var(--mut);margin-top:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:0;margin-top:22px;border-top:2px solid var(--ink)}
+.fg{padding:12px 16px 4px 0;border-right:1px solid var(--rule)}
+.fg:last-child{border-right:0}
+.fg b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;font-variant-numeric:tabular-nums}
+.fg span{font-size:14px;color:var(--mut)}
+.nav{display:flex;gap:6px 18px;flex-wrap:nowrap;overflow-x:auto;padding:10px 0;border-block:1px solid var(--rule);font-size:15px;margin-top:18px}
+.nav a{flex:none;text-decoration:none;font-weight:500;padding:6px 0}
+.nav a:hover{color:var(--brick)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.md{background:var(--panel);border:1px solid var(--rule);border-top:6px solid var(--ok);padding:18px}
+.md.amb{border-top-color:var(--amb)}.md.red{border-top-color:var(--mut)}
+.md .k{font-size:13px;font-weight:700;color:var(--mut)}
+.md ul{margin:8px 0 0;padding-left:20px}.md li{margin-bottom:6px}
+.cv{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-areas:"so so ac ac pv pv re re se se" "so so rk rk pv pv ch ch se se" "co co co co co in in in in in";background:var(--ink);gap:2px;border:2px solid var(--ink)}
+.cb{background:var(--panel);padding:14px 16px;font-size:15px}
+.cb h3{font-size:14px;color:var(--brick);margin-bottom:8px}
+.cb ul{margin:0;padding-left:18px}.cb li{margin-bottom:6px}
+.cb.pv{background:color-mix(in srgb,var(--brick) 8%,var(--panel))}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.steps li{background:var(--panel);border:1px solid var(--rule);padding:14px;counter-increment:s}
+.steps li::before{content:counter(s);display:block;font-weight:700;font-size:26px;line-height:1;color:var(--brick);margin-bottom:6px}
+.quote{background:var(--panel);border-left:4px solid var(--brick);padding:14px 18px;margin:16px 0 0;max-width:90ch}
+.g{position:relative;min-width:1560px;background:var(--panel);border:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr);border-top:1px solid var(--rule)}
+.row:first-child{border-top:0}
+.lab{padding:10px 12px;font-weight:700;font-size:15px;border-right:1px solid var(--rule)}
+.lab small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.trk{position:relative;height:68px}
+.row.me .trk,.row.me .lab{background:var(--lane)}
+.ticks .trk{height:34px}
+.tk{position:absolute;top:0;bottom:0;border-left:1px solid var(--rule);font-size:13px;color:var(--mut);padding:7px 0 0 4px;white-space:nowrap}
+.vl{position:absolute;top:34px;bottom:0;border-left:2px solid var(--brick);pointer-events:none;z-index:3}
+.vl span{position:absolute;top:2px;left:4px;font-size:13px;font-weight:700;color:var(--brick);white-space:nowrap;background:var(--panel);padding:0 4px}
+.vl.fr{border-left:2px dashed var(--ink)}
+.vl.fr span{color:var(--ink)}
+.bar{position:absolute;top:12px;height:44px;border-radius:3px;padding:4px 7px;font-size:13px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;border:2px solid var(--ink);background:var(--panel);color:var(--ink);text-decoration:none;z-index:2}
+.bar b{font-weight:700}
+.bar i{display:block;font-style:normal;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.bar.hecho{background:var(--ink);color:var(--bg)}
+.bar.hecho i{color:var(--bg);opacity:.8}
+.bar.curso{background:var(--brick);border-color:var(--brick);color:#fff}
+.bar.curso i{color:#fff;opacity:.85}
+.bar.listo{border-color:var(--brick)}
+.bar.bloq{border-color:var(--rule);color:var(--mut);background:repeating-linear-gradient(135deg,var(--panel) 0 6px,var(--lane) 6px 12px)}
+.bar.fijo{border-style:dashed;border-color:var(--mut)}
+.bar:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+#arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;margin-top:12px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:22px;height:14px;border-radius:2px;border:2px solid var(--ink);display:inline-block}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.pn{background:var(--panel);border:1px solid var(--rule);padding:20px}
+.pn ol,.pn ul{margin:0;padding-left:22px}
+.pn li{margin:0 0 10px}
+.pn li:last-child{margin-bottom:0}
+.pn.no{border-color:var(--brick);border-width:2px}
+.tag{font-size:13px;font-weight:700;color:var(--brick)}
+.t{white-space:nowrap;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;background:var(--panel);font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--rule)}
+th{font-size:13px;color:var(--mut);font-weight:500;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:target td{background:color-mix(in srgb,var(--brick) 14%,var(--panel))}
+tr.hl td:first-child{box-shadow:inset 4px 0 0 var(--brick)}
+.st{font-weight:700;white-space:nowrap}
+.st.listo,.st.curso{color:var(--brick)}
+.st.bloq{color:var(--mut)}
+.v{font-weight:700;white-space:nowrap}
+.v.ok{color:var(--ok)}.v.mid{color:var(--amb)}.v.no{color:var(--brick)}
+.src{font-size:13px;color:var(--mut)}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0;max-width:84ch}
+@media(max-width:900px){.cv{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pv pv" "se se" "re ch" "ac rk" "so so" "in in" "co co"}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.modes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cv{grid-template-columns:minmax(0,1fr);grid-template-areas:"pv" "se" "re" "ch" "ac" "rk" "so" "in" "co"}.steps{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 8px 3px 8.5em;text-align:left}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar{transition:transform .15s}.bar:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Para cada seguro que necesita una pyme de transporte, el corredor que más sabe de ese seguro, con datos de la CMF</h1>
+<p class="lede">Foco de la demo: logística. El fletero, el courier o la startup de drones dice qué transporta y dónde; el asistente, por voz, le dice qué permisos necesita, qué seguros le exigen o le convienen, y para cada seguro recomienda al corredor mejor puntuado en ese ramo según lo que intermedia de verdad. Gratis para la pyme; los corredores pagan por estar en la vitrina, sin pagar por subir en el ranking.</p>
+<div class="figs" id="figs"></div>
+<p class="meta">Investigación del 5 de diciembre de 2026 (10 subagentes, fuentes oficiales, sin gastar créditos de Firecrawl). Actualizado el domingo 6 a las 00:12. Informes y datos en <code>docs/investigacion-pivote/</code>.</p>
+<nav class="nav" aria-label="Secciones"><a href="#modos">Modos de transporte</a><a href="#canvas">Modelo Canvas</a><a href="#corredores">Elegir el corredor</a><a href="#demo">Guion de demo</a><a href="#metricas">Métricas</a><a href="#casos">Casos</a><a href="#permisos">Permisos y seguros</a><a href="#competencia">Competencia</a><a href="#herramientas">Herramientas</a><a href="#nodecir">No decir</a><a href="#plan">Plan de trabajo</a></nav>
+</div></header>
+
+<section class="band" id="modos" style="padding-top:0"><div class="wrap">
+<h2>Terrestre es el núcleo, los drones van como semáforo y el marítimo queda para la diapositiva de expansión</h2>
+<div class="modes">
+<div class="md"><span class="k">Dentro de la demo · núcleo</span><h3>Terrestre: fletes y última milla</h3><ul>
+<li>Respuesta corta y citable: giro 492300 en el SII, guía de despacho en cada viaje, SOAP, Ley 16.744 si contrata.</li>
+<li>Seguros recomendables: carga, RC del transportista, accidentes personales; robo de carga según la región.</li>
+<li>Dato que vende por voz: el repartidor independiente queda sin seguro de accidentes laborales aunque la plataforma pague su seguro de bienes de 50 UF (Ley 21.431).</li>
+<li>Caso territorial: fletero de Victoria a Temuco, $2,4 millones de multa y 6 días de clausura.</li></ul></div>
+<div class="md amb"><span class="k">Dentro de la demo · semáforo</span><h3>Aéreo: drones (la startup de Alfonso)</h3><ul>
+<li><b>Verde:</b> faenas en zonas no pobladas, con AOC, dron registrado, credencial y RC aprobada por la JAC.</li>
+<li><b>Amarillo:</b> delivery rural como operación experimental, autorizada caso a caso (Walmart con Osiris en Laja, sep-2026).</li>
+<li><b>Rojo:</b> delivery urbano. Hoy no hay vía legal (DAN 151).</li>
+<li>Calculadora: mínimo JAC de 2,5 UF por kg; el operador responde hasta 5 UF por kg aunque no tenga culpa (Código Aeronáutico arts. 155 y 158).</li></ul></div>
+<div class="md red"><span class="k">Fuera de la demo · expansión</span><h3>Marítimo</h3><ul>
+<li>Solo ~1.870 de 32.680 naves menores hacen transporte; DIRECTEMAR no tiene datos abiertos.</li>
+<li>Casco y P&amp;I no son obligatorios para naves menores: el gancho de seguros es débil.</li>
+<li>La Ley 21.774 cambió el cabotaje y tiene reglamento pendiente: alto riesgo de decir algo falso.</li>
+<li>Para la diapositiva: rutas subsidiadas del sur y la licitación del INACH por el seguro de casco de una nave ($40 MM, privada, 9 días, riesgo MEDIO en nuestro seed).</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="canvas" style="padding-top:0"><div class="wrap">
+<h2>Modelo Canvas: la pyme no paga, el corredor especializado paga la vitrina y la aseguradora de nicho patrocina</h2>
+<div class="cv">
+<div class="cb" style="grid-area:so"><h3>Socios clave</h3><ul>
+<li>Corredoras especializadas por ramo (carga, aviación, garantía), identificadas con datos de la CMF</li>
+<li>Aseguradoras de garantía y de nicho (AVLA, Orsan, Solunion; drones: Gennoa, Manquilef)</li>
+<li>Sercotec (62 Centros de Negocios), gremios de camioneros (CNDC, CNTC), escuelas de pilotos de drones</li>
+<li>Startup de drones de Alfonso como primer piloto</li>
+<li>Tecnología: Claude, ElevenLabs, Croma (Ley Chile)</li></ul></div>
+<div class="cb" style="grid-area:ac"><h3>Actividades clave</h3><ul>
+<li>Curar y mantener la normativa por modo y región, con norma y URL</li>
+<li>Recalcular cada año el puntaje de corredores por ramo con los datos de la CMF</li>
+<li>Operar el asistente de voz y texto</li>
+<li>Avisar vencimientos: revisión técnica, credencial de piloto, pólizas</li></ul></div>
+<div class="cb" style="grid-area:rk"><h3>Recursos clave</h3><ul>
+<li>Base curada de permisos y seguros de logística</li>
+<li>Prima intermediada por corredor y ramo: 1.092 corredoras, 811 con datos 2025</li>
+<li>Seed de 9.120 licitaciones de Mercado Público</li>
+<li>Algoritmo de puntaje abierto y explicable</li></ul></div>
+<div class="cb pv" style="grid-area:pv"><h3>Propuesta de valor</h3><ul>
+<li><b>Pyme:</b> "Dime qué transportas y dónde": permisos con su norma, seguros obligatorios y recomendables, y el mejor corredor para cada uno. Por voz, gratis. Evita multas, clausuras y quiebras por un siniestro sin seguro.</li>
+<li><b>Corredor:</b> clientes que ya saben qué seguro necesitan, filtrados por su ramo y su región; una reputación medida con datos, no con publicidad.</li>
+<li><b>Aseguradora de nicho:</b> llegar a segmentos sin oferta (carga de drones, RC del transportista).</li></ul></div>
+<div class="cb" style="grid-area:re"><h3>Relación</h3><ul>
+<li>Autoservicio conversacional, con voz para usuarios poco tecnológicos</li>
+<li>Recordatorios de vencimientos que traen de vuelta a la pyme</li>
+<li>Corredor: panel con sus casillas región × ramo y sus clientes</li></ul></div>
+<div class="cb" style="grid-area:ch"><h3>Canales</h3><ul>
+<li>Web con asistente de voz; WhatsApp después</li>
+<li>Sercotec y oficinas municipales de fomento productivo</li>
+<li>Gremios de transporte y escuelas de drones</li>
+<li>Proveedores de transporte en Mercado Público (gancho: garantía de fiel cumplimiento)</li></ul></div>
+<div class="cb" style="grid-area:se"><h3>Segmentos</h3><ul>
+<li><b>Usuarios:</b> 43.035 pymes de transporte con ventas sobre 800 UF; 196.000 contribuyentes con giro de carga; 302 empresas de drones con AOC</li>
+<li><b>Clientes que pagan:</b> corredores especializados (3.069 en la CMF)</li>
+<li><b>Patrocinadores:</b> aseguradoras de garantía y de nicho</li>
+<li><b>Después:</b> municipios y gobiernos regionales que quieren formalizar</li></ul></div>
+<div class="cb" style="grid-area:co"><h3>Estructura de costos</h3><ul>
+<li>Voz y modelo por minuto (~440–485 créditos de ElevenLabs por minuto, más el LLM)</li>
+<li>Curaduría legal: un abogado que revise la base y el modelo de cobro ante la CMF</li>
+<li>Datos (Croma) y adquisición de corredores</li>
+<li>Desarrollo y mantención</li></ul></div>
+<div class="cb" style="grid-area:in"><h3>Fuentes de ingreso</h3><ul>
+<li><b>Hoy:</b> suscripción plana del corredor, 3 UF/mes por casilla región × ramo (máx. 2–3 por casilla); multi-región 8–12 UF/mes. Pagar no cambia el puntaje: se marca como suscriptor.</li>
+<li><b>Hoy:</b> patrocinio de aseguradoras de garantía y de nicho.</li>
+<li><b>Fase 2:</b> inscribirse como corredor en la CMF para cobrar por resultado sobre el pool de comisiones (≈ 387 mil UF al año). Cobrar por lead sin inscripción es zona gris.</li>
+<li>Techo de la suscripción sola: ≈ 33 mil UF al año (SAM). SOM año 3: 3.400–6.700 UF.</li></ul></div>
+</div>
+<p class="note">Lectura honesta: la suscripción sola es un mercado chico (≈ US$1,5 MM al año). El negocio grande es la fase 2 (comisión como corredor inscrito) o salir a Latinoamérica. Los supuestos del SAM y SOM (60 UF de prima por pyme, 15% de comisión, 30% de corredores interesados) son propios y no van en el pitch como datos.</p>
+</div></section>
+
+<section class="band" id="corredores" style="padding-top:0"><div class="wrap">
+<h2>Cómo elegimos el corredor de cada seguro: por lo que intermedia en ese ramo, no por su nombre</h2>
+<ol class="steps">
+<li><b>Seguro → ramo CMF.</b> Carga = 17 (más 18–19 si importa o exporta). RC del transportista = 15. Flota = 10 y 16. Drones = 12, casco aéreo (proxy débil). Accidentes personales = 31, 110, 210. Fiel cumplimiento = 24.</li>
+<li><b>Filtros duros.</b> Registro vigente hoy, pólizas de garantía y RC vigentes, sin sanción en 24 meses y prima del ramo de al menos M$20.000 al año.</li>
+<li><b>Puntaje 0–100 por ramo.</b> Se recomienda solo con 50 o más. El mismo corredor puede cubrir varios seguros solo si supera 50 en cada uno.</li>
+<li><b>Sin especialista en tu región:</b> se dice y se muestra el mejor del país. En casco aéreo, 30 de las 39 corredoras con prima están en la RM y La Araucanía no tiene ninguna.</li>
+</ol>
+<div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Componente</th><th>Cálculo</th><th>Fuente</th><th class="n">Peso</th></tr></thead><tbody id="pun"></tbody></table></div>
+<p class="quote">"Te recomendamos <b>Transportes y Corretaje de Seguros</b> para tu seguro de carga porque en 2025 intermedió $412 millones en transporte, el 70% de su cartera; está inscrita en la CMF desde 1993, tiene garantía y RC vigentes y no registra sanciones. Fuente: CMF, diciembre de 2025."</p>
+<div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Corredora (dato CMF 2025)</th><th>Ramo</th><th class="n">Prima intermediada</th><th class="n">% de su cartera</th></tr></thead><tbody id="esp"></tbody></table></div>
+<p class="note">Datos verificados: 811 de las 1.092 corredoras persona jurídica publican prima y comisión por ramo (CMF, Circular 2.137), descargadas en <code>corredores_pj_ramos_202512.csv</code>. Las 2.032 personas naturales solo aparecen en un archivo de la CMF que pide CAPTCHA: hay que bajarlo a mano. Los líderes por volumen (Marsh, Aon, Gallagher) son generalistas: el puntaje de foco evita que ganen todo por tamaño. Sicher Cargo intermedia poco en carga pese a su nombre.</p>
+</div></section>
+
+<section class="band" id="demo" style="padding-top:0"><div class="wrap cols">
+<div class="pn"><h2>Guion de la demo: un transportista de La Araucanía</h2><ol>
+<li><b>Por voz:</b> "Tengo una camioneta en Temuco, hago fletes para tiendas y quiero probar drones para llevar repuestos a un fundo."</li>
+<li><b>Permisos:</b> inicio de actividades con giro 492300, guía de despacho en cada viaje (el caso de la multa de $2,4 millones), SOAP, revisión técnica. Cada línea con su norma.</li>
+<li><b>Drones:</b> semáforo amarillo. Puede hacerlo como operación experimental rural con AOC; en la ciudad, rojo. Calcula el mínimo de RC según el peso del dron.</li>
+<li><b>Seguros y corredores:</b> carga → especialista en transporte; RC del dron → especialista en aviación ("en La Araucanía no hay ninguno; el mejor del país es…"); accidentes personales → otro corredor si puntúa mejor.</li>
+<li><b>Licitaciones:</b> 3 licitaciones de transporte en su región del seed, con la garantía de fiel cumplimiento que le pedirían.</li>
+</ol></div>
+<div class="pn"><h2>Qué hay que mostrar en pantalla</h2><ul>
+<li>La lista de permisos con norma y link oficial: la confianza se gana con la fuente visible.</li>
+<li>Una tarjeta por seguro con su corredor, su puntaje y la frase "por qué".</li>
+<li>El semáforo de drones con la calculadora JAC.</li>
+<li>El mapa o ranking regional: dónde no hay corredores especialistas (eje territorial del track).</li>
+<li>Un aviso claro: orientación con fuentes, no asesoría legal.</li>
+</ul></div>
+</div></section>
+
+<section class="band" id="metricas" style="padding-top:0"><div class="wrap">
+<h2>Métricas para el pitch</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Cifra</th><th>Cómo decirla</th><th>Fuente</th></tr></thead><tbody id="met"></tbody></table></div>
+</div></section>
+
+<section class="band" id="casos" style="padding-top:0"><div class="wrap">
+<h2>Casos reales: abrir con el fletero de Temuco, cerrar con el dron sobre el helicóptero</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Caso</th><th>Qué pasó</th><th>Consecuencia</th><th>Qué faltaba</th><th>Fuente</th></tr></thead><tbody id="cas"></tbody></table></div>
+<p class="note">No se encontraron casos documentados de un repartidor accidentado sin seguro ni de una pyme de transporte quebrada por un siniestro sin seguro: si la demo los usa, presentarlos como escenario hipotético.</p>
+</div></section>
+
+<section class="band" id="permisos" style="padding-top:0"><div class="wrap">
+<h2>Permisos y seguros por modo: el contenido de la base curada</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Modo</th><th>Permisos clave</th><th>Seguro obligatorio</th><th>Seguro recomendable</th><th>Sanción o exposición</th></tr></thead><tbody id="per"></tbody></table></div>
+</div></section>
+
+<section class="band" id="competencia" style="padding-top:0"><div class="wrap">
+<h2>Competencia en logística: mueven carga o venden pólizas, nadie recomienda corredor por seguro</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Quién</th><th>Qué hace</th><th>Qué no hace</th></tr></thead><tbody id="com"></tbody></table></div>
+</div></section>
+
+<section class="band" id="herramientas" style="padding-top:0"><div class="wrap">
+<h2>Herramientas de la hackathon: qué sirve para qué</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Herramienta</th><th>Veredicto</th><th>Para qué usarla</th><th>Límite</th></tr></thead><tbody id="her"></tbody></table></div>
+</div></section>
+
+<section class="band" id="nodecir" style="padding-top:0"><div class="wrap">
+<div class="pn no"><h2>Lo que no se puede decir</h2><ul id="nod"></ul></div>
+</div></section>
+
+<section class="band" id="plan" style="padding-top:0"><div class="wrap">
+<h2 id="ttl">Plan de trabajo</h2>
+<p class="lede" id="lede"></p>
+<div class="figs" id="pfigs"></div>
+<p class="meta" id="meta"></p>
+<div class="scroll" style="margin-top:18px"><div class="g" id="g"><svg id="arr" aria-hidden="true"></svg></div></div>
+<div class="legend">
+<span><i class="sw" style="background:var(--ink)"></i>Hecha</span>
+<span><i class="sw" style="background:var(--brick);border-color:var(--brick)"></i>En curso o PR abierto</span>
+<span><i class="sw" style="border-color:var(--brick)"></i>Lista para empezar</span>
+<span><i class="sw" style="border-color:var(--rule);background:repeating-linear-gradient(135deg,var(--panel) 0 4px,var(--lane) 4px 8px)"></i>Bloqueada, espera otra</span>
+<span>Flecha llena: requisito. Punteada: se puede partir antes y se integra después.</span>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+<div class="pn"><h2>Lo que puedes hacer ahora</h2><ol id="now"></ol></div>
+<div class="pn"><h2>Cuellos de botella</h2><ul id="bn"></ul></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Todas las tareas y sus requisitos</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Tarea</th><th>Dueño</th><th>Requiere</th><th>Desbloquea</th><th>Estado</th><th>Horario estimado</th><th>Lista cuando</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="meta">Los horarios de lo pendiente se recalculan con la hora actual y las estimaciones; no consideran horas de sueño. Las tareas aún no tienen issue en GitHub: se crean cuando JP apruebe el foco. Claude actualiza esta página cada vez que Martin dice "hazlo".</p>
+</div></section>
+
+<script>
+{
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lk=(t,u)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const put=(id,rows,fn)=>{document.getElementById(id).innerHTML=rows.map(fn).join('')};
+
+put('figs',[['43.035','pymes de transporte con ventas sobre 800 UF (ELE-7, 2022)'],['811','corredoras con prima por ramo publicada en la CMF (2025)'],['70,8%','de la prima de carga la intermedian solo 10 corredoras'],['4.017','operaciones con drones autorizadas por la DGAC en 2025 (+95%)']],([b,s])=>`<div class="fg"><b class="t">${esc(b)}</b><span>${esc(s)}</span></div>`);
+
+put('pun',[
+['Experiencia en el ramo','Percentil nacional del logaritmo de la prima intermediada en ese ramo','CMF, intermediación por ramos','30'],
+['Foco','Prima del ramo / prima total, con tope en 50%','CMF, intermediación por ramos','25'],
+['Cercanía','Misma región = 15; región contigua = 7','Ficha CMF (casa matriz)','15'],
+['Acceso a aseguradoras del ramo','Número de compañías con que coloca; en garantía, % con AVLA, Orsan, Solunion, Coface, Continental','CMF, intermediación por compañía','15'],
+['Trayectoria','Años inscrita y prima en el ramo en 2023 y 2024','Ficha CMF y cuadros históricos','10'],
+['Conducta','Sin sanciones en 5 años = 5','Buscador de sanciones CMF (y Croma)','5']],r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="src">${esc(r[2])}</td><td class="n">${esc(r[3])}</td></tr>`);
+
+put('esp',[
+['Tech Corredores de Seguros Ltda.','Transporte de carga','M$3.438.261','99,8%'],
+['Aviaplus Corredores de Seguros SpA','Casco aéreo (14% del ramo en el país)','M$3.230.910','97,5%'],
+['Sincronía Corredores de Seguros SpA','Garantía','M$2.460.620','98%'],
+['Corredora de Seguros Garantía Segura SpA','Garantía','M$421.926','100%'],
+['Transportes y Corretaje de Seguros Ltda.','Transporte (inscrita desde 1993)','M$411.812','70%']],r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td class="n">${esc(r[3])}</td></tr>`);
+
+const SII='https://www.sii.cl/noticias/2025/230725noti01pcr.htm';
+put('met',[
+['147.485 empresas en transporte y almacenamiento (2024); 43.035 pymes con ventas sobre 800 UF (2022)','"Hay más de 43 mil pymes de transporte que facturan en serio."','Ministerio de Economía, ELE-7 (y SII vía BCN)','https://www.economia.gob.cl/wp-content/uploads/2024/12/informe-de-resultados-ele7-final.pdf'],
+['Transporte pesa más en regiones: Biobío 11,0%, Maule ~10,4%, Araucanía 10,2% de sus empresas, vs 8,5% en la RM (2023)','"El transporte es más importante justo donde menos ayuda hay."','SII vía BCN, reportes regionales','https://www.bcn.cl/siit/reportesregionales/reporte_final.html?anno=2026&cod_region=9'],
+['Más de 196.000 contribuyentes con giro de transporte de carga por carretera; 497 infracciones en 104.810 controles, el 96% por viajar sin guía (2025)','"Casi todas las multas del control son por un papel: la guía de despacho."','SII, 23-07-2025',SII],
+['3.069 corredores en la CMF; 811 corredoras publican prima por ramo; 10 concentran el 70,8% de la prima de carga','"Hay pocos especialistas de verdad, y nadie te dice quiénes son."','CMF, dic-2025 (descarga propia)','https://www.cmfchile.cl/institucional/mercados/consulta_busqueda.php?mercado=S'],
+['Casco aéreo: 39 corredoras con prima, 30 en la RM, 0 en La Araucanía','"Si vuelas drones en La Araucanía, no tienes un especialista en tu región."','CMF, dic-2025 (descarga propia)','https://www.cmfchile.cl/institucional/mercados/consulta_busqueda.php?mercado=S'],
+['Primas 2025: transporte US$193,5 MM, RC industria y comercio US$185,6 MM, garantía US$143,7 MM','"Cada año se pagan más de US$500 millones en los seguros que necesita una pyme logística."','CMF, Informe Financiero dic-2025','https://www.cmfchile.cl/'],
+['Operaciones con drones autorizadas: 2.056 (2024) → 4.017 (2025); 80–85% en zonas no pobladas','"Los drones comerciales se duplicaron en un año, y casi todos vuelan donde no hay gente."','DGAC ante la CLAC, 2026','https://clac-lacac.org/wp-content/uploads/2026/04/GE61-Pr02.pdf'],
+['302 empresas de drones con AOC (mar-2024)','"Ya hay 300 empresas de drones con certificado: son clientes."','DGAC, ListadoRPA (conteo propio)','https://www.dgac.gob.cl/'],
+['205.741 personas trabajaban en plataformas digitales (2022)','"Doscientas mil personas reparten o conducen para una app."','INE, cifra experimental','https://www.ine.gob.cl/'],
+['130 robos de camiones de alto tonelaje entre enero y octubre de 2023','"Un camión robado cada dos días, y se concentran en el norte."','Carabineros vía Emol','https://www.emol.com/noticias/Nacional/2024/01/30/1120059/ataque-camioneros-preocupan-cifras-gremios.html']],r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="src">${lk(r[2],r[3])}</td></tr>`);
+
+put('cas',[
+[1,'Victoria → Temuco, Araucanía · 2025','Un fletero sin inicio de actividades llevaba una carga de $800.000 sin guía de despacho.','Multa de $2.400.000 y 6 días de clausura (SII Temuco, Res. Ex. 562).','Inicio de actividades y guía de despacho','https://www.sii.cl/documentos/normativa_ddrr/2025/temuco/reso562_79930.pdf'],
+[0,'Corte Suprema · 2021','Accidente de tránsito de un camión de una empresa de transportes.','Indemnización solidaria de $143.320.000 contra el conductor y la empresa.','RC del transportista','https://www.diarioconstitucional.cl/2021/08/20/cs-confirma-fallo-que-condeno-a-conductor-de-camion-y-empresa-de-transportes-a-pagar-solidariamente-una-indemnizacion-total-de-143-320-000-por-su-responsabilidad-en-accidente-de-transito-en-que-perdi/'],
+[0,'Lo Espejo, RM · 2020','Robo de un camión con cigarrillos y secuestro del conductor.','Carga avaluada en unos $3.000 millones.','Seguro de robo de carga','https://www.cnnchile.com/pais/roban-camion-con-carga-de-cigarrillos-avaluada-en-3-mil-millones-el-conductor-aparecio-tras-ser-secuestrado_20200717/'],
+[1,'Santo Domingo, Valparaíso · ene-2021','Un dron chocó con un helicóptero de la Armada en pleno vuelo.','Un tripulante herido; el operador nunca se identificó porque el dron no estaba registrado.','Registro del dron, autorización y RC JAC','https://www.biobiochile.cl/noticias/nacional/region-de-valparaiso/2021/01/23/accidente-aereo-drone-impacta-a-helicoptero-de-la-armada-en-pleno-vuelo-e-hiere-a-tripulante.shtml'],
+[0,'Quillón, Ñuble · ene-2026','Drones en la zona de un incendio forestal.','Aviones y helicópteros dejaron de combatir el fuego por más de una hora.','Autorización de vuelo','https://radionuevomundo.cl/2026/01/drones-en-emergencias-forestales-un-riesgo-que-puede-costar-vidas/'],
+[0,'Laja, Biobío · sep-2026','Walmart Chile con Osiris Experience: delivery experimental con drones a unas 10 familias por 3 semanas.','Muestra el camino legal posible: operación experimental rural con AOC.','(Caso positivo)','https://www.emol.com/noticias/Economia/2026/09/08/1210842/drones-delivery-chile-supermercados.html'],
+[0,'Estuario de Reloncaví · ene-2026 (marítimo)','Se hundió un catamarán de servicios a una salmonera.','6 tripulantes fallecidos. Solo para la diapositiva de expansión.','Navegabilidad y seguros de la nave','https://www.df.cl/regiones/los-lagos/empresas/con-seis-victimas-fatales-finaliza-busqueda-de-tripulantes-de-embarcacion']],r=>`<tr${r[0]?' class="hl"':''}><td><b>${esc(r[1])}</b>${r[0]?'<br><span class="tag">Para el pitch</span>':''}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="src">${lk('Ver fuente',r[5])}</td></tr>`);
+
+put('per',[
+['Última milla (repartidores)','Plataforma: seguro de bienes del repartidor de mín. 50 UF al año, casco, rodilleras y coderas, capacitación (Ley 21.431, art. 152 quinquies F). Moto: licencia C','SOAP; Ley 16.744 si es contratado. El independiente se cubre cotizando en la Operación Renta: queda descubierto hasta el 1 de julio','Accidentes personales para el repartidor independiente; RC','Responde con su patrimonio ante un accidente'],
+['Fletes y mudanzas (furgón, camioneta)','Inicio de actividades con giro 492300; guía de despacho o factura en cada traslado (CT art. 97 N°17); permiso de circulación; revisión técnica (semestral sobre 1.750 kg); licencia B hasta 3.500 kg. Remolques de 3.860 kg o más se inscriben en el Registro Civil (Ley 19.872)','SOAP','Carga (el Código de Comercio presume la culpa del transportista); RC por daños materiales','$2,4 MM y clausura (caso Temuco); remolque sin inscribir: 1–8 UTM'],
+['Carga mayor','Jornada de choferes máx. 180 h al mes (Ley 21.755). Peligrosa: DS 298 (vehículo máx. 15 años, rótulos NCh 2190, licencia A5). Refrigerada: DS 977 art. 68 y autorización SEREMI por 3 años','SOAP; Ley 16.744','Robo de carga (más en el norte y la periferia de Santiago); flota; RC','Indemnización de $143 MM (Corte Suprema, 2021)'],
+['Internacional terrestre','Permisos originario y complementario de SUBTRANS (ATIT, DS 257/1991)','RC del transportador carretero en viaje internacional (POL 1 2014 0039): no tenerla es infracción gravísima. Seguro de carga del Acuerdo 1.67 del Mercosur','—','Montos mínimos no confirmados: ficha estática, fuera de la demo'],
+['Drones','AOC (DAN 119 y 137); registro de cada dron; credencial de piloto (36 meses); autorización por zona en SIGO; soltar objetos requiere autorización; DIFROL cerca de fronteras','RC a terceros aprobada por la JAC: mín. 2,5 UF por kg (trámite gratis, ~3 días)','Casco del dron, accidentes personales del piloto. Seguro de carga para drones: no existe en Chile','5 a 500 ingresos mínimos y cancelación de licencias (art. 185); responde hasta 5 UF/kg sin culpa'],
+['Venderle al Estado','Registro de Proveedores (obligatorio, da calificación pública)','Fiel cumplimiento 5% sobre 1.000 UTM; seriedad solo sobre 5.000 UTM','Póliza de garantía en vez de boleta bancaria','Perder la adjudicación (Angol, 2024)']],r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`);
+
+put('com',[
+['Shipit, Envíame, Chazki, DispatchTrack','Mueven carga o gestionan rutas para e-commerce','No asesoran en permisos ni seguros'],
+['inDrive Flete, 2x3','Conectan fletes con clientes','Ni permisos ni seguros'],
+['Simplee','Corredora digital pyme con "Transporte y Carga" y garantías online','Es una sola corredora: no recomienda al especialista de cada ramo ni da permisos'],
+['ComparaLatam, Chubb, Zurich','Comparan o venden pólizas de transporte vía corredores','No dicen qué necesita la pyme ni quién sabe de cada ramo'],
+['Simplo.cl','Fichas de permisos para pymes, incluido el trámite de la JAC para drones, más servicio pagado','Lo más cercano en permisos; no recomienda corredores ni tiene voz'],
+['Gennoa, Manquilef, Howden','Seguros de drones (RC JAC desde ~UF 5–8,5 al año) y aviación','Venden su póliza; no orientan en el resto ni comparan'],
+['Aerotest, Academia de Drones','Guías y cursos para pilotos','Sin seguros ni corredores']],r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`);
+
+const vt={ok:'✓',mid:'±',no:'✕'};
+put('her',[
+['Datos CMF por corredor','ok','Sirve','Prima y comisión por ramo de 811 corredoras: base del puntaje. Ya descargado en CSV','Personas naturales: archivo con CAPTCHA, bajarlo a mano'],
+['ElevenLabs Agents','ok','Sirve','Asistente de voz en español con Claude nativo y herramientas desde el navegador','~270–300 min con 131.000 créditos; widget público: limitar al dominio'],
+['Croma','mid','Sirve con límites','Ley Chile completa para citar normas; sanciones CMF para el filtro de conducta','Sin ordenanzas municipales; no acepta RUT'],
+['Ley Chile (BCN)','ok','Sirve','XML de cada norma sin llave, para cachear el texto citado','Buscar los idNorma a mano'],
+['Firecrawl','mid','Casi no hace falta','En logística casi todo es norma nacional: guardar los créditos para fichas de SUBTRANS o DGAC si faltan','1 crédito por página, aunque responda 403'],
+['Wispr Flow','no','No va en el sitio','Que el equipo programe dictando','App de dictado; su API exige aprobación aparte']],r=>`<tr><td><b>${esc(r[0])}</b></td><td><span class="v ${r[1]}">${vt[r[1]]} ${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`);
+
+put('nod',[
+'Que el delivery urbano con drones es legal, que la DAN 151 Ed. 4 está vigente o que tiene fecha.',
+'Que existen pilotos de drones con farmacias, Correos u hospitales en Chile, o que existe un seguro de carga para drones.',
+'"El 15% de comisión en carga o flotas": ese 15% oficial es de bancaseguros.',
+'Las cifras de Simplee (comisión por póliza, renovación): son de su propio deck.',
+'"50.000 dueños de camiones" o "el 95% del sector son pymes": sin fuente primaria.',
+'Que Lalamove opera en Chile (no confirmado) o que Bigbox y Sisgen son competidores (no aparecen).',
+'Tamaños de mercado de drones de consultoras: poco confiables.',
+'"Nadie te dice qué permisos necesitas": Simplo.cl tiene fichas. Lo defendible: nadie lo junta con seguros y con el corredor especialista de cada ramo.',
+'Que el ranking es "el mejor corredor" en absoluto: es el mejor puntuado con datos públicos de la CMF, con metodología abierta.',
+'Un caso de repartidor accidentado sin seguro como si fuera real: no se encontró; usarlo como escenario hipotético.'],t=>`<li>${esc(t)}</li>`);
+
+const DATA={
+  revisado:'2026-12-06T00:12:00-03:00',
+  fuente:'informes de investigación del 5-dic y GitHub JPalvaradoV/hack-infrafuturo',
+  rapidas:[
+    {t:'Contarle a JP el foco en logística (esta página lo resume); aún no responde el correo del pivote',hecho:false},
+    {t:'Pedirle a JP las llaves de ElevenLabs y Croma (Firecrawl ya casi no hace falta)',hecho:false},
+    {t:'Validar con Alfonso: peso del dron, zona de vuelo y si tiene AOC, para el caso de la demo',hecho:false},
+    {t:'Bajar a mano el archivo de producción de corredores de la CMF (Circular 1.266, pide CAPTCHA)',hecho:false},
+    {t:'Instalar Wispr Flow para dictar mientras programas',hecho:false}
+  ],
+  fijos:[{id:'ens',lane:'equipo',t:'Ensayo de demo',s:'2026-12-06T08:00:00-03:00',e:'2026-12-06T10:00:00-03:00'}],
+  tasks:[
+    {id:'E1',lane:'equipo',t:'Acordar foco en logística',est:.5,deps:[],st:'pendiente',ok:'JP de acuerdo con terrestre + drones, marítimo fuera, y el modelo de corredores'},
+    {id:'J1',lane:'jp',t:'Contrato: Permiso, Seguro, Corredor',est:.5,deps:['E1'],st:'pendiente',ok:'Schemas Pydantic con PuntajeRamo, tests pasando'},
+    {id:'J2',lane:'jp',t:'Base curada de logística',est:1.5,deps:['J1'],st:'pendiente',ok:'permisos.yaml y seguros.yaml de fletes, última milla y drones, cada fila con norma y URL'},
+    {id:'J3',lane:'jp',t:'Puntaje de corredores por ramo',est:1,deps:['J1'],st:'pendiente',ok:'Puntaje 0–100 por corredor y ramo desde el CSV de la CMF, con filtros duros y frase "por qué"'},
+    {id:'J4',lane:'jp',t:'Herramientas y mcp-server',est:1.5,deps:['J2','J3'],st:'pendiente',ok:'buscar_permisos, seguros_recomendados, corredor_por_seguro y licitaciones_de_region, probadas'},
+    {id:'M1',lane:'martin',t:'Web: chat "¿qué transportas y dónde?"',est:2,deps:[],soft:['J4'],st:'pendiente',ok:'Flujo completo del caso Temuco con datos de ejemplo'},
+    {id:'M2',lane:'martin',t:'Agente de voz ElevenLabs',est:1.5,deps:[],soft:['J2'],st:'pendiente',need:'Llave de ElevenLabs',ok:'Agente en español con Claude (Haiku) que responde el caso por voz'},
+    {id:'M3',lane:'martin',t:'Semáforo de drones y calculadora JAC',est:1,deps:[],st:'pendiente',ok:'Verde, amarillo y rojo con su norma; mínimo JAC y tope legal según el peso'},
+    {id:'M4',lane:'martin',t:'Web: tarjetas de seguro y corredor',est:1.5,deps:['J4'],st:'pendiente',ok:'Una tarjeta por seguro con corredor, puntaje y "por qué"; aviso cuando no hay especialista en la región'},
+    {id:'M5',lane:'martin',t:'Voz dentro de la web',est:1,deps:['M2','M4'],st:'pendiente',ok:'Botón de voz que usa las mismas herramientas; modo texto si falla'},
+    {id:'M6',lane:'martin',t:'Video de respaldo',est:.5,deps:['M5'],st:'pendiente',ok:'Demo grabada de 2 min por si falla la red'},
+    {id:'E2',lane:'equipo',t:'Guion del pitch y Canvas',est:1,deps:['E1'],soft:['M4'],st:'pendiente',ok:'Abre con el fletero de Temuco, Canvas en una lámina, cierra con drones y la frase del corredor'}
+  ]
+};
+const LANES=[{k:'jp',n:'JP',d:'Datos'},{k:'martin',n:'Martin',d:'Agentes y web',me:true},{k:'equipo',n:'Equipo',d:'Compartido'}];
+const T0=+new Date('2026-12-05T17:00:00-03:00'),T1=+new Date('2026-12-06T13:00:00-03:00'),FRZ=+new Date('2026-12-06T10:00:00-03:00'),HR=36e5;
+const hm=ms=>new Date(ms).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'});
+const day=ms=>new Date(ms).toLocaleDateString('es-CL',{weekday:'short',timeZone:'America/Santiago'}).replace('.','');
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));const h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`};
+const pct=ms=>(ms-T0)/(T1-T0)*100;
+const by={};DATA.tasks.forEach(t=>by[t.id]=t);
+const name=id=>id;
+const owner=l=>l==='jp'?'JP':l==='martin'?'Martin':'Equipo';
+
+function plan(){
+  const now=Math.min(Math.max(Date.now(),T0),T1);
+  const cur={jp:now,martin:now,equipo:now};
+  const q={};LANES.forEach(l=>q[l.k]=DATA.tasks.filter(t=>t.lane===l.k));
+  DATA.tasks.forEach(t=>{t.s=t.e=null});
+  let moved=true;
+  while(moved){moved=false;
+    for(const l of LANES){const t=q[l.k][0];if(!t)continue;
+      if(!t.deps.every(d=>by[d]&&by[d].e!=null))continue;
+      if(t.st==='hecho'){t.s=+new Date(t.ini||now-t.est*HR);t.e=+new Date(t.fin||now)}
+      else if(t.st==='curso'||t.st==='pr'){t.s=+new Date(t.ini||now);t.e=Math.max(now+.25*HR,t.s+t.est*HR)}
+      else{t.s=Math.max(cur[l.k],...t.deps.map(d=>by[d].e));t.e=t.s+t.est*HR}
+      cur[l.k]=Math.max(cur[l.k],t.e);q[l.k].shift();moved=true}
+  }
+  DATA.tasks.forEach(t=>{
+    const depsDone=t.deps.every(d=>by[d].st==='hecho');
+    t.k=t.st==='hecho'?'hecho':(t.st==='curso'||t.st==='pr')?'curso':depsDone?'listo':'bloq';
+    t.out=DATA.tasks.filter(o=>o.deps.includes(t.id)||(o.soft||[]).includes(t.id)).map(o=>o.id);
+  });
+  return now;
+}
+const stTxt={hecho:'Hecha',curso:'En curso',listo:'Lista para empezar',bloq:'Bloqueada'};
+
+function render(){
+  const now=plan(),T=DATA.tasks;
+  const g=document.getElementById('g');
+  let h='<div class="row ticks"><div class="lab"></div><div class="trk">';
+  for(let x=T0;x<=T1-HR;x+=HR){const hh=hm(x);h+=`<div class="tk" style="left:${pct(x)}%">${hh==='00:00'?'dom 00':hh.slice(0,2)}</div>`}
+  h+='</div></div>';
+  for(const l of LANES){
+    h+=`<div class="row${l.me?' me':''}"><div class="lab">${esc(l.n)}<small>${esc(l.d)}</small></div><div class="trk">`;
+    for(const t of T.filter(t=>t.lane===l.k&&t.s!=null)){
+      const tip=`${t.id} ${t.t} · ${stTxt[t.k]} · ${hm(t.s)}–${hm(t.e)}`;
+      h+=`<a class="bar ${t.k}" id="b-${esc(t.id)}" href="#t-${esc(t.id)}" title="${esc(tip)}" style="left:${pct(t.s)}%;width:${pct(t.e)-pct(t.s)}%"><b>${esc(t.id)}</b> ${esc(t.t)}<i>${hm(t.s)}–${hm(t.e)}</i></a>`}
+    for(const f of DATA.fijos.filter(f=>f.lane===l.k)){const s=+new Date(f.s),e=+new Date(f.e);
+      h+=`<div class="bar fijo" style="left:${pct(s)}%;width:${pct(e)-pct(s)}%"><b>${esc(f.t)}</b><i>${hm(s)}–${hm(e)}</i></div>`}
+    h+='</div></div>';
+  }
+  h+=`<div class="vl" style="left:calc(120px + (100% - 120px) * ${pct(now)/100})"><span>Ahora ${hm(now)}</span></div>`;
+  h+=`<div class="vl fr" style="left:calc(120px + (100% - 120px) * ${pct(FRZ)/100})"><span>Congelar 10:00</span></div>`;
+  g.innerHTML='<svg id="arr" aria-hidden="true"></svg>'+h;
+
+  const mine=T.filter(t=>t.lane==='martin');
+  const done=T.filter(t=>t.k==='hecho').length;
+  const ready=mine.filter(t=>t.k==='listo');
+  const waits=mine.filter(t=>t.k==='bloq').map(t=>{const d=t.deps.filter(x=>by[x].k!=='hecho').map(x=>by[x]);return{t,d,at:Math.max(...d.map(x=>x.e))}}).sort((a,b)=>a.at-b.at);
+  const seq=mine.filter(t=>t.k!=='hecho').sort((a,b)=>a.s-b.s);
+  const gaps=[];for(let i=1;i<seq.length;i++){const gp=seq[i].s-seq[i-1].e;if(gp>.15*HR)gaps.push({a:seq[i-1],b:seq[i],ms:gp})}
+  if(seq.length&&seq[0].s-now>.15*HR)gaps.unshift({a:null,b:seq[0],ms:seq[0].s-now});
+  const endM=Math.max(...mine.map(t=>t.e));
+  const LF=new Intl.ListFormat('es',{type:'conjunction'});
+
+  document.getElementById('ttl').textContent=endM>FRZ?`Plan de trabajo: con este orden terminas ≈ ${hm(endM)}, después del congelamiento; hay que recortar`:gaps.length?`Plan de trabajo: te quedarías esperando ${dur(gaps.reduce((s,x)=>s+x.ms,0))} a JP, hay que adelantar trabajo`:'Plan de trabajo: con este orden no te quedas esperando a JP';
+  document.getElementById('lede').textContent=waits.length?`Partes con ${LF.format(ready.map(t=>name(t.id)))||'nada libre'}; lo primero que te bloquea es ${name(waits[0].t.id)}, que espera ${LF.format(waits[0].d.map(x=>name(x.id)+' ('+owner(x.lane)+')'))} (≈ ${hm(waits[0].at)}). Tus tareas terminan ≈ ${day(endM)} ${hm(endM)}; el ensayo es a las 08:00 y se congela a las 10:00.`:'No tienes tareas bloqueadas por JP.';
+  const nxt=waits[0];
+  put('pfigs',[
+    [`${done}/${T.length}`,'tareas hechas'],
+    [`${ready.length}`,'tuyas listas para empezar'],
+    [nxt?`${name(nxt.d[0].id)} ≈ ${hm(nxt.at)}`:'—',nxt?`próximo desbloqueo: tu ${name(nxt.t.id)}`:'próximo desbloqueo'],
+    [dur(Math.max(0,FRZ-now)),'para congelar el código']
+  ],([b,s])=>`<div class="fg"><b class="t">${esc(b)}</b><span>${esc(s)}</span></div>`);
+  document.getElementById('meta').textContent=`Estado revisado: ${day(+new Date(DATA.revisado))} ${hm(+new Date(DATA.revisado))} · Fuente: ${DATA.fuente}`;
+
+  const nowL=[...DATA.rapidas.filter(r=>!r.hecho).map(r=>`<li><span class="tag">Rápida</span> ${esc(r.t)}</li>`),
+    ...mine.filter(t=>t.k==='curso').map(t=>`<li><span class="tag">En curso</span> <b>${esc(t.id)}</b> ${esc(t.t)}</li>`),
+    ...ready.map(t=>`<li><b>${esc(t.id)}</b> ${esc(t.t)} <span class="t">(${t.est} h)</span>${t.need?` · necesita ${esc(t.need)}`:''}${(t.soft||[]).length?` · parte con datos de ejemplo; se integra cuando esté ${t.soft.map(name).join(', ')}`:''}</li>`)];
+  document.getElementById('now').innerHTML=nowL.join('')||'<li>Nada libre: revisa los cuellos de botella.</li>';
+
+  const bl=T.filter(t=>t.lane!=='martin'&&t.k!=='hecho'&&t.out.some(o=>by[o].lane==='martin'&&by[o].k!=='hecho'))
+    .map(t=>`<li><b>${esc(t.id)} ${esc(t.t)}</b> (${owner(t.lane)}, ≈ ${hm(t.e)}) desbloquea tu ${t.out.filter(o=>by[o].lane==='martin').map(name).join(', ')}</li>`);
+  gaps.forEach(gp=>bl.unshift(`<li><span class="tag">Hueco ${hm(gp.b.s-gp.ms)}–${hm(gp.b.s)}</span> esperando antes de <b>${esc(gp.b.id)}</b>. Adelanta M3 o la lámina del Canvas.</li>`));
+  bl.unshift('<li><span class="tag">Si JP no responde esta noche</span> J3 se puede hacer sin él: el CSV de la CMF ya está descargado. Pídele permiso para tocar <code>packages/core</code> o hazlo como script en <code>packages/agents</code>.</li>');
+  bl.push('<li>La cadena más larga es E1 → J1 → J2 → J4 → M4 → M5 → M6, y no cuenta horas de sueño. Si algo se atrasa, se cortan en este orden: M6 (video), M5 (voz dentro de la web; la voz se muestra aparte) y las licitaciones del guion.</li>');
+  document.getElementById('bn').innerHTML=bl.join('');
+
+  put('tb',T,t=>`<tr id="t-${esc(t.id)}"><td data-l="Tarea"><b>${esc(t.id)}</b> ${esc(t.t)}</td><td data-l="Dueño">${owner(t.lane)}</td><td data-l="Requiere">${[...t.deps.map(name),...(t.soft||[]).map(d=>name(d)+' (después)'),...(t.need?[t.need]:[])].map(esc).join(', ')||'Nada'}</td><td data-l="Desbloquea">${t.out.map(name).join(', ')||'—'}</td><td data-l="Estado"><span class="st ${t.k}">${stTxt[t.k]}</span></td><td data-l="Horario"><span class="t">${t.s!=null?`${day(t.s)} ${hm(t.s)}–${hm(t.e)}`:'—'}</span></td><td data-l="Lista cuando">${esc(t.ok)}</td></tr>`);
+  arrows();
+}
+
+function arrows(){
+  const g=document.getElementById('g'),s=document.getElementById('arr');if(!g||!s)return;
+  const R=g.getBoundingClientRect();let p='<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--mut)"/></marker><marker id="ahr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--brick)"/></marker></defs>';
+  for(const t of DATA.tasks){
+    const b=document.getElementById('b-'+t.id);if(!b)continue;const rb=b.getBoundingClientRect();
+    for(const [d,soft] of [...t.deps.map(x=>[x,false]),...(t.soft||[]).map(x=>[x,true])]){
+      const a=document.getElementById('b-'+d);if(!a)continue;const ra=a.getBoundingClientRect();
+      const x1=ra.right-R.left,y1=ra.top+ra.height/2-R.top,x2=rb.left-R.left-2,y2=rb.top+rb.height/2-R.top;
+      const xm=x2-x1>24?x2-12:x1+12;const hot=t.lane==='martin'&&by[d].k!=='hecho'&&!soft;
+      p+=`<path d="M${x1} ${y1}H${xm}V${y2}H${x2}" fill="none" stroke="${hot?'var(--brick)':'var(--mut)'}" stroke-width="${hot?2:1.5}" ${soft?'stroke-dasharray="5 4"':''} marker-end="url(#${hot?'ahr':'ah'})"/>`}
+  }
+  s.innerHTML=p;
+}
+render();
+const ro=new ResizeObserver(arrows);ro.observe(document.getElementById('g'));
+setInterval(render,60000);
+}
+</script>
+</body>
+</html>
