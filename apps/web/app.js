@@ -64,8 +64,14 @@
     condiciones: {},
     // Las que contestó la persona: el relato no las pisa.
     condManual: new Set(),
+    // Seguros que la pyme ya tiene: la búsqueda de corredor es solo por lo que falta.
+    tengoSeg: new Set(),
+    buscandoCorredor: false,
     mapaRubro: "transporte",
   };
+  // Contactos públicos de cada corredora (ficha de la CMF). Si el archivo no
+  // está, la web funciona igual y remite a la ficha de la CMF.
+  const CONTACTOS = (window.CONTACTOS && window.CONTACTOS.contactos) || {};
   let motion = null;
   const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -780,6 +786,7 @@
           lugares: estado.lugares.map((l) => ({ region: l.region, cut: l.cut, roles: [...l.roles], origen: l.origen, manual: l.manual })),
           condiciones: estado.condiciones,
           condManual: [...estado.condManual],
+          tengoSeg: [...estado.tengoSeg],
         }),
       );
     } catch {
@@ -808,6 +815,7 @@
     estado.condManual = new Set();
     for (const [id, v] of Object.entries(g.condiciones || {})) if (id in N.condiciones && typeof v === "boolean") estado.condiciones[id] = v;
     for (const id of g.condManual || []) if (id in N.condiciones) estado.condManual.add(id);
+    estado.tengoSeg = new Set((g.tengoSeg || []).filter((id) => id in N.seguros));
     if (g.rubro in rubroPorId) elegirRubro(g.rubro);
     pintarChips();
     pintarPerfil();
@@ -823,6 +831,8 @@
     Object.assign(estado, { rubro: null, misma: true, region: null, comuna: null, lugares: [], zona: "rural", peso: 5, condiciones: {} });
     estado.modos.clear();
     estado.condManual.clear();
+    estado.tengoSeg.clear();
+    estado.buscandoCorredor = false;
     relato.value = "";
     for (const b of grilla.children) b.setAttribute("aria-pressed", "false");
     $("#modos-bloque").hidden = true;
@@ -984,7 +994,7 @@
 
     const nPapeles = paradas.querySelectorAll(".papel:not(.porconf)").length;
     const nSeguros = paradas.querySelectorAll(".seguro").length;
-    $("#res-resumen").textContent = `${nPapeles} papeles para operar y ${nSeguros} seguros, cada uno con el corredor que más sabe de él.`;
+    $("#res-resumen").textContent = `${nPapeles} permisos y trámites para operar, y ${nSeguros} seguros, cada uno con el corredor que mejor lo conoce.`;
 
     // El momento que prueba que el mecanismo es general: mismo lugar, otro rubro.
     const otro = $("#res-otro");
@@ -1014,7 +1024,9 @@
 
   function listaHumana(xs) {
     if (xs.length <= 1) return xs.join("");
-    return `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}`;
+    // "fletes y mudanzas, y drones": si un elemento ya trae "y", la coma evita la ambigüedad.
+    const coma = xs.some((x) => / y /.test(x)) ? "," : "";
+    return `${xs.slice(0, -1).join(", ")}${coma} y ${xs.at(-1)}`;
   }
 
   function parada(titulo, bajada, ...contenido) {
@@ -1175,7 +1187,7 @@
       );
     }
     actualizar();
-    return parada("Papeles para operar", el("p", {}, "Marca lo que ya tienes. ", contador), lista);
+    return parada("Permisos y trámites para operar", el("p", {}, "Marca lo que ya tienes. ", contador), lista);
   }
 
   function paradaSeguros(rubro, modos, P) {
@@ -1193,18 +1205,288 @@
     } else {
       rubro.seguros.forEach((x) => items.push([x, "tipico"]));
     }
-    const grid = el("div", { class: "seguros" }, items.map(([id, tipo]) => tarjetaSeguro(id, tipo, P)));
+    const falta = el("section", { class: "falta", "aria-labelledby": "falta-t" });
+    const repintar = () => pintarFalta(falta, items, P, rubro);
+    const grid = el("div", { class: "seguros" }, items.map(([id, tipo]) => tarjetaSeguro(id, tipo, P, repintar)));
     const dondeCerca = P.misma
       ? nombreRegion[estado.region]
       : `donde está registrada tu empresa y donde operas: ${nombresDe(new Set(P.cercania.map((x) => x.region)))}`;
-    const orden_ = `Corredoras ordenadas por puntaje; la cercanía se mide contra ${dondeCerca}.`;
+    const orden_ = `Marca los que ya tienes. Corredoras ordenadas por puntaje; la cercanía se mide contra ${dondeCerca}.`;
     const nota = rubro.guia ? orden_ : `Seguros típicos del rubro, sugeridos por el equipo: no son exigencias legales. ${orden_}`;
+    repintar();
     return parada(
-      "Seguros y quién sabe de cada uno",
+      "Seguros y el corredor que mejor conoce cada uno",
       el("p", { text: nota }),
       grid,
       el("p", { class: "fuente nota-fuente", text: `Fuente: ${D.fuentes.corredores}.` }),
+      falta,
     );
+  }
+
+  // ---------- buscar corredor para lo que falta ----------
+  // La pyme marca lo que ya tiene, aprieta "Buscar corredor para lo que me
+  // falta" y ve a la corredora recomendada para cada seguro, con su contacto
+  // público de la CMF. Si quiere, le envía su solicitud: ahí, y solo ahí, sus
+  // datos van a esa corredora, con un consentimiento explícito (ver
+  // docs/TERMINOS-BORRADOR.md). El elegido sale del puntaje: pagar no lo cambia.
+  const LLAVE_SOL = "guia-ruta:solicitudes:v1";
+  const contactoPyme = { empresa: "", nombre: "", correo: "", tel: "" };
+
+  function leerSolicitudes() {
+    try {
+      const v = JSON.parse(localStorage.getItem(LLAVE_SOL));
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function guardarSolicitud(s) {
+    try {
+      localStorage.setItem(LLAVE_SOL, JSON.stringify([s, ...leerSolicitudes()].slice(0, 50)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // La corredora recomendada para un seguro: la misma regla que la tarjeta.
+  function recomendadaPara(id, P) {
+    const lista = ranking(id, P);
+    return lista.filter((k) => k.puntaje >= UMBRAL)[0] || lista[0] || null;
+  }
+
+  function lugarPyme(P) {
+    if (P.misma) {
+      const c = estado.comuna?.cut ? `${comunaPorCut[estado.comuna.cut].n}, ` : "";
+      return `${c}${nombreRegion[estado.region]}`;
+    }
+    const base = P.registro ? lugarCompleto(P.registro) : null;
+    return base ? `${base}, con operación en ${nombresDe(P.regiones)}` : nombresDe(P.regiones);
+  }
+
+  function rubroPyme() {
+    const r = rubroPorId[estado.rubro];
+    if (r.guia) return listaHumana(Object.keys(N.modos).filter((m) => estado.modos.has(m)).map((m) => minuscula(N.modos[m].n)));
+    return minuscula(r.n);
+  }
+
+  function correoPara(k, seguros, P) {
+    const nombres = seguros.map((s) => minuscula(N.seguros[s.id].n));
+    const empresa = contactoPyme.empresa || "[Tu empresa]";
+    const asunto = `${empresa} busca corredor para ${listaHumana(nombres)}`;
+    const lineas = [
+      `Hola, ${titulo(k.n)}:`,
+      "",
+      `${empresa} (${rubroPyme()}, en ${lugarPyme(P)}) busca corredor para estos seguros:`,
+      ...seguros.map((s) => `  • ${N.seguros[s.id].n}: ${s.puntaje} de ${PUNTAJE_MAXIMO} puntos para ti en este seguro.`),
+      "",
+      "Saliste recomendada en Guía de Ruta por lo que intermedias en esos seguros según la CMF. Pagar no cambia ese puntaje.",
+      "",
+      "Contacto:",
+      `  ${contactoPyme.nombre || "[Tu nombre]"}`,
+      `  ${contactoPyme.correo || "[Tu correo]"}${contactoPyme.tel ? ` · ${contactoPyme.tel}` : ""}`,
+      "",
+      `${empresa} autorizó compartir estos datos contigo para que la contactes y le cotices. Úsalos solo para eso.`,
+      "",
+      "Guía de Ruta",
+    ];
+    return { asunto, cuerpo: lineas.join("\n") };
+  }
+
+  function telefonoChile(t) {
+    const d = String(t || "").replace(/\D/g, "");
+    return d ? `+56${d.replace(/^56/, "")}` : null;
+  }
+
+  function contactoCorredora(rut, nombre) {
+    const c = CONTACTOS[rut];
+    const buscar = `https://www.cmfchile.cl/institucional/mercados/consulta_busqueda.php?mercado=S`;
+    if (!c) {
+      return el(
+        "div",
+        { class: "contacto-corr" },
+        el("p", {}, "Su contacto está en ", el("a", { href: buscar, target: "_blank", rel: "noopener", text: "el registro de corredores de la CMF" }), `: busca "${titulo(nombre)}".`),
+      );
+    }
+    return el(
+      "dl",
+      { class: "contacto-corr" },
+      c.fantasia ? [el("dt", { text: "Nombre de fantasía" }), el("dd", { text: c.fantasia })] : null,
+      // La CMF guarda el teléfono en formato antiguo, sin código de área fiable:
+      // se muestra tal cual, sin enlace para llamar, y se dice de dónde sale.
+      c.tel ? [el("dt", { text: "Teléfono" }), el("dd", {}, c.tel, el("span", { class: "fuente", text: " (como figura en la CMF)" }))] : null,
+      c.dom ? [el("dt", { text: "Dirección" }), el("dd", { text: `${titulo(c.dom)}, ${titulo(c.comuna || "")}${c.ciudad ? `, ${titulo(c.ciudad)}` : ""}`.replace(/s+/g, " ") })] : null,
+      el("dt", { text: "Fuente" }),
+      el("dd", {}, el("a", { href: c.url, target: "_blank", rel: "noopener", text: "Ficha en la CMF" }), ` · consultada el ${fechaCorta(c.consultado)}`),
+    );
+  }
+
+  function pintarFalta(caja, items, P, rubro) {
+    const faltan = items.filter(([id]) => !estado.tengoSeg.has(id));
+    const conCorredor = faltan.filter(([id]) => !N.seguros[id].sinCorredor);
+    const sinCorr = faltan.filter(([id]) => N.seguros[id].sinCorredor);
+    const hijos = [el("h4", { id: "falta-t", class: "falta-t", text: "Busca corredor para lo que te falta" })];
+
+    if (!faltan.length) {
+      hijos.push(el("p", { class: "corr-ok", text: "Marcaste todos los seguros de tu ruta como contratados." }));
+      caja.replaceChildren(...hijos);
+      return;
+    }
+    hijos.push(
+      el("p", {}, `Te ${faltan.length === 1 ? "falta" : "faltan"} ${faltan.length}: ${listaHumana(faltan.map(([id]) => minuscula(N.seguros[id].n)))}.`,
+        sinCorr.length ? ` ${listaHumana(sinCorr.map(([id]) => N.seguros[id].n))} lo vende cualquier aseguradora, sin especialista.` : ""),
+    );
+    if (!conCorredor.length) {
+      caja.replaceChildren(...hijos);
+      return;
+    }
+    if (!estado.buscandoCorredor) {
+      hijos.push(
+        el("button", {
+          type: "button",
+          class: "btn-primario btn-buscar",
+          text: "Buscar corredor para lo que me falta",
+          onclick: () => {
+            estado.buscandoCorredor = true;
+            pintarFalta(caja, items, P, rubro);
+            caja.querySelector(".match")?.scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth", block: "nearest" });
+          },
+        }),
+      );
+      caja.replaceChildren(...hijos);
+      return;
+    }
+
+    // Una corredora puede ser la recomendada para varios seguros: una tarjeta por corredora.
+    const porCorredora = new Map();
+    for (const [id] of conCorredor) {
+      const k = recomendadaPara(id, P);
+      if (!k) continue;
+      const g = porCorredora.get(k.rut) || { k, seguros: [] };
+      g.seguros.push({ id, puntaje: k.puntaje });
+      porCorredora.set(k.rut, g);
+    }
+
+    const campos = [
+      ["empresa", "Nombre de tu empresa", "text", "organization", true],
+      ["nombre", "Tu nombre", "text", "name", true],
+      ["correo", "Correo", "email", "email", true],
+      ["tel", "Teléfono (opcional)", "tel", "tel", false],
+    ];
+    const valido = () => contactoPyme.empresa.trim() && contactoPyme.nombre.trim() && /.+@.+\..+/.test(contactoPyme.correo);
+    const tarjetas = [];
+    const actualizar = () => {
+      for (const t of tarjetas) t.refrescar();
+    };
+    const form = el(
+      "div",
+      { class: "datos-pyme" },
+      el("p", { class: "datos-t", text: "Tus datos, para que la corredora te contacte" }),
+      el("p", { class: "fuente", text: "Solo se envían a la corredora que elijas, cuando aprietes enviar. No los guardamos en ningún servidor." }),
+      el(
+        "div",
+        { class: "datos-campos" },
+        campos.map(([k, etq, tipo, auto, req]) =>
+          el(
+            "label",
+            {},
+            etq,
+            el("input", {
+              type: tipo,
+              autocomplete: auto,
+              required: req,
+              value: contactoPyme[k],
+              oninput: (e) => {
+                contactoPyme[k] = e.target.value;
+                actualizar();
+              },
+            }),
+          ),
+        ),
+      ),
+    );
+
+    const enviadas = new Set(leerSolicitudes().map((s) => `${s.rut}|${s.empresa}`));
+    for (const { k, seguros } of porCorredora.values()) {
+      const nombre = titulo(k.n);
+      const vista = el("pre", { class: "correo-cuerpo" });
+      const asuntoEl = el("p", { class: "correo-asunto" });
+      const ok = el("input", { type: "checkbox", id: `ok-${k.rut}` });
+      const boton = el("button", { type: "button", class: "btn-primario btn-enviar", disabled: true, text: `Enviar mi solicitud a ${nombre}` });
+      const estadoEnvio = el("p", { class: "envio-ok", role: "status", hidden: true });
+      const refrescar = () => {
+        const c = correoPara(k, seguros, P);
+        asuntoEl.textContent = `Asunto: ${c.asunto}`;
+        vista.textContent = c.cuerpo;
+        boton.disabled = !(ok.checked && valido());
+      };
+      ok.addEventListener("change", refrescar);
+      boton.addEventListener("click", () => {
+        if (!(ok.checked && valido())) return;
+        const c = correoPara(k, seguros, P);
+        const s = {
+          id: `${Date.now()}-${k.rut}`,
+          fecha: new Date().toISOString(),
+          rut: k.rut,
+          corredora: nombre,
+          empresa: contactoPyme.empresa.trim(),
+          nombre: contactoPyme.nombre.trim(),
+          correo: contactoPyme.correo.trim(),
+          tel: contactoPyme.tel.trim(),
+          rubro: rubroPyme(),
+          lugar: lugarPyme(P),
+          seguros: seguros.map((x) => N.seguros[x.id].n),
+          asunto: c.asunto,
+          cuerpo: c.cuerpo,
+        };
+        guardarSolicitud(s);
+        boton.hidden = true;
+        ok.disabled = true;
+        estadoEnvio.hidden = false;
+        estadoEnvio.textContent = `Enviamos tu solicitud a ${nombre}. En esta demo el correo queda simulado en este navegador: la corredora lo ve en su bandeja, en la vista "Soy un corredor".`;
+        if (motion && !sinMovimiento) motion.animate(estadoEnvio, { opacity: [0, 1], y: [-4, 0] }, { duration: 0.25 });
+      });
+      const yaEnviada = enviadas.has(`${k.rut}|${contactoPyme.empresa}`) && contactoPyme.empresa;
+      const tarjeta = el(
+        "article",
+        { class: "match" },
+        el(
+          "div",
+          { class: "match-cab" },
+          el("div", {}, el("h5", { text: nombre }), el("p", { class: "corredor-lugar", text: `Casa matriz en ${titulo(k.c)}, ${nombreRegion[k.r] || "región sin dato"}` })),
+          el("p", { class: "match-para" }, "Recomendada para ", el("b", { text: listaHumana(seguros.map((x) => minuscula(N.seguros[x.id].n))) })),
+        ),
+        contactoCorredora(k.rut, k.n),
+        el(
+          "details",
+          { class: "correo", open: true },
+          el("summary", { text: "El correo que le enviaremos" }),
+          asuntoEl,
+          vista,
+        ),
+        el(
+          "label",
+          { class: "consentimiento", for: `ok-${k.rut}` },
+          ok,
+          el("span", {
+            text: `Acepto que Guía de Ruta le envíe a ${nombre} el nombre de mi empresa, mi nombre, mi correo y mi teléfono, mi rubro, dónde opero y los seguros que me faltan, para que me contacte y me cotice. Puedo retirar este permiso cuando quiera.`,
+          }),
+        ),
+        boton,
+        estadoEnvio,
+      );
+      if (yaEnviada) {
+        boton.hidden = true;
+        estadoEnvio.hidden = false;
+        estadoEnvio.textContent = `Ya enviaste tu solicitud a ${nombre}.`;
+      }
+      tarjetas.push({ refrescar });
+      refrescar();
+      hijos.push(tarjeta);
+    }
+    hijos.splice(2, 0, el("p", { class: "fuente", text: "La recomendada para cada seguro es la de mayor puntaje, la misma de su tarjeta. Sus datos de contacto son los públicos de su ficha en la CMF." }), form);
+    caja.replaceChildren(...hijos);
   }
 
   // Los cuatro con datos suman exactamente el puntaje de la tarjeta. Los dos
@@ -1233,15 +1515,31 @@
     );
   }
 
-  function tarjetaSeguro(id, tipo, P) {
+  function tarjetaSeguro(id, tipo, P, alCambiar = () => {}) {
     const s = N.seguros[id];
     const desc = estado.rubro === "transporte" && s.dt ? s.dt : s.d;
     const etiquetas = { ob: "Obligatorio", rec: "Recomendable", tipico: "Típico del rubro" };
+    const tengo = estado.tengoSeg.has(id);
     const card = el(
       "article",
-      { class: "seguro" },
+      { class: `seguro${tengo ? " tengo" : ""}` },
       el("div", { class: "seguro-cab" }, el("h4", { text: s.n }), el("span", { class: `tipo ${tipo}`, text: etiquetas[tipo] })),
       el("p", { class: "seguro-d", text: desc }),
+      el(
+        "label",
+        { class: "ya-tengo" },
+        el("input", {
+          type: "checkbox",
+          checked: tengo,
+          onchange: (e) => {
+            e.target.checked ? estado.tengoSeg.add(id) : estado.tengoSeg.delete(id);
+            card.classList.toggle("tengo", e.target.checked);
+            guardar();
+            alCambiar();
+          },
+        }),
+        "Ya lo tengo",
+      ),
     );
     if (s.sinCorredor) {
       card.append(el("p", { class: "fuente", text: "Lo vende cualquier aseguradora: no necesitas especialista." }));
@@ -1392,7 +1690,7 @@
     pintar(false);
     calcular();
     return parada(
-      "Drones: dónde puedes volar",
+      "Drones: dónde puedes operar",
       el("p", { text: "Elige dónde quieres operar." }),
       el(
         "div",
@@ -1710,7 +2008,9 @@
     $("#corredor").hidden = !corr;
     // El mapa y el metodo son de los dos: la regla 2 ("pagar no cambia el
     // puntaje") tiene que verse en ambas vistas, no solo donde conviene.
-    $("#territorio").hidden = !v;
+    // El mapa "Dónde faltan especialistas" salió de las dos vistas: a la pyme no
+    // le servía y al corredor se lo dice su bloque de regiones sin especialistas.
+    $("#territorio").hidden = true;
     $("#metodo").hidden = !v;
     // Mientras se elige el lado, el menu apunta a secciones ocultas: se esconde,
     // o el teclado pasa por enlaces que no llevan a ninguna parte.
@@ -1848,6 +2148,14 @@
           text: "La CMF solo registra la casa matriz, no las sucursales (inv-9): si tienes oficinas en otras regiones, acá no se ven.",
         }),
       ),
+      bandeja(f),
+      el(
+        "section",
+        { class: "asi-te-ven", "aria-labelledby": "te-ven-t" },
+        el("h4", { id: "te-ven-t", text: "Así te ven las pymes que te eligen" }),
+        el("p", { class: "fuente", text: "Cuando una pyme busca corredor para lo que le falta y sales recomendada, ve estos datos públicos de tu ficha en la CMF para contactarte." }),
+        contactoCorredora(f.rut, f.n),
+      ),
       el("p", {
         class: "corr-resumen",
         text:
@@ -1858,6 +2166,51 @@
       el("ul", { class: "corr-ramos" }, f.ramos.map(filaRamo)),
     );
     pintarHuecos();
+  }
+
+  // Las solicitudes que le enviaron las pymes a esta corredora. En la demo
+  // viven en este navegador: con servidor, cada una sería un correo real.
+  function bandeja(f) {
+    const mias = leerSolicitudes().filter((s) => s.rut === f.rut);
+    const caja = el(
+      "section",
+      { class: "bandeja", "aria-labelledby": "bandeja-t" },
+      el(
+        "div",
+        { class: "bandeja-cab" },
+        el("h4", { id: "bandeja-t", text: "Solicitudes de pymes" }),
+        el("span", { class: `bandeja-n${mias.length ? " hay" : ""}`, text: mias.length ? `${mias.length} ${mias.length === 1 ? "nueva" : "nuevas"}` : "Sin solicitudes" }),
+      ),
+    );
+    if (!mias.length) {
+      caja.append(
+        el("p", { text: "Cuando una pyme te elija para los seguros que le faltan y te envíe su solicitud, te llega un correo y aparece acá, con sus datos para que la contactes." }),
+      );
+    }
+    for (const s of mias) {
+      const tel = telefonoChile(s.tel);
+      caja.append(
+        el(
+          "article",
+          { class: "solicitud" },
+          el("p", { class: "solicitud-asunto", text: s.asunto }),
+          el("p", { class: "fuente", text: `Recibida el ${new Date(s.fecha).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}` }),
+          el(
+            "dl",
+            { class: "contacto-corr" },
+            el("dt", { text: "Empresa" }),
+            el("dd", { text: `${s.empresa}: ${s.rubro}, en ${s.lugar}` }),
+            el("dt", { text: "Busca" }),
+            el("dd", { text: listaHumana(s.seguros) }),
+            el("dt", { text: "Contacto" }),
+            el("dd", {}, `${s.nombre} · `, el("a", { href: `mailto:${s.correo}?subject=${encodeURIComponent(`Re: ${s.asunto}`)}`, text: s.correo }), tel ? [" · ", el("a", { href: `tel:${tel}`, text: s.tel })] : null),
+          ),
+          el("details", { class: "correo" }, el("summary", { text: "Ver el correo completo" }), el("pre", { class: "correo-cuerpo", text: s.cuerpo })),
+        ),
+      );
+    }
+    caja.append(el("p", { class: "fuente", text: "Demo: las solicitudes se simulan en este navegador. La pyme autorizó compartir sus datos contigo solo para contactarla y cotizarle." }));
+    return caja;
   }
 
   function pintarVarias(varias) {
