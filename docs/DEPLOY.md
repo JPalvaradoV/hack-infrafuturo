@@ -15,6 +15,13 @@ qué falta.
 En el escritorio no hace falta base ninguna: sin `DATABASE_URL`, la API usa
 `cache/solicitudes.sqlite3` y ahí SQLite sí persiste.
 
+## Primero: el `vercel.json` tiene que estar en `main`
+
+La pantalla de importación de Vercel lee **la rama de producción**, que es
+`main`. Si el `vercel.json` vive en una rama sin mergear, Vercel dice que *"this
+repository needs a vercel.json"* aunque el archivo exista en el repo. No es un
+problema de contenido: es de rama.
+
 ## Los tres pasos
 
 1. **Crear el Postgres.** En el panel de Vercel, Storage → Marketplace → Neon,
@@ -40,6 +47,32 @@ falta la variable y **las solicitudes se van a perder**.
 La prueba de verdad son dos navegadores distintos: enviar una solicitud en uno
 y verla en el otro con el código de la corredora. En el mismo navegador no
 prueba nada, porque el fallback local la muestra igual.
+
+## Por qué el servicio trae `installCommand`
+
+El `pyproject.toml` de la raíz declara como dependencias `core`, `mcp-server` y
+`agents`, que son **paquetes del workspace**: solo los resuelve `uv`, mirando
+`[tool.uv.workspace]`. Vercel detecta dependencias en `requirements.txt` **o en
+`pyproject.toml`**, y si elige el segundo, `pip` sale a buscar a PyPI unos
+paquetes llamados `core` y `agents` que no son los nuestros. Eso rompe el build,
+o peor: instala el paquete de otro con ese nombre.
+
+Por eso el servicio fija el comando a mano:
+
+```json
+"installCommand": "pip install -r requirements.txt"
+```
+
+`requirements.txt` trae solo lo que la API necesita para correr: FastAPI,
+Pydantic y psycopg. Probado en un venv limpio con **solo** esas tres: el sitio y
+la API responden igual.
+
+## Un solo servicio, no cuatro
+
+Vercel sugiere un servicio por paquete (`agents`, `core`, `mcp-server`). No van:
+son librerías, ninguna tiene entrypoint que Vercel pueda detectar —`agents` es
+un `__init__.py` vacío— y cada una es tiempo de build y otra forma de que falle
+el deploy. Queda **solo `app`**, que es lo único que sirve tráfico.
 
 ## Por qué el sitio lo sirve FastAPI
 
