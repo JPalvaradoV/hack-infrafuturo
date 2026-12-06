@@ -30,7 +30,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr, Field
 
+from ._clasificar import Catalogo, clasificar
+from ._clasificar import disponible as hay_modelo
+from ._clasificar import modelo as nombre_modelo
 from ._db import RAIZ, Conexion, carga, codigo_nuevo, dump, en_vercel, motor, persiste
+
+# Las llaves viven en `.env` y los scripts las cargan solos (ver CLAUDE.md). En
+# Vercel las variables vienen de la plataforma y `python-dotenv` no esta en
+# `requirements.txt`, asi que esto es opcional a proposito: sirve en el
+# escritorio y no rompe el deploy.
+try:  # pragma: no cover - depende del entorno, no de la logica
+    from dotenv import load_dotenv
+
+    load_dotenv()
+except ImportError:
+    pass
 
 app = FastAPI(title="Guia de Ruta — API", version="1.0")
 
@@ -62,6 +76,17 @@ class Corredora(BaseModel):
     rut: str = Field(min_length=3, max_length=20)
     correo: EmailStr
     codigo: str | None = None
+
+
+class PedidoClasificar(BaseModel):
+    """El relato y la lista cerrada de la que el modelo puede elegir.
+
+    El catalogo lo manda el navegador porque es el dueno de `normativa.js`.
+    Ver la explicacion larga en `_clasificar.py`.
+    """
+
+    relato: str = Field(min_length=1, max_length=4000)
+    catalogo: Catalogo
 
 
 class Solicitud(BaseModel):
@@ -250,10 +275,54 @@ def listar_solicitudes(rut: str, codigo: str) -> dict[str, Any]:
     return {"ok": True, "solicitudes": salida, "fuente": "guia-ruta/api", "as_of": ahora()}
 
 
+@app.post("/api/clasificar")
+def clasificar_relato(p: PedidoClasificar) -> dict[str, Any]:
+    """Encasilla el relato de la pyme con un modelo, sobre la lista cerrada.
+
+    **Clasifica, no redacta normativa**: devuelve etiquetas que ya existen en
+    `normativa.js`, nunca el texto de un permiso. Los permisos y seguros salen
+    despues de la base curada, con norma y fuente.
+
+    Nunca tira 500 ni 503: si falta la llave o la API no contesta, responde
+    `ok: false` con el motivo, y el navegador se queda con su deteccion por
+    palabras clave. La demo no se puede caer por esto.
+    """
+    if not hay_modelo():
+        return {
+            "ok": False,
+            "fuente": "sin_modelo",
+            "motivo": "Falta ANTHROPIC_API_KEY en el servidor: la web usa palabras clave.",
+            "as_of": ahora(),
+        }
+    try:
+        salida = clasificar(p.relato, p.catalogo)
+    except Exception as e:  # noqa: BLE001 — cualquier falla cae al fallback
+        return {
+            "ok": False,
+            "fuente": "sin_modelo",
+            "motivo": f"El modelo no contesto ({type(e).__name__}): la web usa palabras clave.",
+            "as_of": ahora(),
+        }
+    return {
+        "ok": True,
+        "fuente": "modelo",
+        "modelo": nombre_modelo(),
+        **salida,
+        "as_of": ahora(),
+    }
+
+
 @app.get("/api/entorno")
 def entorno() -> dict[str, Any]:
     """Lo que el navegador necesita saber: si hay servidor, usa servidor."""
-    return {"api": True, "persiste": persiste(), "en_vercel": en_vercel(), "as_of": ahora()}
+    return {
+        "api": True,
+        "persiste": persiste(),
+        "en_vercel": en_vercel(),
+        # Si no hay modelo, la web no pierde el viaje: encasilla con palabras clave.
+        "clasifica": hay_modelo(),
+        "as_of": ahora(),
+    }
 
 
 # ---------------------------------------------------------------------------

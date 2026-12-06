@@ -4,3 +4,7 @@
 fastapi>=0.115
 pydantic[email]>=2.9
 psycopg[binary]>=3.2
+# Lo usa /api/clasificar para encasillar el relato de la pyme por rubro. La
+# llave vive en el servidor (ANTHROPIC_API_KEY) porque no puede ir al
+# navegador. Si falta, el endpoint avisa y la web encasilla con palabras clave.
+anthropic>=0.40
