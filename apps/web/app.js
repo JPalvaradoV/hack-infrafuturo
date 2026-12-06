@@ -54,6 +54,16 @@
   const estado = {
     rubro: null,
     modos: new Set(),
+    // Señales leídas del relato (solo descriptivas) y las que la persona apagó.
+    ideas: new Set(),
+    ideasOff: new Set(),
+    // Los tipos de transporte que el relato nombró (siguen visibles aunque se apaguen).
+    // Paso opcional de licitaciones: solo se muestran si la persona lo pide y responde.
+    licit: { fase: "cerrada", vehiculos: new Set(), dronServicio: false, chileProv: "" },
+    modosVistos: new Set(),
+    // Los que puso el relato (se van si el texto deja de nombrarlos) y los que la persona apagó.
+    modosAuto: new Set(),
+    modosOff: new Set(),
     misma: true,
     region: null,
     comuna: null, // { cut } si está en la lista oficial; { texto } si no
@@ -401,15 +411,86 @@
     // responder a propósito: suponerlas es lo que mostraba permisos de alimentos
     // a quien nunca habló de alimentos.
     const condiciones = new Set(Object.entries(N.condiciones).filter(([, c]) => coincide(t, c.claves)).map(([id]) => id));
-    return { rubro, modos, condiciones, lugares: lugaresDelTexto(texto) };
+    const ideas = new Set(IDEAS.filter((i) => coincide(t, i.claves)).map((i) => i.id));
+    return { rubro, modos, condiciones, ideas, lugares: lugaresDelTexto(texto) };
   }
+
+
+  // Señales del negocio que se leen del relato. Son descriptivas: ayudan a
+  // confirmar que entendimos, pero NO suman permisos ni seguros, porque eso
+  // solo entra con norma verificada (ver docs/ESTADO.md).
+  const IDEAS = [
+    // transversales
+    { id: "trabajadores", n: "Con trabajadores contratados", claves: ["trabajador(es)?", "empleado(s)?", "personal\\b", "contrato(s)? de trabajo", "dependiente(s)?"] },
+    { id: "online", n: "Vende por internet", claves: ["online", "instagram", "facebook", "tienda web", "pagina web", "redes sociales", "ecommerce", "whatsapp"] },
+    { id: "comex", n: "Importa o exporta", claves: ["importa", "importacion", "exporta", "exportacion", "aduana"] },
+    { id: "unipersonal", n: "Trabajo solo o en familia", claves: ["yo solo", "yo sola", "familiar(es)?", "en familia", "unipersonal", "independiente"] },
+    { id: "temporada", n: "Con temporada alta", claves: ["temporada", "verano", "fiestas patrias", "navidad"] },
+    // transporte
+    { id: "pasajeros", n: "Transporte de pasajeros", claves: ["pasajeros", "taxi", "colectivo", "bus\\b", "minibus", "traslado de personas"] },
+    { id: "escolar", n: "Transporte escolar", claves: ["escolar", "colegio(s)?", "furgon escolar"] },
+    { id: "grua", n: "Grúa y rescate", claves: ["grua", "rescate vehicular", "remolque"] },
+    { id: "aridos", n: "Áridos y camión tolva", claves: ["aridos", "tolva", "ripio", "gravilla"] },
+    { id: "forestal", n: "Carga forestal", claves: ["forestal", "madera", "troncos", "rolliz"] },
+    { id: "fruta", n: "Carga de fruta o cosecha", claves: ["fruta", "cosecha", "uva", "cerezas"] },
+    { id: "flota", n: "Flota de varios vehículos", claves: ["flota", "mis camiones", "varios camiones", "varios vehiculos", "dos camiones", "tres camiones"] },
+    { id: "ruralruta", n: "Rutas rurales o de montaña", claves: ["cordillera", "camino rural", "caminos de tierra", "ruta rural", "precordillera"] },
+    { id: "mineria", n: "Servicio a minería", claves: ["mineria", "minera", "faena minera"] },
+    // construcción
+    { id: "obramenor", n: "Obras menores y ampliaciones", claves: ["obra menor", "obras menores", "ampliacion", "ampliaciones"] },
+    { id: "remodelacion", n: "Remodelaciones", claves: ["remodelacion", "remodelaciones", "remodelar"] },
+    { id: "contratista", n: "Maestro o contratista", claves: ["maestro", "contratista", "albanil", "constructor"] },
+    { id: "altura", n: "Trabajo en altura", claves: ["altura", "andamio(s)?", "techumbre", "techos"] },
+    { id: "maquinaria", n: "Maquinaria pesada", claves: ["retroexcavadora", "excavadora", "bulldozer", "maquinaria pesada", "motoniveladora"] },
+    { id: "electrico", n: "Instalaciones eléctricas", claves: ["electric(o|a|idad)", "instalador electrico", "tableros"] },
+    { id: "gasfiteria", n: "Gasfitería y sanitarias", claves: ["gasfiter", "sanitari(o|a)s?", "plomer"] },
+    { id: "subcontrato", n: "Trabaja como subcontratista", claves: ["subcontrat", "subcontrato"] },
+    // comercio
+    { id: "local", n: "Local o tienda a la calle", claves: ["local\\b", "tienda\\b", "almacen", "minimarket", "kiosco", "negocio de barrio"] },
+    { id: "feria", n: "Feria o venta ambulante", claves: ["feria", "ambulante", "puesto\\b", "mercado persa"] },
+    { id: "reventa", n: "Reventa de productos", claves: ["reventa", "revendo", "distribuidor", "mayorista"] },
+    // gastronomía
+    { id: "foodtruck", n: "Food truck o carro", claves: ["food truck", "foodtruck", "carro de comida", "carrito"] },
+    { id: "alcohol", n: "Venta de alcohol", claves: ["alcohol", "cerveza", "vino\\b", "pub\\b", "botilleria", "bar\\b"] },
+    { id: "eventos", n: "Eventos y banquetería", claves: ["evento(s)?", "banquete", "banqueteria", "catering", "matrimonios"] },
+    { id: "produccion", n: "Cocina de producción", claves: ["pasteleria", "panaderia", "pastelero", "cocina de produccion", "conservas"] },
+    // agro
+    { id: "frutales", n: "Frutales y huertos", claves: ["frutal(es)?", "huerto", "cerezo(s)?", "palto(s)?", "manzano(s)?", "arandano(s)?"] },
+    { id: "ganaderia", n: "Ganadería", claves: ["ganado", "vacuno(s)?", "ovino(s)?", "cerdos", "vacas", "ovejas"] },
+    { id: "riego", n: "Riego y derechos de agua", claves: ["riego", "pozo\\b", "derechos de agua", "regante"] },
+    { id: "apicola", n: "Apicultura", claves: ["apicol", "abejas", "miel\\b", "colmenas"] },
+    { id: "tractor", n: "Maquinaria agrícola", claves: ["tractor(es)?", "cosechadora", "maquinaria agricola"] },
+    // pesca y acuicultura
+    { id: "bote", n: "Embarcación artesanal", claves: ["bote\\b", "lancha", "embarcacion", "pescador"] },
+    { id: "cultivo", n: "Centro de cultivo", claves: ["centro de cultivo", "salmon", "mitilicultura", "choritos", "mejillon"] },
+    { id: "algas", n: "Recolección de algas u orilla", claves: ["alga(s)?\\b", "luga\\b", "recolector de orilla", "buzo mariscador"] },
+    // manufactura
+    { id: "taller", n: "Taller o maestranza", claves: ["taller\\b", "maestranza", "soldadura", "torno\\b"] },
+    { id: "textil", n: "Textil y confección", claves: ["costura", "confeccion", "textil", "ropa\\b", "bordado"] },
+    { id: "carpinteria", n: "Carpintería y muebles", claves: ["carpinter", "muebles", "ebanister"] },
+    { id: "elabora", n: "Elabora alimentos para vender", claves: ["elaboro", "elaboramos", "mermelada", "dulces", "embutidos", "quesos"] },
+    // turismo
+    { id: "alojamiento", n: "Alojamiento o cabañas", claves: ["cabana(s)?", "hostal", "hospedaje", "hotel\\b", "camping", "residencial"] },
+    { id: "tours", n: "Tours y excursiones", claves: ["tour(s)?\\b", "excursion(es)?", "guia turistico", "trekking", "senderismo"] },
+    { id: "aventura", n: "Actividades de aventura", claves: ["rafting", "kayak", "cabalgata(s)?", "parapente", "canopy", "aventura"] },
+    // servicios
+    { id: "software", n: "Software o tecnología", claves: ["software", "aplicacion web", "desarrollo web", "programacion", "tecnologia"] },
+    { id: "consultoria", n: "Consultoría o asesorías", claves: ["consultor", "consultoria", "asesoria(s)?", "asesor\\b"] },
+    { id: "datos", n: "Maneja datos de clientes", claves: ["base de datos", "datos personales", "datos de clientes", "crm\\b"] },
+    { id: "remoto", n: "Trabajo remoto", claves: ["remoto", "teletrabajo", "a distancia"] },
+    // salud y cuidado
+    { id: "pacientes", n: "Atención de pacientes", claves: ["paciente(s)?", "kinesiolog", "psicolog", "consulta medica", "dentista", "nutricionista"] },
+    { id: "estetica", n: "Estética y peluquería", claves: ["estetica", "peluquer", "manicure", "masajes", "barberia", "spa\\b"] },
+    { id: "adultomayor", n: "Cuidado de adultos mayores", claves: ["adulto(s)? mayor(es)?", "geriatr", "hogar de ancianos", "cuidador(a)?"] },
+    { id: "farmacia", n: "Medicamentos o farmacia", claves: ["farmacia", "medicamento(s)?", "botiquin"] },
+  ];
+  const ideaPorId = Object.fromEntries(IDEAS.map((i) => [i.id, i]));
 
   // ---------- formulario ----------
   const form = $("#consulta");
   const relato = $("#relato");
   const selRegion = $("#region");
   const grilla = $("#rubros");
-  const chips = $("#modos");
   const error = $("#error");
 
   for (const r of REGIONES) selRegion.append(el("option", { value: r.c, text: r.n }));
@@ -429,24 +510,6 @@
     grilla.append(b);
   }
 
-  for (const [id, m] of Object.entries(N.modos)) {
-    chips.append(
-      el("button", {
-        type: "button",
-        class: "chip",
-        "data-modo": id,
-        "aria-pressed": "false",
-        title: m.d,
-        text: m.n,
-        onclick: () => {
-          estado.modos.has(id) ? estado.modos.delete(id) : estado.modos.add(id);
-          pintarChips();
-          guardar();
-        },
-      }),
-    );
-  }
-
   function elegirRubro(id, animar = false) {
     estado.rubro = id;
     guardar();
@@ -460,22 +523,12 @@
       $("#mapa-rubro").value = id;
       construirMapa();
     }
-    const bloque = $("#modos-bloque");
-    const mostrar = id === "transporte";
-    if (bloque.hidden === mostrar) {
-      bloque.hidden = !mostrar;
-      if (mostrar && motion && !sinMovimiento) motion.animate(bloque, { opacity: [0, 1], y: [-6, 0] }, { duration: 0.25 });
-    }
+    pintarIdeas();
   }
 
+  // Los tipos de transporte viven en la misma lista que las demás señales.
   function pintarChips(nuevos = new Set()) {
-    for (const b of chips.children) {
-      const on = estado.modos.has(b.dataset.modo);
-      b.setAttribute("aria-pressed", String(on));
-      if (on && nuevos.has(b.dataset.modo) && motion && !sinMovimiento) {
-        motion.animate(b, { scale: [0.85, 1.06, 1] }, { duration: 0.35 });
-      }
-    }
+    pintarIdeas(new Set([...nuevos].map((m) => `m:${m}`)));
   }
 
   // ---------- ¿dónde está tu empresa? ----------
@@ -693,6 +746,60 @@
     }
   });
 
+  // "Lo que entendimos" parte vacío. Todo lo que aparece sale del relato: los
+  // tipos de transporte (fletes, última milla…) y las demás señales. Tocar un
+  // chip lo apaga o lo vuelve a prender, y el relato no pisa lo que apagó la persona.
+  function pintarIdeas(nuevas = new Set()) {
+    const cont = $("#ideas");
+    const items = [
+      ...Object.keys(N.modos)
+        .filter((id) => estado.modosVistos.has(id) || estado.modos.has(id))
+        .map((id) => ({ k: `m:${id}`, n: N.modos[id].n, d: N.modos[id].d, on: estado.modos.has(id), alternar: () => {
+          if (estado.modos.has(id)) {
+            estado.modos.delete(id);
+            estado.modosAuto.delete(id);
+            estado.modosOff.add(id);
+          } else {
+            estado.modos.add(id);
+            estado.modosOff.delete(id);
+          }
+        } })),
+      ...IDEAS.filter((i) => estado.ideas.has(i.id)).map((i) => ({
+        k: `i:${i.id}`,
+        n: i.n,
+        d: "",
+        on: !estado.ideasOff.has(i.id),
+        alternar: () => (estado.ideasOff.has(i.id) ? estado.ideasOff.delete(i.id) : estado.ideasOff.add(i.id)),
+      })),
+    ];
+    const vacio = $("#ideas-vacio");
+    vacio.hidden = items.length > 0;
+    vacio.textContent =
+      estado.rubro === "transporte"
+        ? "Todavía no hay nada. Cuéntanos qué transportas arriba (fletes, reparto, carga mayor, internacional, drones…) y aquí aparece lo que entendimos."
+        : "Todavía no hay nada. Cuéntanos tu negocio arriba y aquí aparece lo que entendimos.";
+    $("#ideas-nota").hidden = items.length === 0;
+    cont.replaceChildren(
+      ...items.map((it) => {
+        const b = el("button", {
+          type: "button",
+          class: "chip",
+          "data-idea": it.k,
+          "aria-pressed": String(it.on),
+          title: it.d,
+          text: it.n,
+          onclick: () => {
+            it.alternar();
+            pintarIdeas();
+            guardar();
+          },
+        });
+        if (nuevas.has(it.k) && motion && !sinMovimiento) motion.animate(b, { opacity: [0, 1], scale: [0.85, 1.05, 1] }, { duration: 0.35 });
+        return b;
+      }),
+    );
+  }
+
   // ---------- el relato ----------
   let espera;
   relato.addEventListener("input", () => {
@@ -702,11 +809,27 @@
 
   // Lo leído del relato se rehace en cada cambio; lo que tocó la persona se respeta.
   function aplicarRelato(texto) {
-    const { rubro, modos, condiciones, lugares } = interpretar(texto);
+    const { rubro, modos, condiciones, ideas, lugares } = interpretar(texto);
     if (rubro && rubro !== estado.rubro) elegirRubro(rubro, true);
-    const nuevos = new Set([...modos].filter((m) => !estado.modos.has(m)));
-    for (const m of modos) estado.modos.add(m);
-    pintarChips(nuevos);
+    const nuevas = new Set();
+    for (const m of modos) if (!estado.modosVistos.has(m)) nuevas.add(`m:${m}`);
+    for (const i of ideas) if (!estado.ideas.has(i)) nuevas.add(`i:${i}`);
+    // Lo que el relato puso y ya no nombra, se va; lo que la persona apagó no vuelve.
+    for (const m of [...estado.modosAuto]) {
+      if (modos.has(m)) continue;
+      estado.modosAuto.delete(m);
+      estado.modos.delete(m);
+    }
+    for (const m of [...estado.modosOff]) if (!modos.has(m)) estado.modosOff.delete(m);
+    for (const m of modos) {
+      if (estado.modosOff.has(m) || estado.modos.has(m)) continue;
+      estado.modos.add(m);
+      estado.modosAuto.add(m);
+    }
+    estado.modosVistos = modos;
+    estado.ideas = ideas;
+    pintarIdeas(nuevas);
+    guardar();
 
     for (const id of Object.keys(N.condiciones)) {
       if (estado.condManual.has(id)) continue;
@@ -774,6 +897,9 @@
         JSON.stringify({
           rubro: estado.rubro,
           modos: [...estado.modos],
+          relato: relato.value,
+          ideas: [...estado.ideas],
+          ideasOff: [...estado.ideasOff],
           misma: estado.misma,
           region: estado.region,
           comuna: estado.comuna,
@@ -804,12 +930,19 @@
       .filter((l) => regionOk(l.region) && cutOk(l.cut))
       .map((l) => ({ ...nuevoLugar(l.region, l.cut, (l.roles || []).filter((r) => r in ROLES), l.origen === "relato" ? "relato" : "usuario"), manual: true }));
     for (const m of g.modos || []) if (m in N.modos) estado.modos.add(m);
+    if (typeof g.relato === "string") relato.value = g.relato;
+    estado.modosVistos = interpretar(relato.value).modos;
+    estado.modosAuto = new Set([...estado.modosVistos].filter((m) => estado.modos.has(m)));
+    estado.modosOff = new Set([...estado.modosVistos].filter((m) => !estado.modos.has(m)));
+    estado.ideas = new Set((g.ideas || []).filter((i) => i in ideaPorId));
+    estado.ideasOff = new Set((g.ideasOff || []).filter((i) => i in ideaPorId));
     estado.condiciones = {};
     estado.condManual = new Set();
     for (const [id, v] of Object.entries(g.condiciones || {})) if (id in N.condiciones && typeof v === "boolean") estado.condiciones[id] = v;
     for (const id of g.condManual || []) if (id in N.condiciones) estado.condManual.add(id);
     if (g.rubro in rubroPorId) elegirRubro(g.rubro);
     pintarChips();
+    pintarIdeas();
     pintarPerfil();
     return true;
   }
@@ -822,11 +955,17 @@
     }
     Object.assign(estado, { rubro: null, misma: true, region: null, comuna: null, lugares: [], zona: "rural", peso: 5, condiciones: {} });
     estado.modos.clear();
+    estado.ideas = new Set();
+    estado.licit = { fase: "cerrada", vehiculos: new Set(), dronServicio: false, chileProv: "" };
+    estado.modosVistos = new Set();
+    estado.modosAuto = new Set();
+    estado.modosOff = new Set();
+    estado.ideasOff.clear();
     estado.condManual.clear();
     relato.value = "";
     for (const b of grilla.children) b.setAttribute("aria-pressed", "false");
-    $("#modos-bloque").hidden = true;
     pintarChips();
+    pintarIdeas();
     pintarPerfil();
     error.hidden = true;
     $("#agregar-error").hidden = true;
@@ -841,7 +980,7 @@
     e.preventDefault();
     const faltan = [];
     if (!estado.rubro) faltan.push("a qué te dedicas (elige un área)");
-    else if (estado.rubro === "transporte" && !estado.modos.size) faltan.push("qué tipo de transporte haces");
+    else if (estado.rubro === "transporte" && !estado.modos.size) faltan.push("qué transportas (fletes, reparto, carga mayor…): cuéntalo arriba");
     if (!perfil()) faltan.push(estado.misma ? "dónde está tu empresa (elige tu región)" : "dónde está tu empresa (agrega al menos un lugar y marca qué tienes ahí)");
     if (faltan.length) {
       error.textContent = `Para armar tu ruta nos falta saber ${faltan.join(" y ")}.`;
@@ -1012,9 +1151,9 @@
     }
   }
 
-  function listaHumana(xs) {
+  function listaHumana(xs, y = "y") {
     if (xs.length <= 1) return xs.join("");
-    return `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}`;
+    return `${xs.slice(0, -1).join(", ")} ${y} ${xs.at(-1)}`;
   }
 
   function parada(titulo, bajada, ...contenido) {
@@ -1393,7 +1532,7 @@
     calcular();
     return parada(
       "Drones: dónde puedes volar",
-      el("p", { text: "Elige dónde quieres operar." }),
+      el("p", { text: "Sirve para saber si puedes volar un dron tuyo, por ejemplo para llevar repuestos a un fundo. El semáforo resume qué dice la regla chilena según dónde vuelas: verde, hay vía legal; amarillo, solo caso a caso; rojo, hoy no hay vía legal. No te ofrecemos licitaciones de drones salvo que lo pidas en el paso de licitaciones." }),
       el(
         "div",
         { class: "dron" },
@@ -1450,7 +1589,7 @@
   // Una licitacion ABIERTA: lo que importa es el plazo y que garantia te van a
   // pedir. No lleva riesgo de LicitaCheck porque ese puntaje no esta calculado
   // para las abiertas, y no se inventa.
-  function itemAbierta(l) {
+  function itemAbierta(l, motivo) {
     const p = plazo(l.cierre);
     return el(
       "li",
@@ -1463,11 +1602,14 @@
       }),
       el("span", { class: `plazo ${p.c}`, title: `Cierra el ${fechaCorta(l.cierre)}`, text: p.t }),
       el("p", { class: "lic-o", text: `${titulo(l.o || "Organismo sin dato")}. Cierra el ${fechaCorta(l.cierre)}.` }),
+      motivo ? el("p", { class: "lic-motivo", text: motivo }) : null,
       el("p", { class: "lic-g", text: garantia(l.t) }),
     );
   }
 
-  function paradaLicitaciones(rubro, P) {
+  // La lista de abiertas de un rubro y lugares. `filtrar` (solo transporte) parte
+  // lo abierto en lo que calza con el perfil, lo dudoso y lo descartado.
+  function listaLicitaciones(rubro, P, filtrar) {
     const regiones = enOrden(P.licitaciones);
     const AB = D.abiertas || { hay: false };
     const abiertasDe = (AB.por_rubro || {})[rubro.id] || {};
@@ -1483,8 +1625,11 @@
       total += grupo.total;
       totalCerradas += cerradas.total;
       const partes = [];
-      if (grupo.top.length) {
-        partes.push(el("ul", { class: "licitaciones" }, grupo.top.slice(0, porGrupo).map(itemAbierta)));
+      const g = filtrar ? filtrar(grupo.top) : { calzan: grupo.top.map((l) => ({ l })), dudosas: [], descartadas: [] };
+      if (g.calzan.length) {
+        partes.push(el("ul", { class: "licitaciones" }, g.calzan.slice(0, porGrupo).map((x) => itemAbierta(x.l, x.motivo))));
+      } else if (filtrar && grupo.top.length) {
+        partes.push(el("p", { class: "vacio", text: `Ninguna de las abiertas que bajamos en ${nombreRegion[c]} calza con lo que respondiste.` }));
       } else {
         partes.push(
           el("p", {
@@ -1493,6 +1638,26 @@
               ? `Hoy no tenemos ninguna abierta de ${minuscula(rubro.n)} en ${nombreRegion[c]}. Eso no significa que no haya: la lista que bajamos está incompleta.`
               : `Todavía no bajamos las licitaciones abiertas. Corre apps/web/scripts/fetch_abiertas.py para tenerlas.`,
           }),
+        );
+      }
+      if (g.dudosas.length) {
+        partes.push(
+          el(
+            "details",
+            { class: "otros cerradas" },
+            el("summary", { text: `${g.dudosas.length} que no pudimos entender: léelas antes de decidir` }),
+            el("ul", { class: "licitaciones" }, g.dudosas.map((x) => itemAbierta(x.l, x.motivo))),
+          ),
+        );
+      }
+      if (g.descartadas.length) {
+        partes.push(
+          el(
+            "details",
+            { class: "otros cerradas" },
+            el("summary", { text: `${g.descartadas.length} que descartamos, y por qué` }),
+            el("ul", { class: "licitaciones" }, g.descartadas.map((x) => itemAbierta(x.l, x.motivo))),
+          ),
         );
       }
       // Las cerradas son contexto, nunca una lista para postular: van plegadas,
@@ -1547,13 +1712,154 @@
       AB.hay && AB.no_leidas
         ? `La lista de abiertas está incompleta a propósito: de ${fmt.format(AB.revisadas)} licitaciones en proceso que revisamos, ${fmt.format(AB.no_leidas)} no se pudieron leer porque la API corta el paso. Lo decimos en vez de dar la lista por completa.`
         : "";
-    return parada(
-      `Licitaciones de ${minuscula(rubro.n)} abiertas ${dondeT}`,
-      el("p", { text: bajada }),
-      ...bloques.flat(),
-      aviso ? el("p", { class: "aviso-dato", text: aviso }) : null,
-      el("p", { class: "fuente nota-fuente", text: fuentes.filter(Boolean).join(" ") }),
-    );
+    return {
+      titulo: `Licitaciones de ${minuscula(rubro.n)} abiertas ${dondeT}`,
+      bajada,
+      nodos: [...bloques.flat(), aviso ? el("p", { class: "aviso-dato", text: aviso }) : null, el("p", { class: "fuente nota-fuente", text: fuentes.filter(Boolean).join(" ") })],
+    };
+  }
+
+  // ---------- licitaciones: opcionales, y solo las que calzan ----------
+  // El rubro "transporte" de las abiertas mezcla de todo: camiones aljibe,
+  // recolectores de basura, buses escolares, aeronaves, compras de vehículos.
+  // Un fletero con camión 3/4 no puede postular a casi nada de eso. Por eso no se
+  // lista nada hasta saber qué vehículos tiene, y cada licitación se lee por su
+  // nombre (las abiertas no traen más texto) con reglas simples y a la vista.
+  const VEHICULOS = [
+    { id: "camioneta", n: "Camioneta o furgón" },
+    { id: "camion34", n: "Camión 3/4 o camión chico" },
+    { id: "camioncarga", n: "Camión de carga, tracto, rampla o contenedor" },
+    { id: "aljibe", n: "Camión aljibe" },
+    { id: "recolector", n: "Camión recolector de residuos" },
+    { id: "bus", n: "Bus o minibús con conductor profesional" },
+    { id: "moto", n: "Moto o bicicleta de reparto" },
+  ];
+  const vehiculoPorId = Object.fromEntries(VEHICULOS.map((v) => [v.id, v]));
+
+  // Devuelve { tipo, req (alguno de estos vehículos), descarta (motivo fijo) , dudosa (motivo) }.
+  // Las regex usan "." donde puede ir una vocal con tilde: los datos de Mercado
+  // Público traen caracteres rotos ("CAMI�N") y deben leerse igual.
+  function clasificarLicitacion(nombre) {
+    const t = normalizar(nombre);
+    const pide = (re) => re.test(t);
+    if (pide(/dron|rpas?\b|controlador de vuelo|aeronave|a.reo|avi.n|helic.ptero|\bvuelo/)) {
+      if (pide(/desarrollo|software|controlador|firmware|sistema/)) return { tipo: "software", descarta: "Es desarrollo de software de vuelo: no es transporte ni volar un dron." };
+      if (pide(/ambulancia|paciente/)) return { tipo: "aereo", descarta: "Es transporte aéreo de pacientes: pide aeronave habilitada." };
+      if (pide(/dron|rpas?\b/)) return { tipo: "dron", req: ["dronServicio"] };
+      return { tipo: "aereo", descarta: "Es transporte o servicio aéreo: no corresponde a un servicio de carga por camino." };
+    }
+    if (pide(/(adquisici.n|compra|suministro)/) && pide(/(cami.n|veh.culo|ambulancia|furg.n|camioneta|\bbus\b|minib.s)/) && !pide(/servicio|arriendo/))
+      return { tipo: "compra", descarta: "Es una compra de vehículo: se licita para comprar uno, no para contratar transporte." };
+    if (pide(/concesi.n|aparcadero|estacionamiento/)) return { tipo: "concesion", descarta: "Es una concesión de un espacio, no un servicio de transporte." };
+    if (pide(/satelital|se.al satelital|inform.tica|software/)) return { tipo: "tecnologia", descarta: "No es transporte de carga: es un servicio de telecomunicaciones o tecnología." };
+    if (pide(/plataforma digital/)) return { tipo: "plataforma", dudosa: "Mezcla una plataforma digital con distribución de productos: pide más que un camión." };
+    if (pide(/aljibe/)) return { tipo: "aljibe", req: ["aljibe"] };
+    if (pide(/residuo|recolect|basura|carga trasera|\baseo\b/)) return { tipo: "residuos", req: ["recolector"] };
+    if (pide(/ambulancia|paciente|sanitari/)) return { tipo: "sanitario", descarta: "Pide ambulancia o un vehículo sanitario habilitado." };
+    if (pide(/arriendo|arrendar|alquiler/)) {
+      const req = [];
+      if (pide(/cami.n/)) req.push("camion34", "camioncarga");
+      if (pide(/camioneta|furg.n|veh.culo/)) req.push("camioneta");
+      if (pide(/minib.s|\bbus\b|buses/)) req.push("bus");
+      return { tipo: "arriendo", req: req.length ? req : ["camioneta"] };
+    }
+    if (pide(/escolar|movilizaci.n|pasajeros|funcionarios|traslado de personas/)) return { tipo: "pasajeros", req: ["bus"] };
+    if (pide(/courier|encomienda|reparto|distribuci.n|log.stica/)) return { tipo: "courier", req: ["camioneta", "moto", "camion34"] };
+    if (pide(/flete|mudanza|transporte de carga|\bcarga\b|contenedor|container|cami.n/)) return { tipo: "carga", req: ["camion34", "camioncarga"] };
+    return { tipo: "otro", dudosa: "No pudimos entender de qué trata el servicio: léela antes de decidir." };
+  }
+
+  const nombresVehiculos = (ids) => listaHumana(ids.filter((i) => i in vehiculoPorId).map((i) => minuscula(vehiculoPorId[i].n)), "o");
+
+  function filtrarTransporte(top) {
+    const L = estado.licit;
+    const salida = { calzan: [], dudosas: [], descartadas: [] };
+    for (const l of top) {
+      const k = clasificarLicitacion(l.n);
+      if (k.descarta) salida.descartadas.push({ l, motivo: k.descarta });
+      else if (k.dudosa) salida.dudosas.push({ l, motivo: k.dudosa });
+      else if (k.req[0] === "dronServicio") {
+        if (L.dronServicio) salida.dudosas.push({ l, motivo: "Es un servicio con drones, y dijiste que quieres ofrecerlo: confirma en las bases qué exigen." });
+        else salida.descartadas.push({ l, motivo: "Es un servicio con drones. Dijiste que solo quieres usar uno propio, así que no te la ofrecemos." });
+      } else {
+        const tengo = k.req.filter((r) => L.vehiculos.has(r));
+        if (tengo.length) salida.calzan.push({ l, motivo: `Calza: pide ${nombresVehiculos(k.req)} y tú marcaste ${nombresVehiculos(tengo)}.` });
+        else salida.descartadas.push({ l, motivo: `No calza: pide ${nombresVehiculos(k.req)} y no marcaste ninguno.` });
+      }
+    }
+    return salida;
+  }
+
+  // Lo que dijo la persona en el relato, para pre-marcar (siempre editable).
+  function vehiculosDelRelato() {
+    const t = ` ${normalizar(relato.value)} `;
+    const out = new Set();
+    if (/\b(camioneta|furgon)/.test(t)) out.add("camioneta");
+    if (/aljibe/.test(t)) out.add("aljibe");
+    if (/\b(rampla|tracto|contenedor|container)/.test(t)) out.add("camioncarga");
+    if (/3\/4|tres cuartos|camion chico/.test(t)) out.add("camion34");
+    if (/\b(bus|minibus)\b/.test(t)) out.add("bus");
+    if (/\b(moto|bicicleta)\b/.test(t)) out.add("moto");
+    return out;
+  }
+
+  function paradaLicitaciones(rubro, P) {
+    const L = estado.licit;
+    const esTransporte = rubro.id === "transporte";
+    const cuerpo = el("div", { class: "lic-paso" });
+    const titulo = `Licitaciones de ${minuscula(rubro.n)} abiertas`;
+    const li = parada(titulo, el("p", { text: "Opcional." }), cuerpo);
+    const bajada = li.querySelector(".parada-cab");
+
+    const poner = (texto, ...nodos) => {
+      bajada.querySelector("p").textContent = texto;
+      cuerpo.replaceChildren(...nodos.flat().filter(Boolean));
+    };
+
+    const pintar = () => {
+      if (L.fase === "cerrada") {
+        poner(
+          "Opcional: antes de mostrarte licitaciones necesitamos saber qué ofreces de verdad.",
+          el("p", { class: "lic-intro", text: esTransporte ? "Hoy lo abierto en transporte mezcla camiones aljibe, recolectores de basura, buses escolares, aeronaves y compras de vehículos. Si solo haces fletes, la mayoría no es para ti. Respondes unas preguntas y te mostramos solo lo que calza." : "Para este rubro solo podemos filtrar por rubro y región, no por lo que ofreces. Úsalo como orientación y lee las bases." }),
+          el("div", { class: "lic-acciones" }, el("button", { type: "button", class: "btn-primario", text: "Sí, ver cuáles calzan conmigo", onclick: () => { L.fase = esTransporte ? "preguntas" : "lista"; if (esTransporte && !L.vehiculos.size) vehiculosDelRelato().forEach((v) => L.vehiculos.add(v)); pintar(); } })),
+        );
+        return;
+      }
+      if (L.fase === "preguntas") {
+        const chips = el("div", { class: "chips", role: "group", "aria-label": "Vehículos que tienes" });
+        const pintarChips2 = () => { for (const b of chips.children) b.setAttribute("aria-pressed", String(L.vehiculos.has(b.dataset.v))); };
+        for (const v of VEHICULOS) chips.append(el("button", { type: "button", class: "chip", "data-v": v.id, "aria-pressed": "false", text: v.n, onclick: () => { L.vehiculos.has(v.id) ? L.vehiculos.delete(v.id) : L.vehiculos.add(v.id); pintarChips2(); } }));
+        pintarChips2();
+        const dron = el("button", { type: "button", class: "chip", "aria-pressed": String(L.dronServicio), text: "Quiero ofrecer servicios con drones al Estado", onclick: (e) => { L.dronServicio = !L.dronServicio; e.currentTarget.setAttribute("aria-pressed", String(L.dronServicio)); } });
+        const sel = el("select", { id: "lic-chile", onchange: (e) => { L.chileProv = e.target.value; } }, el("option", { value: "", text: "Elige" }), el("option", { value: "si", text: "Sí, estoy inscrito" }), el("option", { value: "no", text: "No" }), el("option", { value: "nose", text: "No sé qué es" }));
+        sel.value = L.chileProv;
+        poner(
+          "Tres preguntas rápidas para no ofrecerte lo que no puedes cumplir.",
+          el("p", { class: "etq etq-chica", text: "¿Con qué vehículos cuentas hoy? Marca solo los que tienes." }),
+          chips,
+          el("p", { class: "etq etq-chica", text: "¿Los drones son un negocio para ti?" }),
+          el("div", { class: "chips" }, dron),
+          el("p", { class: "nota", text: "Si solo quieres usar un dron propio, por ejemplo para llevar repuestos a tu fundo, déjalo sin marcar: no te ofrecemos servicios de drones." }),
+          el("label", { class: "etq etq-chica", for: "lic-chile", text: "¿Estás inscrito en ChileProveedores?" }),
+          sel,
+          el("div", { class: "lic-acciones" }, el("button", { type: "button", class: "btn-primario", text: "Ver las que calzan", onclick: () => { L.fase = "lista"; pintar(); } }), el("button", { type: "button", class: "btn-link", text: "Ahora no", onclick: () => { L.fase = "cerrada"; pintar(); } })),
+        );
+        return;
+      }
+      // fase lista
+      const r = listaLicitaciones(rubro, P, esTransporte ? filtrarTransporte : null);
+      const cab = el("div", { class: "lic-acciones" }, esTransporte ? el("button", { type: "button", class: "btn-link", text: "Cambiar mis respuestas", onclick: () => { L.fase = "preguntas"; pintar(); } }) : null, el("button", { type: "button", class: "btn-link", text: "Ocultar licitaciones", onclick: () => { L.fase = "cerrada"; pintar(); } }));
+      const postular = el(
+        "details",
+        { class: "otros" },
+        el("summary", { text: "Cómo se postula" }),
+        el("p", { class: "papel-d", text: "Cada licitación te lleva a su ficha en Mercado Público, donde están las bases, los plazos y las garantías. Para ofertar necesitas inicio de actividades (está en tus papeles) y estar inscrito en ChileProveedores; si dijiste que no lo estás, ese es el primer paso." }),
+        el("p", { class: "fuente" }, "Inscripción: ", el("a", { href: "https://www.chileproveedores.cl", target: "_blank", rel: "noopener", text: "ChileProveedores" }), ". Fuente secundaria: confírmalo en las bases de cada licitación."),
+      );
+      poner(esTransporte ? "Filtramos lo abierto con lo que respondiste: arriba va lo que calza, y lo dudoso o descartado queda plegado con su motivo. La lista que bajamos puede estar incompleta." : r.bajada, cab, ...r.nodos, postular);
+    };
+    pintar();
+    return li;
   }
 
   function itemLicitacion(l) {
@@ -1719,6 +2025,7 @@
     btn.hidden = !v;
     btn.textContent = corr ? "Soy una pyme" : "Soy un corredor";
     btn.setAttribute("aria-label", corr ? "Cambiar a la vista de pyme" : "Cambiar a la vista de corredor");
+    if (!v) $("#resultado").hidden = true;
     if (corr) {
       $("#resultado").hidden = true;
       pintarCorredor();
@@ -1985,6 +2292,21 @@
   $("#soy-pyme").addEventListener("click", () => mostrarLado("pyme", { foco: true }));
   $("#soy-corredor").addEventListener("click", () => mostrarLado("corredor", { foco: true }));
   $("#cambiar-lado").addEventListener("click", () => mostrarLado(lado === "corredor" ? "pyme" : "corredor", { foco: true }));
+  // El logo vuelve a la puerta: "¿eres una pyme o un corredor?". Se olvida el
+  // lado guardado para que recargar la pagina no te devuelva a la vista anterior.
+  $(".marca").addEventListener("click", (e) => {
+    e.preventDefault();
+    try {
+      localStorage.removeItem(LLAVE_LADO);
+    } catch (err) {
+      /* sin localStorage: funciona igual */
+    }
+    mostrarLado(null);
+    const h = $("#puerta-t");
+    h.setAttribute("tabindex", "-1");
+    h.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: sinMovimiento ? "auto" : "smooth" });
+  });
   $("#corr-ver").addEventListener("click", verCorredora);
   $("#corr-nombre").addEventListener("keydown", (e) => {
     if (e.key === "Enter") {

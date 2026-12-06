@@ -19,6 +19,8 @@
 
 - [dom 06-dic] JP datos de licitaciones refrescados: 587 abiertas vigentes (de 4.948 candidatas revisadas, 20 que la API no dejó leer), clasificadas 587 de 587 por Inkling 2 Mini. La primera cierra el 7 de diciembre, así que hay que volver a correr los tres scripts antes de la demo. `fetch_abiertas.py` ahora avisa cómo va cada 100 candidatas, con flush: antes la salida redirigida se quedaba en memoria y la corrida parecía colgada por 20 minutos
 
+- [dom 06-dic] Martin apps/web con identidad nueva (tipografía Source Serif 4 y Source Sans 3; paleta azul noche, rojo sello y crema; tabla de cobertura con terracota en "sin especialista"), el logo vuelve a la puerta pyme/corredor, "Lo que entendimos" parte vacío y se llena desde el relato (tipos de transporte y 55 señales descriptivas), y las licitaciones pasan a ser **opcionales**: se pregunta qué vehículos tiene y se descarta con motivo lo que no puede cumplir (aljibe, recolector, escolar, compras de vehículos, aeronaves, desarrollo de software de vuelo); los drones solo se ofrecen si pide servicios con drones. Se agregan `PRODUCT.md` y `.impeccable/config.json` (Impeccable); la skill y sus agentes quedan fuera del repo a propósito
+
 ## En curso
 -
 
