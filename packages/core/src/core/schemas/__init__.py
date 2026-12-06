@@ -1,4 +1,4 @@
-"""Contrato de datos compartido. Ver licitacion.py."""
+"""Contrato de datos compartido. Ver licitacion.py y pyme.py."""
 
 from core.schemas.licitacion import (
     PESOS_FLAGS,
@@ -13,17 +13,45 @@ from core.schemas.licitacion import (
     Stats,
     nivel_de_riesgo,
 )
+from core.schemas.pyme import (
+    FRAGMENTOS_PROHIBIDOS,
+    NOMBRES_REGION,
+    PESOS_PUNTAJE,
+    ConFuente,
+    Corredor,
+    Norma,
+    Obligatoriedad,
+    Permiso,
+    PuntajeRamo,
+    Region,
+    Rubro,
+    Seguro,
+    Verificacion,
+)
 
 __all__ = [
+    "FRAGMENTOS_PROHIBIDOS",
+    "NOMBRES_REGION",
     "PESOS_FLAGS",
+    "PESOS_PUNTAJE",
     "UMBRALES_RIESGO",
+    "ConFuente",
     "Conteo",
+    "Corredor",
     "Documento",
     "GraphData",
     "Licitacion",
     "NivelRiesgo",
+    "Norma",
+    "Obligatoriedad",
     "Organismo",
+    "Permiso",
+    "PuntajeRamo",
     "RedFlag",
+    "Region",
+    "Rubro",
+    "Seguro",
     "Stats",
+    "Verificacion",
     "nivel_de_riesgo",
 ]

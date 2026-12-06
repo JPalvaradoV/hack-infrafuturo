@@ -1,4 +1,24 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contrato de datos — Hack Infra Futuro 2026",
+  "description": "Tipos que packages/core entrega al resto del proyecto. GraphData describe las licitaciones publicas ya scoreadas; Permiso, Seguro, Corredor y PuntajeRamo describen lo que una pyme de logistica necesita para operar legalmente y a quien conviene derivarla. Los cuatro modelos del pivote llevan fuente_url, as_of y verificacion obligatorios.",
+  "modelos": {
+    "GraphData": {
+      "$ref": "#/$defs/GraphData"
+    },
+    "Permiso": {
+      "$ref": "#/$defs/Permiso"
+    },
+    "Seguro": {
+      "$ref": "#/$defs/Seguro"
+    },
+    "Corredor": {
+      "$ref": "#/$defs/Corredor"
+    },
+    "PuntajeRamo": {
+      "$ref": "#/$defs/PuntajeRamo"
+    }
+  },
   "$defs": {
     "Conteo": {
       "properties": {
@@ -16,6 +36,133 @@
         "count"
       ],
       "title": "Conteo",
+      "type": "object"
+    },
+    "Corredor": {
+      "description": "Un corredor de seguros inscrito en el registro de la CMF.\n\nEjemplo real: IM&A Corredores de Seguros Limitada, RUT 76.892.710, Temuco,\nregion 9, inscrita el 13/09/2007.\n\nDerivamos a corredores inscritos; no intermediamos ni cotizamos polizas.\nEs el encuadre del DFL 251 que nos deja operar sin estar inscritos como\ncorredora. Ver docs/DECISION-PIVOTE.md.",
+      "properties": {
+        "fuente_url": {
+          "description": "URL exacta de donde salio el dato",
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Fuente Url",
+          "type": "string"
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fecha de consulta de la fuente (ISO 8601)",
+          "title": "As Of"
+        },
+        "verificacion": {
+          "$ref": "#/$defs/Verificacion",
+          "description": "Que tan firme es el dato. Ver Verificacion"
+        },
+        "rut": {
+          "description": "Cuerpo del RUT sin puntos ni digito verificador. Ej: '76892710'",
+          "title": "Rut",
+          "type": "string"
+        },
+        "razon_social": {
+          "title": "Razon Social",
+          "type": "string"
+        },
+        "comuna": {
+          "description": "Como la escribe la CMF, sin corregir. Ver _comuna_cruda",
+          "title": "Comuna",
+          "type": "string"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Region"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Codigo de region de la casa matriz. None solo para la unica ficha de la CMF que viene sin region (verificado en inv-9). Es obligatorio pasarlo, aunque sea None"
+        },
+        "telefono": {
+          "default": "",
+          "description": "Como lo publica la CMF, sin normalizar",
+          "title": "Telefono",
+          "type": "string"
+        },
+        "fecha_nombramiento": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fecha del documento de nombramiento, que la CMF usa como proxy de la fecha de inscripcion. Alimenta el componente de trayectoria del puntaje",
+          "title": "Fecha Nombramiento"
+        },
+        "vigencia": {
+          "default": "",
+          "description": "Texto literal de la CMF. Ej: 'Corredor No Previs. Con Registro Vigente'. Solo separa previsional de no previsional",
+          "title": "Vigencia",
+          "type": "string"
+        },
+        "suscriptor": {
+          "default": false,
+          "description": "Si paga la suscripcion de la plataforma. **Es solo un rotulo para la interfaz.** Vive en Corredor, lejos de PuntajeRamo, y no puede entrar al calculo del puntaje por ningun camino. Ver el invariante de PuntajeRamo",
+          "title": "Suscriptor",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "fuente_url",
+        "as_of",
+        "verificacion",
+        "rut",
+        "razon_social",
+        "comuna",
+        "region"
+      ],
+      "title": "Corredor",
+      "type": "object"
+    },
+    "GraphData": {
+      "description": "Payload completo que consume la web. Equivale a data/graph_data.json.",
+      "properties": {
+        "licitaciones": {
+          "items": {
+            "$ref": "#/$defs/Licitacion"
+          },
+          "title": "Licitaciones",
+          "type": "array"
+        },
+        "organismos": {
+          "items": {
+            "$ref": "#/$defs/Organismo"
+          },
+          "title": "Organismos",
+          "type": "array"
+        },
+        "stats": {
+          "$ref": "#/$defs/Stats"
+        }
+      },
+      "required": [
+        "licitaciones",
+        "organismos",
+        "stats"
+      ],
+      "title": "GraphData",
       "type": "object"
     },
     "Licitacion": {
@@ -175,6 +322,53 @@
       "title": "NivelRiesgo",
       "type": "string"
     },
+    "Norma": {
+      "description": "La norma que respalda un permiso o un seguro, con articulo citable.",
+      "properties": {
+        "nombre": {
+          "description": "Ej: 'Codigo Tributario', 'Ley 18.490', 'DS 977/1996 MINSAL'",
+          "title": "Nombre",
+          "type": "string"
+        },
+        "articulo": {
+          "default": "",
+          "description": "Ej: 'art. 97 N°17', 'art. 152 quinquies F letra c)'",
+          "title": "Articulo",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Texto de la norma, si lo tenemos",
+          "title": "Url"
+        }
+      },
+      "required": [
+        "nombre"
+      ],
+      "title": "Norma",
+      "type": "object"
+    },
+    "Obligatoriedad": {
+      "description": "Si la ley lo exige, si solo lo recomendamos, o si no pudimos determinarlo.",
+      "enum": [
+        "obligatorio",
+        "recomendado",
+        "no_determinado"
+      ],
+      "title": "Obligatoriedad",
+      "type": "string"
+    },
     "Organismo": {
       "properties": {
         "id": {
@@ -220,6 +414,236 @@
       "title": "Organismo",
       "type": "object"
     },
+    "Permiso": {
+      "description": "Un permiso, habilitacion o tramite que la ley exige para operar en un rubro.\n\nEjemplo real (inv-6, [CONFIRMADO]): la autorizacion sanitaria del vehiculo\nque transporta alimentos, que da la SEREMI de Salud del domicilio del\npropietario, art. 68 del DS 977/1996 MINSAL, vigencia de 3 anos.",
+      "properties": {
+        "fuente_url": {
+          "description": "URL exacta de donde salio el dato",
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Fuente Url",
+          "type": "string"
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fecha de consulta de la fuente (ISO 8601)",
+          "title": "As Of"
+        },
+        "verificacion": {
+          "$ref": "#/$defs/Verificacion",
+          "description": "Que tan firme es el dato. Ver Verificacion"
+        },
+        "rubro": {
+          "$ref": "#/$defs/Rubro"
+        },
+        "nombre": {
+          "description": "Ej: 'Autorización sanitaria del vehículo'",
+          "title": "Nombre",
+          "type": "string"
+        },
+        "organismo": {
+          "description": "Quien lo otorga. Ej: 'SEREMI de Salud', 'SII'",
+          "title": "Organismo",
+          "type": "string"
+        },
+        "norma": {
+          "$ref": "#/$defs/Norma",
+          "description": "La norma que lo exige, con articulo"
+        },
+        "costo_clp": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Costo en pesos, si es un monto fijo",
+          "title": "Costo Clp"
+        },
+        "costo_uf": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Costo en UF, si esta fijado en UF",
+          "title": "Costo Uf"
+        },
+        "costo_descripcion": {
+          "default": "",
+          "description": "Para lo que no es un numero: 'gratuito', 'depende del avalúo'. Obligatorio si no hay costo_clp ni costo_uf",
+          "title": "Costo Descripcion",
+          "type": "string"
+        },
+        "plazo_dias": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dias habiles estimados para obtenerlo; None si no esta publicado",
+          "title": "Plazo Dias"
+        },
+        "vigencia_meses": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Meses de vigencia; None si es indefinida o no esta publicada",
+          "title": "Vigencia Meses"
+        },
+        "vigencia_descripcion": {
+          "default": "",
+          "description": "Ej: 'indefinida mientras no cambie el giro', 'se renueva en marzo'",
+          "title": "Vigencia Descripcion",
+          "type": "string"
+        },
+        "varia_por_comuna": {
+          "description": "True si el costo, el plazo o el tramite cambian segun la comuna. Es la senal territorial del modelo: obliga a la interfaz a no dar un dato nacional como si fuera local",
+          "title": "Varia Por Comuna",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "fuente_url",
+        "as_of",
+        "verificacion",
+        "rubro",
+        "nombre",
+        "organismo",
+        "norma",
+        "varia_por_comuna"
+      ],
+      "title": "Permiso",
+      "type": "object"
+    },
+    "PuntajeRamo": {
+      "additionalProperties": false,
+      "description": "Cuanto sabe un corredor de un ramo, medido con datos publicos de la CMF.\n\n**INVARIANTE: el pago del corredor no altera el puntaje.** El corredor\npaga por aparecer en una region y un ramo, nunca por posicion. Si alguna\nvez un campo de suscripcion entra al calculo, **es un bug**, no una\ndecision de producto. Es la defensa contra la objecion mas obvia del\njurado y esta sostenida por tres candados en este modelo:\n\n1. `extra=\"forbid\"`: no se puede colar un campo nuevo tipo `suscriptor`.\n2. `componentes` rechaza cualquier clave con nombre de pago\n   (`FRAGMENTOS_PROHIBIDOS`).\n3. Los componentes tienen que sumar el puntaje. Nada puede sumarse por\n   fuera de lo que la interfaz muestra.\n\n`componentes` es lo que de verdad vende: \"87 puntos\" no vale nada,\n\"87 porque intermedia M$305.910 en Transporte Terrestre y esta en tu\nregion\" es el producto. La rubrica premia explicar, no calcular.\n\nEjemplo real (CMF FECU corredores PJ, CTR, periodo 202512): IM&A, RUT\n76.892.710, ramo 17 Transporte Terrestre, prima intermediada M$305.910.",
+      "properties": {
+        "fuente_url": {
+          "description": "URL exacta de donde salio el dato",
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Fuente Url",
+          "type": "string"
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fecha de consulta de la fuente (ISO 8601)",
+          "title": "As Of"
+        },
+        "verificacion": {
+          "$ref": "#/$defs/Verificacion",
+          "description": "Que tan firme es el dato. Ver Verificacion"
+        },
+        "corredor_rut": {
+          "description": "Cuerpo del RUT, igual que Corredor.rut",
+          "title": "Corredor Rut",
+          "type": "string"
+        },
+        "ramo_codigo": {
+          "description": "Codigo de ramo de la CMF. Ej: 17 = Transporte Terrestre",
+          "title": "Ramo Codigo",
+          "type": "integer"
+        },
+        "ramo_nombre": {
+          "description": "Nombre del ramo tal como lo publica la CMF",
+          "title": "Ramo Nombre",
+          "type": "string"
+        },
+        "prima_intermediada": {
+          "description": "Prima intermediada en M$ (miles de pesos), como la publica la CMF. **Puede ser negativa**: la CMF reporta ajustes, y hay fichas con -3 en un ramo",
+          "title": "Prima Intermediada",
+          "type": "integer"
+        },
+        "comision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Comision del ramo en M$, si viene en el cuadro",
+          "title": "Comision"
+        },
+        "puntaje": {
+          "description": "Puntaje 0-100 del corredor en este ramo",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Puntaje",
+          "type": "number"
+        },
+        "componentes": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Codigo de componente -> aporte en puntos. Tiene que sumar `puntaje`. Las claves de referencia estan en PESOS_PUNTAJE, pero el dict acepta otras para que J3 pueda ajustar la formula sin cambiar el contrato. Lo que no acepta es una clave de pago",
+          "title": "Componentes",
+          "type": "object"
+        },
+        "periodo": {
+          "description": "Periodo del dato de la CMF, formato AAAAMM. Ej: '202512'. El dato es anual y con hasta 12 meses de rezago",
+          "title": "Periodo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fuente_url",
+        "as_of",
+        "verificacion",
+        "corredor_rut",
+        "ramo_codigo",
+        "ramo_nombre",
+        "prima_intermediada",
+        "puntaje",
+        "componentes",
+        "periodo"
+      ],
+      "title": "PuntajeRamo",
+      "type": "object"
+    },
     "RedFlag": {
       "description": "Senales de riesgo detectables sobre una licitacion.",
       "enum": [
@@ -238,6 +662,171 @@
       ],
       "title": "RedFlag",
       "type": "string"
+    },
+    "Region": {
+      "description": "Region por **codigo numerico**, no por nombre.\n\nEl CSV de la CMF (data/curated/corredores_pj_ramos_202512.csv) entrega la\nregion como numero: `9`, no `'La Araucania'`. Un enum de nombres no calzaria\ncon la fuente. Son los codigos estandar de 1 a 16.\n\nOjo, verificado en inv-9: hay fichas con region y comuna inconsistentes\n(region 7 con comuna Providencia) y una sin region. El contrato no lo\narregla; lo arregla la curaduria de J2.",
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "title": "Region",
+      "type": "integer"
+    },
+    "Rubro": {
+      "description": "Rubros del pivote. La demo cubre solo logistica terrestre; los otros dos\nexisten en el contrato para que J2 no tenga que tocarlo al expandirse.",
+      "enum": [
+        "logistica_terrestre",
+        "logistica_drones",
+        "logistica_maritima"
+      ],
+      "title": "Rubro",
+      "type": "string"
+    },
+    "Seguro": {
+      "description": "Un seguro que la pyme del rubro debe o deberia tomar.\n\nEjemplo real (inv-6, [CONFIRMADO]): el seguro de danos de los bienes\npersonales del trabajador de plataforma, cobertura minima de 50 UF,\nart. 152 quinquies F letra c) del Codigo del Trabajo.\n\n`ramos_cmf` es la bisagra con `PuntajeRamo`: conecta \"este seguro\" con\n\"quien de verdad intermedia este ramo\". El mapeo de inv-9 §9.1 tiene\nproxies imperfectos (RC del transportista usa el ramo 15, drones el 12) y\nla interfaz tiene que decirlo.",
+      "properties": {
+        "fuente_url": {
+          "description": "URL exacta de donde salio el dato",
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Fuente Url",
+          "type": "string"
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fecha de consulta de la fuente (ISO 8601)",
+          "title": "As Of"
+        },
+        "verificacion": {
+          "$ref": "#/$defs/Verificacion",
+          "description": "Que tan firme es el dato. Ver Verificacion"
+        },
+        "rubro": {
+          "$ref": "#/$defs/Rubro"
+        },
+        "nombre": {
+          "description": "Ej: 'SOAP', 'Seguro de carga y mercadería en tránsito'",
+          "title": "Nombre",
+          "type": "string"
+        },
+        "obligatoriedad": {
+          "$ref": "#/$defs/Obligatoriedad"
+        },
+        "cubre": {
+          "description": "Que cubre, en una linea legible para la pyme",
+          "title": "Cubre",
+          "type": "string"
+        },
+        "no_cubre": {
+          "default": "",
+          "description": "El hueco de cobertura, cuando lo conocemos. Ej: el SOAP cubre personas, no la carga ni los danos materiales. Explicar el hueco es la mitad del producto",
+          "title": "No Cubre",
+          "type": "string"
+        },
+        "norma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Norma"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "La norma que lo exige; None si es recomendado"
+        },
+        "monto_uf": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cobertura o prima fijada en UF",
+          "title": "Monto Uf"
+        },
+        "monto_clp": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cobertura o prima fijada en pesos",
+          "title": "Monto Clp"
+        },
+        "porcentaje": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Si la norma lo fija como porcentaje",
+          "title": "Porcentaje"
+        },
+        "monto_descripcion": {
+          "default": "",
+          "description": "Ej: 'lo fija la aseguradora según la carga'",
+          "title": "Monto Descripcion",
+          "type": "string"
+        },
+        "ramos_cmf": {
+          "description": "Codigos de ramo CMF con que se puntea al corredor para este seguro. Ver inv-9 §9.1. Ej: [17] para carga terrestre",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ramos Cmf",
+          "type": "array"
+        }
+      },
+      "required": [
+        "fuente_url",
+        "as_of",
+        "verificacion",
+        "rubro",
+        "nombre",
+        "obligatoriedad",
+        "cubre"
+      ],
+      "title": "Seguro",
+      "type": "object"
     },
     "Stats": {
       "properties": {
@@ -292,33 +881,16 @@
       ],
       "title": "Stats",
       "type": "object"
-    }
-  },
-  "description": "Payload completo que consume la web. Equivale a data/graph_data.json.",
-  "properties": {
-    "licitaciones": {
-      "items": {
-        "$ref": "#/$defs/Licitacion"
-      },
-      "title": "Licitaciones",
-      "type": "array"
     },
-    "organismos": {
-      "items": {
-        "$ref": "#/$defs/Organismo"
-      },
-      "title": "Organismos",
-      "type": "array"
-    },
-    "stats": {
-      "$ref": "#/$defs/Stats"
+    "Verificacion": {
+      "description": "Que tan firme es el dato. Hereda la convencion de evidencia de las\ninvestigaciones del pivote (docs/investigacion-pivote/).\n\nLa interfaz **tiene que mostrar la diferencia**. Un `no_confirmado`\npresentado como requisito legal es exactamente el error que nos hunde.",
+      "enum": [
+        "texto_leido",
+        "secundaria",
+        "no_confirmado"
+      ],
+      "title": "Verificacion",
+      "type": "string"
     }
-  },
-  "required": [
-    "licitaciones",
-    "organismos",
-    "stats"
-  ],
-  "title": "GraphData",
-  "type": "object"
+  }
 }

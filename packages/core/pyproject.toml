@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [project.scripts]
-contrato = "core.schemas.licitacion:main"
+contrato = "core.schemas.contrato:main"
 
 [build-system]
 requires = ["hatchling"]
