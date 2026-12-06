@@ -166,22 +166,79 @@ propio**: no podemos sostener una persona real.
 Esto es lo más importante del documento. Un jurado que pilla una de estas nos
 hunde el resto.
 
-- ❌ **"El 66% de los trabajadores de La Araucanía son informales."** Falso: la
-  tasa real está entre **35% y 38%** según la ENE del INE. **No lo uses ni
-  corregido:** es un dato prestado y discutible, y nuestro propio dato (1
-  corredora en Aysén) es más fuerte y no se puede rebatir.
+- ❌ **"El 66% de los TRABAJADORES de La Araucanía son informales."** El número
+  es correcto pero el sujeto no: son **personas microemprendedoras**, no
+  trabajadores. Dicho de la primera forma es falso y se desarma en una
+  búsqueda, porque la informalidad *laboral* de la región es ~37%. Ver la
+  forma correcta más abajo.
 - ❌ **"No hay competencia."** Existen Maxxa y Himmel (garantías), Simplee
   (seguros pyme), LicitaLAB. Lo correcto: **"nadie lo junta ni lo baja a la
   comuna"**.
 - ❌ **"Nadie filtra por comuna."** LicitaUno lo hace, con mapa.
 - ❌ **Citar el DS 250.** Está derogado; rige el **DS 661/2024**.
-- ❌ **Cualquier número de corredoras por seguro y región** dicho en voz alta
-  durante la demo. La pantalla muestra el número real; si el orador dice otro,
-  el jurado ve la contradicción en vivo. En la demo se dice *"las corredoras
-  que de verdad colocan ese seguro en la región"* y se deja hablar a la
-  pantalla.
+- ❌ **Decir "17 corredoras de transporte en La Araucanía" a secas mientras la
+  pantalla muestra 3.** Los dos números son verdad y miden cosas distintas;
+  decir solo el primero parece un error. Ver "El 17 y el 3" más abajo: bien
+  contado, es el mejor momento del pitch.
 - ❌ Porcentajes de pymes sin seguro de terceros (FEMA, Reale, PNUD): no los
   pudimos sostener.
+
+---
+
+## El 17 y el 3: el mejor momento del pitch
+
+Los dos números son verdad y miden cosas distintas:
+
+- **17** corredoras tienen inscrito el ramo *Transporte Terrestre* en La
+  Araucanía, según el registro de la CMF.
+- **3** quedan cuando miras lo que de verdad intermedian: la web aplica un
+  filtro de prima mínima de M$20.000 al año en ese ramo. Son IM&A, Marco
+  Abarzúa y Productora de Seguros Volcán.
+
+Esa distancia **es el problema del que habla el pitch**, así que no se esconde:
+se dice.
+
+> *"El registro de la CMF dice que 17 corredoras tienen el ramo de transporte
+> terrestre en La Araucanía. Cuando miras lo que de verdad intermedian, quedan
+> **3**. Esa distancia entre 17 y 3 es exactamente lo que la pyme no puede ver,
+> y es lo que nosotros calculamos."*
+
+Contado así, la pantalla **confirma** la lámina en vez de contradecirla.
+
+## La informalidad: el dato existe y es fuerte, pero el sujeto importa
+
+**66,1% de las personas microemprendedoras de La Araucanía son informales**, la
+cifra más alta del país, seguida de Tarapacá (64,3%), Atacama (61,7%) y Maule
+(60,8%). El promedio nacional es 54,2%.
+
+> Fuente: INE, *Síntesis de Resultados, VIII Encuesta de Microemprendimiento
+> (EME)*, diciembre de 2025, p. 20.
+
+El INE llama informal a quien no está registrado en el SII y además no lleva
+contabilidad que separe los gastos del negocio de los de la casa.
+
+**La trampa:** si se dice "trabajadores" en vez de "personas
+microemprendedoras", el dato pasa a ser falso —la informalidad laboral de la
+región ronda el 37%— y se desarma en una búsqueda. La palabra correcta no es
+un detalle legal: es la diferencia entre un dato sólido y uno rebatible.
+
+Forma segura de decirlo:
+
+> *"En La Araucanía, **dos de cada tres microemprendedores son informales**: la
+> cifra más alta de Chile."*
+
+## Una lámina de competencia, corta
+
+La rúbrica pone **Creatividad en 25%** y ahí es donde más fácil nos caemos. Un
+jurado que conozca el rubro va a pensar en los competidores igual; mejor
+nombrarlos nosotros primero y en nuestros términos.
+
+Existen **Maxxa** y **Himmel** (garantías), **Simplee** (seguros pyme),
+**LicitaLAB** y **LicitaUno** (licitaciones, con mapa). Ninguno es lo mismo.
+
+La frase, que no se debe suavizar ni exagerar:
+
+> *"Nadie lo junta ni lo baja a la comuna."*
 
 ---
 
@@ -193,14 +250,14 @@ va al problema y a la demo; todo lo demás es rápido.
 | # | Lámina | Qué dice | Tiempo |
 |---|---|---|---|
 | 1 | Portada | Nombre + una frase. No se lee en voz alta | 0 s |
-| 2 | El hook | El fletero: la multa y la clausura | 20 s |
+| 2 | El hook | El fletero: la multa y la clausura. Puede cerrar con los dos de cada tres microemprendedores informales | 20 s |
 | 3 | El problema | Más de mil corredoras y nadie te dice cuál sabe de tu seguro | 15 s |
 | 4 | **El hueco legal** | Art. 58 DFL 251: la CMF **puede** y **no lo hace** | 10 s |
 | 5 | La solución | Qué recibe la pyme, en una frase | 20 s |
 | 6 | **Demo en vivo** | Lámina de paso. Casi sin texto | 50 s |
 | 7 | De dónde sale el puntaje | La FECU, los 1.092, los pesos, el 0 de la suscripción | 15 s |
 | 8 | **El mapa del hueco** | 743 en Santiago, 32 en La Araucanía, 1 en Aysén | 15 s |
-| 9 | El modelo | $0 la pyme, 3 UF la corredora, pagar no sube el puntaje | 15 s |
+| 9 | El modelo + competencia | $0 la pyme, 3 UF la corredora, pagar no sube el puntaje. Y: nadie lo junta ni lo baja a la comuna | 15 s |
 | 10 | Hecho / próximo | Lo que ya corre y los tres pasos siguientes | 15 s |
 | 11 | Equipo | Una línea | 10 s |
 | 12 | Cierre | La frase + el pedido | 10 s |
@@ -280,6 +337,8 @@ Y el remate, que gana a la CMF sin pedirle nada:
 4. El **0** de la suscripción está en la misma lámina que las 3 UF.
 5. La lámina del mapa dice que es domicilio registrado, no cobertura.
 6. El cierre pide la gremial, con las veinte pymes y los cinco corredores.
+6b. Si aparece el 66,1%, dice **microemprendedores**, nunca "trabajadores".
+6c. Si aparece el 17, aparece también el 3, y en ese orden.
 7. Las 12 láminas suman 3:00 con las notas leídas en voz alta a ritmo normal.
 8. El archivo abre en PowerPoint sin fuentes rotas: si el branding usa una
    tipografía rara, deja una de respaldo declarada.
