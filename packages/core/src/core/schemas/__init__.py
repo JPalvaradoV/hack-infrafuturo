@@ -14,6 +14,9 @@ from core.schemas.licitacion import (
     nivel_de_riesgo,
 )
 from core.schemas.pyme import (
+    AREA_DE_RUBRO,
+    AREAS,
+    ARQUETIPOS_J2,
     FRAGMENTOS_PROHIBIDOS,
     NOMBRES_REGION,
     PESOS_PUNTAJE,
@@ -25,11 +28,15 @@ from core.schemas.pyme import (
     PuntajeRamo,
     Region,
     Rubro,
+    Sancion,
     Seguro,
     Verificacion,
 )
 
 __all__ = [
+    "AREAS",
+    "AREA_DE_RUBRO",
+    "ARQUETIPOS_J2",
     "FRAGMENTOS_PROHIBIDOS",
     "NOMBRES_REGION",
     "PESOS_FLAGS",
@@ -50,6 +57,7 @@ __all__ = [
     "RedFlag",
     "Region",
     "Rubro",
+    "Sancion",
     "Seguro",
     "Stats",
     "Verificacion",

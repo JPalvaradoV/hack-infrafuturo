@@ -415,6 +415,7 @@
       "type": "object"
     },
     "Permiso": {
+      "additionalProperties": false,
       "description": "Un permiso, habilitacion o tramite que la ley exige para operar en un rubro.\n\nEjemplo real (inv-6, [CONFIRMADO]): la autorizacion sanitaria del vehiculo\nque transporta alimentos, que da la SEREMI de Salud del domicilio del\npropietario, art. 68 del DS 977/1996 MINSAL, vigencia de 3 anos.",
       "properties": {
         "fuente_url": {
@@ -441,6 +442,11 @@
         "verificacion": {
           "$ref": "#/$defs/Verificacion",
           "description": "Que tan firme es el dato. Ver Verificacion"
+        },
+        "codigo": {
+          "description": "Id de la fila en el informe de origen, para poder volver a ella. Ej: 'A1' es el food truck en inv-4, 'T1' un tramite transversal",
+          "title": "Codigo",
+          "type": "string"
         },
         "rubro": {
           "$ref": "#/$defs/Rubro"
@@ -531,12 +537,31 @@
           "description": "True si el costo, el plazo o el tramite cambian segun la comuna. Es la senal territorial del modelo: obliga a la interfaz a no dar un dato nacional como si fuera local",
           "title": "Varia Por Comuna",
           "type": "boolean"
+        },
+        "sancion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sancion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Que pasa si no lo tienes. Ver Sancion"
+        },
+        "notas": {
+          "default": "",
+          "description": "Lo que la pyme necesita saber y no cabe en los otros campos: el matiz, la excepcion, o que parte del dato quedo sin confirmar. Aca va lo que de otro modo se afirmaria de mas",
+          "title": "Notas",
+          "type": "string"
         }
       },
       "required": [
         "fuente_url",
         "as_of",
         "verificacion",
+        "codigo",
         "rubro",
         "nombre",
         "organismo",
@@ -687,16 +712,98 @@
       "type": "integer"
     },
     "Rubro": {
-      "description": "Rubros del pivote. La demo cubre solo logistica terrestre; los otros dos\nexisten en el contrato para que J2 no tenga que tocarlo al expandirse.",
+      "description": "Rubro de la pyme, en dos niveles.\n\n**Nivel 1 - las areas de la grilla.** Son las once opciones que la web\nmuestra como primer paso (`apps/web/data/normativa.js`). Antes el contrato\ntenia tres valores de logistica y la web sus propios ids: dos vocabularios\npara la misma cosa, y alguien iba a traducir mal entre ellos. Ahora el id\ndel contrato y el de la web son el mismo string.\n\n**Nivel 2 - los sub-rubros con normativa propia.** Un area es demasiado\ngruesa para colgarle permisos: el food truck y la cocina en la casa son\nlos dos gastronomia, pero no comparten ni un tramite. Los sub-rubros son\nlos arquetipos que de verdad tienen base curada (los cuatro de J2), y\n`AREA_DE_RUBRO` dice a que area pertenece cada uno.\n\n**`TRANSVERSAL` no es un rubro**, es el perchero de lo que aplica a\ncualquier negocio: inicio de actividades, boletas, patente municipal. Se\nguarda una sola vez y la interfaz lo suma a lo que muestre. Duplicar esas\nfilas en cada rubro era garantizar que se desincronizaran.\n\nAgregar un valor aca **no agrega normativa**. Un area sin filas en\n`data/curated/` sale como \"guia detallada en preparacion\", que es la\nverdad. Ver la regla 1 de docs/ESTADO.md.",
       "enum": [
+        "transporte",
+        "construccion",
+        "comercio",
+        "gastronomia",
+        "agro",
+        "pesca",
+        "manufactura",
+        "turismo",
+        "servicios",
+        "salud",
+        "otro",
         "logistica_terrestre",
         "logistica_drones",
-        "logistica_maritima"
+        "logistica_maritima",
+        "gastronomia_food_truck",
+        "gastronomia_domicilio",
+        "transversal"
       ],
       "title": "Rubro",
       "type": "string"
     },
+    "Sancion": {
+      "description": "Que te pasa si no lo tienes. El issue #12 la pide fila por fila, y es\nmedia demo: el fletero de Temuco no llega por curiosidad regulatoria,\nllega porque le costo $2,4 millones y seis dias de clausura.\n\nLos montos van en UTM porque asi los escriben las normas chilenas\n(Codigo Sanitario art. 174: 0,1 a 1.000 UTM). Convertir a pesos aca seria\ncongelar el valor de la UTM dentro del dato; lo convierte la interfaz, con\nel valor del mes a la vista.",
+      "properties": {
+        "descripcion": {
+          "description": "En una linea legible. Ej: 'multa y clausura del local'",
+          "title": "Descripcion",
+          "type": "string"
+        },
+        "norma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Norma"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "La norma que fija la sancion, si la leimos"
+        },
+        "monto_min_utm": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Piso del rango en UTM",
+          "title": "Monto Min Utm"
+        },
+        "monto_max_utm": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Techo del rango en UTM",
+          "title": "Monto Max Utm"
+        },
+        "monto_descripcion": {
+          "default": "",
+          "description": "Para lo que no es UTM. Ej: '5 a 500 ingresos minimos mensuales', 'decomiso de la mercaderia'",
+          "title": "Monto Descripcion",
+          "type": "string"
+        },
+        "incluye_clausura": {
+          "default": false,
+          "description": "True si la sancion puede cerrar el negocio. Se separa del monto porque para una pyme la clausura pesa mas que la multa: seis dias sin operar no se recuperan",
+          "title": "Incluye Clausura",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "descripcion"
+      ],
+      "title": "Sancion",
+      "type": "object"
+    },
     "Seguro": {
+      "additionalProperties": false,
       "description": "Un seguro que la pyme del rubro debe o deberia tomar.\n\nEjemplo real (inv-6, [CONFIRMADO]): el seguro de danos de los bienes\npersonales del trabajador de plataforma, cobertura minima de 50 UF,\nart. 152 quinquies F letra c) del Codigo del Trabajo.\n\n`ramos_cmf` es la bisagra con `PuntajeRamo`: conecta \"este seguro\" con\n\"quien de verdad intermedia este ramo\". El mapeo de inv-9 §9.1 tiene\nproxies imperfectos (RC del transportista usa el ramo 15, drones el 12) y\nla interfaz tiene que decirlo.",
       "properties": {
         "fuente_url": {
@@ -723,6 +830,11 @@
         "verificacion": {
           "$ref": "#/$defs/Verificacion",
           "description": "Que tan firme es el dato. Ver Verificacion"
+        },
+        "codigo": {
+          "description": "Id estable del seguro dentro del rubro, para que la interfaz pueda referenciarlo. Ej: 'A-soap', 'C-carga'",
+          "title": "Codigo",
+          "type": "string"
         },
         "rubro": {
           "$ref": "#/$defs/Rubro"
@@ -814,12 +926,25 @@
           },
           "title": "Ramos Cmf",
           "type": "array"
+        },
+        "ramos_son_proxy": {
+          "default": false,
+          "description": "True cuando el ramo no corresponde al seguro y se usa como aproximacion. Verificado en inv-9 §9.1: la RC del transportista usa el ramo 15 y los drones el 12, que mezcla aviacion tripulada. **La interfaz tiene que decirlo**, porque si no estamos puntuando a un corredor por un ramo que no es el del seguro que le vamos a derivar",
+          "title": "Ramos Son Proxy",
+          "type": "boolean"
+        },
+        "notas": {
+          "default": "",
+          "description": "El matiz que la pyme necesita. Ej: que la poliza de hogar puede excluir el uso comercial de la vivienda",
+          "title": "Notas",
+          "type": "string"
         }
       },
       "required": [
         "fuente_url",
         "as_of",
         "verificacion",
+        "codigo",
         "rubro",
         "nombre",
         "obligatoriedad",
