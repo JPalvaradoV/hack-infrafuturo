@@ -38,13 +38,35 @@
     otro: "M12 3v18M3 12h18",
   };
 
-  const estado = { rubro: null, modos: new Set(), region: null, zona: "rural", peso: 5, mapaRubro: "transporte" };
+  // Lo que la empresa tiene en cada lugar. "Registrada" es uno solo.
+  const ROLES = {
+    registro: { n: "Registrada", d: "El domicilio de tu empresa o su casa matriz" },
+    local: { n: "Local", d: "Oficina, bodega, planta o sucursal" },
+    opera: { n: "Opera", d: "Rutas, faenas, zonas de pesca o de vuelo" },
+    vende: { n: "Vende", d: "Dónde están tus clientes" },
+  };
+  const ORDEN_ROLES = Object.keys(ROLES);
+
+  // misma = todo en una región (region + comuna opcional); si no, lugares con su rol.
+  const estado = {
+    rubro: null,
+    modos: new Set(),
+    misma: true,
+    region: null,
+    comuna: null, // { cut } si está en la lista oficial; { texto } si no
+    lugares: [], // { k, region, cut, roles: Set, origen: "relato" | "usuario", manual }
+    zona: "rural",
+    peso: 5,
+    mapaRubro: "transporte",
+  };
   let motion = null;
   const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- utilidades ----------
   const normalizar = (t) =>
     t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ñ/g, "n");
+  // Para lugares: igual, y el apóstrofo pasa a espacio (O'Higgins). Mantiene el largo.
+  const clave = (t) => normalizar(t).replace(/['’]/g, " ");
 
   function el(tag, attrs = {}, ...hijos) {
     const n = document.createElement(tag);
@@ -98,31 +120,240 @@
     return v;
   }
 
+  const enOrden = (regiones) => orden.filter((c) => regiones.has(c));
+  const nombresDe = (regiones) => listaHumana(enOrden(regiones).map((c) => nombreRegion[c]));
+
+  // ---------- comunas: lista oficial (CUT) ----------
+  const COMUNAS = D.comunas.lista.map(([cut, n, r]) => ({ cut, n, r, k: clave(n) }));
+  const comunaPorCut = Object.fromEntries(COMUNAS.map((c) => [c.cut, c]));
+  const comunaPorClave = new Map(COMUNAS.map((c) => [c.k, c]));
+
+  // Nombres que valen como región entera. Si chocan con una comuna de OTRA
+  // región ("Los Lagos" es comuna de Los Ríos), gana la región.
+  const regionPorClave = new Map();
+  for (const r of REGIONES) {
+    for (const a of [r.n, `region de ${r.n}`, ...r.lugares]) {
+      const k = clave(a);
+      const com = comunaPorClave.get(k);
+      if (!com || com.r !== r.c) regionPorClave.set(k, r.c);
+    }
+  }
+  // Comunas que son también palabras comunes: solo cuentan si vienen con mayúscula.
+  const AMBIGUAS = new Set(
+    "primavera navidad retiro corral colina nacimiento canela camarones olivar pinto cisnes independencia empedrado rinconada nogales algarrobo portezuelo cabildo florida molina palmilla placilla pica salamanca lampa"
+      .split(" ")
+      .concat(["la higuera", "antartica", "el monte", "la cruz", "la granja", "el bosque", "la reina", "la estrella", "calle larga", "el carmen", "lago verde", "rio verde", "san pablo"]),
+  );
+  const CONOCIDAS = new Set(REGIONES.flatMap((r) => r.lugares.map(clave)));
+  const escapar = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const BUSCADORES = [
+    ...[...regionPorClave].map(([k, region]) => ({ k, region, cut: null })),
+    ...COMUNAS.filter((c) => !regionPorClave.has(c.k)).map((c) => ({
+      k: c.k,
+      region: c.r,
+      cut: c.cut,
+      // Una comuna que el asistente no conocía antes necesita una preposición
+      // delante ("en Calbuco", "de Victoria"), para no leer lugares en cualquier palabra.
+      contexto: !CONOCIDAS.has(c.k),
+      mayuscula: AMBIGUAS.has(c.k),
+    })),
+  ].map((b) => ({ ...b, re: new RegExp(`(?<![a-z0-9])${escapar(b.k)}(?![a-z0-9])`, "g") }));
+
+  // "Temuco", "Temuco, La Araucanía", "Región de Biobío" o "Biobío" -> lugar.
+  function resolverLugar(texto, regionPreferida = null) {
+    const k = clave(texto.trim()).replace(/\s+/g, " ");
+    if (!k) return null;
+    const [antes, despues] = k.split(/\s*,\s*/);
+    if (despues) {
+      const r = regionPorClave.get(despues) ?? regionPorClave.get(`region de ${despues}`);
+      const com = comunaPorClave.get(antes);
+      if (com && (!r || com.r === r)) return { region: com.r, cut: com.cut };
+    }
+    const com = comunaPorClave.get(k);
+    if (com && (!regionPorClave.has(k) || regionPreferida === com.r)) return { region: com.r, cut: com.cut };
+    if (regionPorClave.has(k)) return { region: regionPorClave.get(k), cut: null };
+    if (com) return { region: com.r, cut: com.cut };
+    return null;
+  }
+
+  const claveLugar = (region, cut) => (cut ? `c${cut}` : `r${region}`);
+  const nuevoLugar = (region, cut, roles, origen) => ({ k: claveLugar(region, cut), region, cut: cut || null, roles: new Set(roles), origen, manual: false });
+  const nombreLugar = (l) => (l.cut ? comunaPorCut[l.cut].n : nombreRegion[l.region]);
+  const lugarCompleto = (l) => (l.cut ? `${comunaPorCut[l.cut].n}, ${nombreRegion[l.region]}` : nombreRegion[l.region]);
+
+  // ---------- el perfil territorial ----------
+  // Une el modo "todo en la misma región" y el detalle por lugar en una sola forma.
+  function perfil() {
+    if (estado.misma) {
+      if (!estado.region) return null;
+      const cut = estado.comuna?.cut && comunaPorCut[estado.comuna.cut]?.r === estado.region ? estado.comuna.cut : null;
+      return armarPerfil([nuevoLugar(estado.region, cut, ORDEN_ROLES, "usuario")], true);
+    }
+    const ls = estado.lugares.filter((l) => l.roles.size);
+    return ls.length ? armarPerfil(ls, false) : null;
+  }
+
+  function armarPerfil(ls, misma) {
+    const con = (rol) => ls.filter((l) => l.roles.has(rol));
+    const regionesDe = (...roles) => new Set(ls.filter((l) => roles.some((r) => l.roles.has(r))).map((l) => l.region));
+    const regiones = new Set(ls.map((l) => l.region));
+    const lic = regionesDe("opera", "vende");
+    const locales = con("local");
+    // Vende en un lugar donde no tiene local ni domicilio.
+    const fijos = new Set([...locales, ...con("registro")].map((l) => l.k));
+    return {
+      misma,
+      lugares: ls,
+      registro: con("registro")[0] || null,
+      locales,
+      regiones,
+      opera: regionesDe("opera"),
+      cercania: paraCercania(ls),
+      licitaciones: lic.size ? lic : regiones,
+      vendeFuera: !misma && con("vende").some((l) => !fijos.has(l.k)),
+    };
+  }
+
   // ---------- puntaje de corredores ----------
-  function ranking(seguro, region) {
+  // Cercanía con varias regiones. Hoy packages/core compara con UNA región
+  // (15 si es la misma, 7 si es vecina). Acá se compara con el conjunto de
+  // regiones de registro y de operación y se queda con la mejor, recordando
+  // contra cuál ganó para poder explicarlo. Propuesta para J3: que
+  // puntaje_para(...) en core reciba ese conjunto en vez de una región.
+  function paraCercania(ls) {
+    const roles = new Map();
+    for (const l of ls) {
+      for (const r of ["registro", "opera"]) {
+        if (l.roles.has(r)) roles.set(l.region, (roles.get(l.region) || new Set()).add(r));
+      }
+    }
+    if (!roles.size) for (const l of ls) roles.set(l.region, new Set());
+    // El domicilio primero: en un empate, la cercanía se explica contra él.
+    return [...roles]
+      .map(([region, r]) => ({ region, roles: r }))
+      .sort((a, b) => b.roles.has("registro") - a.roles.has("registro") || orden.indexOf(a.region) - orden.indexOf(b.region));
+  }
+
+  function cercania(regionCorredor, regiones) {
+    let mejor = { puntos: 0, region: null, roles: new Set() };
+    for (const x of regiones) {
+      const puntos = regionCorredor === x.region ? 15 : vecinas(x.region).has(regionCorredor) ? 7 : 0;
+      if (puntos > mejor.puntos) mejor = { puntos, ...x };
+    }
+    return mejor;
+  }
+
+  function ranking(seguro, P) {
     const lista = D.corredores.seguros[seguro] || [];
-    const vec = vecinas(region);
     return lista
       .map((k) => {
-        const cerc = k.r === region ? 15 : vec.has(k.r) ? 7 : 0;
-        return { ...k, cerc, puntaje: Math.round(((k.b + cerc) / PUNTOS_DISPONIBLES) * 100) };
+        const cerca = cercania(k.r, P.cercania);
+        return { ...k, cerca, puntaje: Math.round(((k.b + cerca.puntos) / PUNTOS_DISPONIBLES) * 100) };
       })
       .sort((a, b) => b.puntaje - a.puntaje || b.p - a.p);
   }
 
   const especialistasEn = (seguro, region) => (D.corredores.conteos[seguro] || {})[region] || 0;
 
-  function porQue(k, seguro) {
+  function dondeRoles(roles) {
+    if (roles.has("registro") && roles.has("opera")) return "donde está registrada tu empresa y operas";
+    if (roles.has("registro")) return "donde está registrada tu empresa";
+    if (roles.has("opera")) return "donde operas";
+    return "una de tus regiones";
+  }
+
+  function porQue(k, seguro, P) {
     const ramo = N.seguros[seguro].ramos.split(" (")[0].toLowerCase();
     const partes = [`En 2025 intermedió ${millones(k.p)} en ${ramo}, el ${pct(k.f)} de su cartera.`];
     if (k.a) partes.push(`Está en el registro de la CMF desde ${k.a}.`);
-    if (k.cerc === 15) partes.push("Tiene su casa matriz en tu región.");
-    else if (k.cerc === 7) partes.push("Su casa matriz está en una región vecina.");
+    const cerca = fraseCercania(k, P);
+    if (cerca) partes.push(cerca);
     return partes.join(" ");
+  }
+
+  // Contra qué lugar ganó la cercanía: "Tiene su casa matriz en Biobío, donde operas."
+  function fraseCercania(k, P) {
+    const { puntos, region, roles } = k.cerca;
+    if (P.misma) {
+      if (puntos === 15) return "Tiene su casa matriz en tu región.";
+      if (puntos === 7) return "Su casa matriz está en una región vecina.";
+      return "";
+    }
+    if (puntos === 15) return `Tiene su casa matriz en ${nombreRegion[region]}, ${dondeRoles(roles)}.`;
+    if (puntos === 7) return `Su casa matriz está en ${nombreRegion[k.r]}, vecina de ${nombreRegion[region]}, ${dondeRoles(roles)}.`;
+    return "";
   }
 
   // ---------- interpretar el relato ----------
   const coincide = (t, claves) => claves.filter((c) => new RegExp(`\\b${normalizar(c)}`).test(t)).length;
+
+  // Pistas de rol: la más cercana antes del lugar decide.
+  const PISTAS = [
+    ["registro", /registrad[ao]s?|casa matriz|domicilio|oficina|con sede|inscrit[ao]/g],
+    ["local", /(?<![a-z])local(es)?(?![a-z])|bodega|planta|sucursal|galpon/g],
+    ["opera", /repart|opero|operamos|(?<![a-z])opera(?![a-z])|faena|pesco|pescamos|vuelo|volamos|trabaj[oa]\s+en|recorro|viaj|fletes?(?=\s+(de|desde|en|a|por|hasta)\s)/g],
+    ["vende", /vend[oeai]|venta|clientes?/g],
+  ];
+
+  function rolDe(segmento) {
+    let rol = null;
+    let donde = -1;
+    for (const [r, re] of PISTAS) {
+      for (const m of segmento.matchAll(re)) if (m.index > donde) [rol, donde] = [r, m.index];
+    }
+    return rol;
+  }
+
+  function buscarLugares(original) {
+    const t = clave(original);
+    const encontrados = [];
+    for (const b of BUSCADORES) {
+      for (const m of t.matchAll(b.re)) {
+        const i = m.index;
+        if (b.contexto && !/(?:(?<![a-z])(?:en|de|desde|hasta|a|y|e|entre|por|hacia|para)|,)\s+$/.test(t.slice(0, i))) continue;
+        if (b.mayuscula && !/\p{Lu}/u.test(original.charAt(i))) continue;
+        encontrados.push({ i, f: i + b.k.length, region: b.region, cut: b.cut });
+      }
+    }
+    // Gana el nombre más largo ("Puerto Montt" antes que "Montt"), sin solaparse.
+    encontrados.sort((a, b) => b.f - b.i - (a.f - a.i) || a.i - b.i);
+    const elegidos = [];
+    for (const c of encontrados) if (!elegidos.some((e) => c.i < e.f && e.i < c.f)) elegidos.push(c);
+    return { t, lugares: elegidos.sort((a, b) => a.i - b.i) };
+  }
+
+  // Lugares con su rol. "de Victoria a Temuco": las dos puntas son operación.
+  // Sin pista de rol, el lugar se toma como operación.
+  function lugaresDelTexto(texto) {
+    const { t, lugares } = buscarLugares(texto);
+    const salida = new Map();
+    let previo = null;
+    lugares.forEach((m, j) => {
+      const desde = previo ? previo.f : 0;
+      const corte = Math.max(desde, ...[".", ";", ":", "!", "?", "\n"].map((s) => t.lastIndexOf(s, m.i - 1) + 1));
+      const segmento = t.slice(corte, m.i);
+      const siguiente = lugares[j + 1] ? t.slice(m.f, lugares[j + 1].i) : null;
+      let rol = rolDe(segmento);
+      if (!rol && previo && corte === desde && /^\s*(?:,|y|e|o|a|hasta)?\s*$/.test(segmento)) rol = previo.rol;
+      if (!rol && /(?<![a-z])(?:de|desde|entre)\s+$/.test(segmento) && siguiente != null && /^\s*(?:a|hasta|y)\s*$/.test(siguiente)) rol = "opera";
+      rol ||= "opera";
+      const k = claveLugar(m.region, m.cut);
+      if (!salida.has(k)) salida.set(k, nuevoLugar(m.region, m.cut, [], "relato"));
+      salida.get(k).roles.add(rol);
+      previo = { f: m.f, rol };
+    });
+    // Registrada en un solo lugar: el primero que se nombró.
+    let hayRegistro = false;
+    for (const l of salida.values()) {
+      if (!l.roles.has("registro")) continue;
+      if (hayRegistro) {
+        l.roles.delete("registro");
+        if (!l.roles.size) l.roles.add("opera");
+      }
+      hayRegistro = true;
+    }
+    return [...salida.values()];
+  }
 
   function interpretar(texto) {
     const t = ` ${normalizar(texto)} `;
@@ -133,14 +364,7 @@
       if (n > mejor) [rubro, mejor] = [r.id, n];
     }
     const modos = new Set(Object.entries(N.modos).filter(([, m]) => coincide(t, m.claves)).map(([id]) => id));
-    let region = null;
-    let largo = 0;
-    for (const r of REGIONES) {
-      for (const l of r.lugares) {
-        if (l.length > largo && new RegExp(`\\b${l}\\b`).test(t)) [region, largo] = [r.c, l.length];
-      }
-    }
-    return { rubro, modos, region };
+    return { rubro, modos, lugares: lugaresDelTexto(texto) };
   }
 
   // ---------- formulario ----------
@@ -152,6 +376,10 @@
   const error = $("#error");
 
   for (const r of REGIONES) selRegion.append(el("option", { value: r.c, text: r.n }));
+  $("#todos-lugares").append(
+    ...REGIONES.map((r) => el("option", { value: `Región de ${r.n}` })),
+    ...COMUNAS.map((c) => el("option", { value: `${c.n}, ${nombreRegion[c.r]}` })),
+  );
 
   for (const r of RUBROS) {
     const b = el(
@@ -176,6 +404,7 @@
         onclick: () => {
           estado.modos.has(id) ? estado.modos.delete(id) : estado.modos.add(id);
           pintarChips();
+          guardar();
         },
       }),
     );
@@ -183,6 +412,7 @@
 
   function elegirRubro(id, animar = false) {
     estado.rubro = id;
+    guardar();
     for (const b of grilla.children) {
       const on = b.dataset.rubro === id;
       b.setAttribute("aria-pressed", String(on));
@@ -211,45 +441,358 @@
     }
   }
 
-  function fijarRegion(c, { desdeMapa = false } = {}) {
-    estado.region = c;
-    selRegion.value = c ?? "";
-    pintarMapa();
-    if (desdeMapa && !$("#resultado").hidden && listo()) mostrarRuta();
+  // ---------- ¿dónde está tu empresa? ----------
+  const listaLugares = $("#lugares");
+  const inComuna = $("#comuna");
+  const inNuevo = $("#nuevo-lugar");
+
+  // Cada cambio del perfil: se pinta, se guarda y, si la ruta está a la vista, se rehace.
+  function cambio() {
+    pintarPerfil();
+    guardar();
+    if (!$("#resultado").hidden && listo()) mostrarRuta();
   }
 
+  function pintarPerfil({ foco = null, nueva = null } = {}) {
+    $("#p-misma").setAttribute("aria-pressed", String(estado.misma));
+    $("#p-varias").setAttribute("aria-pressed", String(!estado.misma));
+    $("#p-una").hidden = !estado.misma;
+    $("#p-detalle").hidden = estado.misma;
+    selRegion.value = estado.region ?? "";
+    if (document.activeElement !== inComuna) {
+      inComuna.value = estado.comuna?.cut ? comunaPorCut[estado.comuna.cut].n : estado.comuna?.texto || "";
+    }
+    $("#comunas-region").replaceChildren(...COMUNAS.filter((c) => c.r === estado.region).map((c) => el("option", { value: c.n })));
+    const nota = $("#comuna-nota");
+    nota.hidden = !estado.comuna?.texto;
+    nota.textContent = estado.comuna?.texto
+      ? `“${estado.comuna.texto}” no está en la lista oficial de comunas: la guardamos como nota y no la usamos para decidir nada.`
+      : "";
+
+    listaLugares.replaceChildren(...estado.lugares.map(filaLugar));
+    if (foco) listaLugares.querySelector(`[data-foco="${foco}"]`)?.focus();
+    if (nueva && motion && !sinMovimiento) {
+      const li = listaLugares.querySelector(`[data-k="${nueva}"]`);
+      if (li) motion.animate(li, { opacity: [0, 1], y: [-6, 0] }, { duration: 0.25 });
+    }
+    $("#perfil-resumen").textContent = resumenPerfil();
+    pintarMapa();
+  }
+
+  function filaLugar(l) {
+    const nombre = nombreLugar(l);
+    const region = el(
+      "select",
+      { class: "lugar-region", "aria-label": `Región de ${nombre}`, "data-foco": `${l.k}|region`, onchange: (e) => cambiarRegion(l, Number(e.target.value)) },
+      REGIONES.map((r) => el("option", { value: r.c, text: r.n, selected: r.c === l.region })),
+    );
+    return el(
+      "li",
+      { class: `lugar${l.roles.size ? "" : " sin-rol"}`, "data-k": l.k },
+      el(
+        "div",
+        { class: "lugar-cab" },
+        l.cut ? el("span", { class: "lugar-n", text: comunaPorCut[l.cut].n }) : null,
+        region,
+        el("button", {
+          type: "button",
+          class: "lugar-quitar",
+          "aria-label": `Quitar ${nombre}`,
+          title: `Quitar ${nombre}`,
+          text: "×",
+          onclick: () => {
+            estado.lugares = estado.lugares.filter((x) => x !== l);
+            cambio();
+            inNuevo.focus();
+          },
+        }),
+      ),
+      el(
+        "div",
+        { class: "roles", role: "group", "aria-label": `Qué tiene tu empresa en ${nombre}` },
+        ORDEN_ROLES.map((r) =>
+          el("button", {
+            type: "button",
+            class: `rol ${r}`,
+            "aria-pressed": String(l.roles.has(r)),
+            "data-foco": `${l.k}|${r}`,
+            title: ROLES[r].d,
+            text: ROLES[r].n,
+            onclick: (e) => alternarRol(l, r, e.currentTarget),
+          }),
+        ),
+      ),
+    );
+  }
+
+  function alternarRol(l, r, boton) {
+    const poner = !l.roles.has(r);
+    if (poner && r === "registro") for (const x of estado.lugares) x.roles.delete("registro");
+    poner ? l.roles.add(r) : l.roles.delete(r);
+    l.manual = true;
+    pintarPerfil({ foco: `${l.k}|${r}` });
+    guardar();
+    if (!$("#resultado").hidden && listo()) mostrarRuta();
+    const b = listaLugares.querySelector(`[data-foco="${l.k}|${r}"]`) || boton;
+    if (poner && motion && !sinMovimiento) motion.animate(b, { scale: [0.85, 1.06, 1] }, { duration: 0.3 });
+  }
+
+  // Cambiar la región de una fila suelta su comuna: la comuna ya no calza.
+  function cambiarRegion(l, c) {
+    const k = claveLugar(c, null);
+    const otro = estado.lugares.find((x) => x !== l && x.k === k);
+    if (otro) {
+      for (const r of l.roles) otro.roles.add(r);
+      otro.manual = true;
+      estado.lugares = estado.lugares.filter((x) => x !== l);
+    } else {
+      Object.assign(l, { region: c, cut: null, k, manual: true });
+    }
+    pintarPerfil({ foco: `${k}|region` });
+    guardar();
+    if (!$("#resultado").hidden && listo()) mostrarRuta();
+  }
+
+  function agregarLugar() {
+    const texto = inNuevo.value.trim();
+    const err = $("#agregar-error");
+    if (!texto) return;
+    const r = resolverLugar(texto);
+    if (!r) {
+      err.textContent = `No encontramos “${texto}” entre las comunas ni las regiones. Revisa cómo se escribe o elige una opción de la lista.`;
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    inNuevo.value = "";
+    const k = claveLugar(r.region, r.cut);
+    if (!estado.lugares.some((l) => l.k === k)) {
+      const l = nuevoLugar(r.region, r.cut, ["opera"], "usuario");
+      l.manual = true;
+      estado.lugares.push(l);
+    }
+    pintarPerfil({ nueva: k });
+    guardar();
+    if (!$("#resultado").hidden && listo()) mostrarRuta();
+  }
+
+  // "Todo en la misma región" -> detalle: la región queda con los roles que nadie tenía.
+  function pasarAVarias() {
+    if (!estado.misma) return;
+    estado.misma = false;
+    if (estado.region) {
+      const faltan = ORDEN_ROLES.filter((r) => !estado.lugares.some((l) => l.roles.has(r)));
+      const cut = estado.comuna?.cut || null;
+      const k = claveLugar(estado.region, cut);
+      let l = estado.lugares.find((x) => x.k === k);
+      if (!l && faltan.length) {
+        l = nuevoLugar(estado.region, cut, [], "usuario");
+        l.manual = true;
+        estado.lugares.unshift(l);
+      }
+      if (l) for (const r of faltan) l.roles.add(r);
+    }
+  }
+
+  function pasarAMisma() {
+    if (estado.misma) return;
+    estado.misma = true;
+    const base = estado.lugares.find((l) => l.roles.has("registro")) || estado.lugares[0];
+    if (base) {
+      estado.region = base.region;
+      estado.comuna = base.cut ? { cut: base.cut } : null;
+    }
+  }
+
+  function resumenPerfil() {
+    const P = perfil();
+    if (!P) return "";
+    if (P.misma) {
+      const c = estado.comuna?.cut ? `${comunaPorCut[estado.comuna.cut].n}, ` : "";
+      return `Tu empresa está registrada, tiene su local, opera y vende en ${c}${nombreRegion[estado.region]}.`;
+    }
+    const frases = [];
+    if (P.registro) frases.push(`Registrada en ${nombreLugar(P.registro)}.`);
+    if (P.locales.length) frases.push(`${P.locales.length > 1 ? "Locales" : "Local"} en ${listaHumana(P.locales.map(nombreLugar))}.`);
+    if (P.opera.size) frases.push(`Operas en ${nombresDe(P.opera)}.`);
+    const vende = new Set(P.lugares.filter((l) => l.roles.has("vende")).map((l) => l.region));
+    if (vende.size) frases.push(`Vendes en ${nombresDe(vende)}.`);
+    return frases.join(" ");
+  }
+
+  $("#p-misma").addEventListener("click", () => {
+    pasarAMisma();
+    cambio();
+  });
+  $("#p-varias").addEventListener("click", () => {
+    pasarAVarias();
+    cambio();
+    inNuevo.focus();
+  });
+  selRegion.addEventListener("change", () => {
+    estado.region = selRegion.value ? Number(selRegion.value) : null;
+    if (estado.comuna?.cut && comunaPorCut[estado.comuna.cut].r !== estado.region) estado.comuna = null;
+    cambio();
+  });
+  inComuna.addEventListener("change", () => {
+    const texto = inComuna.value.trim();
+    if (!texto) estado.comuna = null;
+    else {
+      const r = resolverLugar(texto, estado.region);
+      if (r?.cut) {
+        // La comuna oficial manda: si es de otra región, la región se corrige sola.
+        estado.comuna = { cut: r.cut };
+        estado.region = r.region;
+      } else estado.comuna = { texto };
+    }
+    inComuna.blur();
+    cambio();
+  });
+  $("#agregar").addEventListener("click", agregarLugar);
+  inNuevo.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      agregarLugar();
+    }
+  });
+
+  // ---------- el relato ----------
   let espera;
   relato.addEventListener("input", () => {
     clearTimeout(espera);
     espera = setTimeout(() => aplicarRelato(relato.value), 250);
   });
 
+  // Lo leído del relato se rehace en cada cambio; lo que tocó la persona se respeta.
   function aplicarRelato(texto) {
-    const { rubro, modos, region } = interpretar(texto);
+    const { rubro, modos, lugares } = interpretar(texto);
     if (rubro && rubro !== estado.rubro) elegirRubro(rubro, true);
     const nuevos = new Set([...modos].filter((m) => !estado.modos.has(m)));
     for (const m of modos) estado.modos.add(m);
     pintarChips(nuevos);
-    if (region && region !== estado.region) fijarRegion(region);
+
+    const antes = new Set(estado.lugares.map((l) => l.k));
+    if (lugares.length && estado.misma && estado.region && !estado.lugares.some((l) => l.region === estado.region)) {
+      // La región elegida a mano no se pierde cuando el relato nombra otra.
+      pasarAVarias();
+      estado.misma = true;
+    }
+    estado.lugares = estado.lugares.filter((l) => l.origen !== "relato" || l.manual);
+    for (const n of lugares) {
+      if (estado.lugares.some((l) => l.k === n.k)) continue;
+      if (n.roles.has("registro") && estado.lugares.some((l) => l.roles.has("registro"))) {
+        n.roles.delete("registro");
+        if (!n.roles.size) n.roles.add("opera");
+      }
+      estado.lugares.push(n);
+    }
+    const regiones = new Set(estado.lugares.map((l) => l.region));
+    if (lugares.length) {
+      if (regiones.size === 1) {
+        estado.misma = true;
+        estado.region = [...regiones][0];
+        const fijo = estado.lugares.find((l) => l.cut && (l.roles.has("registro") || l.roles.has("local")));
+        if (fijo) estado.comuna = { cut: fijo.cut };
+      } else estado.misma = false;
+    }
+    const nueva = estado.lugares.find((l) => !antes.has(l.k))?.k;
+    pintarPerfil({ nueva });
+    guardar();
   }
 
-  selRegion.addEventListener("change", () => fijarRegion(selRegion.value ? Number(selRegion.value) : null));
+  for (const caso of N.casos) {
+    $("#casos").append(
+      el("button", {
+        type: "button",
+        class: "btn-link",
+        text: caso.boton,
+        onclick: () => {
+          Object.assign(estado, { rubro: null, misma: true, region: null, comuna: null, lugares: [] });
+          estado.modos.clear();
+          relato.value = caso.texto;
+          aplicarRelato(relato.value);
+          relato.focus();
+        },
+      }),
+    );
+  }
+  // "Prueba con un fletero de Victoria o pesca artesanal en Los Lagos."
+  const botonesCaso = [...$("#casos").querySelectorAll("button")];
+  botonesCaso.slice(0, -1).forEach((b) => b.after(botonesCaso.length > 2 ? ", " : " o "));
+  $("#casos").append(".");
 
-  $("#probar").addEventListener("click", () => {
-    relato.value = N.caso.texto;
+  // ---------- recordar el perfil: solo en este navegador ----------
+  const LLAVE = "guia-ruta:perfil:v1";
+
+  function guardar() {
+    try {
+      localStorage.setItem(
+        LLAVE,
+        JSON.stringify({
+          rubro: estado.rubro,
+          modos: [...estado.modos],
+          misma: estado.misma,
+          region: estado.region,
+          comuna: estado.comuna,
+          lugares: estado.lugares.map((l) => ({ region: l.region, cut: l.cut, roles: [...l.roles], origen: l.origen, manual: l.manual })),
+        }),
+      );
+    } catch {
+      /* sin localStorage (modo privado estricto): la web funciona igual, sin recordar */
+    }
+  }
+
+  function recuperar() {
+    let g;
+    try {
+      g = JSON.parse(localStorage.getItem(LLAVE));
+    } catch {
+      return false;
+    }
+    if (!g || typeof g !== "object") return false;
+    const regionOk = (c) => c in nombreRegion;
+    const cutOk = (cut) => cut == null || (cut in comunaPorCut);
+    estado.misma = g.misma !== false;
+    estado.region = regionOk(g.region) ? g.region : null;
+    estado.comuna = g.comuna?.cut && cutOk(g.comuna.cut) ? { cut: g.comuna.cut } : g.comuna?.texto ? { texto: String(g.comuna.texto) } : null;
+    estado.lugares = (Array.isArray(g.lugares) ? g.lugares : [])
+      .filter((l) => regionOk(l.region) && cutOk(l.cut))
+      .map((l) => ({ ...nuevoLugar(l.region, l.cut, (l.roles || []).filter((r) => r in ROLES), l.origen === "relato" ? "relato" : "usuario"), manual: true }));
+    for (const m of g.modos || []) if (m in N.modos) estado.modos.add(m);
+    if (g.rubro in rubroPorId) elegirRubro(g.rubro);
+    pintarChips();
+    pintarPerfil();
+    return true;
+  }
+
+  $("#reiniciar").addEventListener("click", () => {
+    try {
+      localStorage.removeItem(LLAVE);
+    } catch {
+      /* nada que borrar */
+    }
+    Object.assign(estado, { rubro: null, misma: true, region: null, comuna: null, lugares: [], zona: "rural", peso: 5 });
     estado.modos.clear();
-    aplicarRelato(relato.value);
-    relato.focus();
+    relato.value = "";
+    for (const b of grilla.children) b.setAttribute("aria-pressed", "false");
+    $("#modos-bloque").hidden = true;
+    pintarChips();
+    pintarPerfil();
+    error.hidden = true;
+    $("#agregar-error").hidden = true;
+    $("#resultado").hidden = true;
+    form.scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth", block: "start" });
+    relato.focus({ preventScroll: true });
   });
 
-  const listo = () => estado.rubro && estado.region && (estado.rubro !== "transporte" || estado.modos.size);
+  const listo = () => estado.rubro && perfil() && (estado.rubro !== "transporte" || estado.modos.size);
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const faltan = [];
     if (!estado.rubro) faltan.push("a qué te dedicas (elige un área)");
     else if (estado.rubro === "transporte" && !estado.modos.size) faltan.push("qué tipo de transporte haces");
-    if (!estado.region) faltan.push("dónde operas (elige tu región)");
+    if (!perfil()) faltan.push(estado.misma ? "dónde está tu empresa (elige tu región)" : "dónde está tu empresa (agrega al menos un lugar y marca qué tienes ahí)");
     if (faltan.length) {
       error.textContent = `Para armar tu ruta nos falta saber ${faltan.join(" y ")}.`;
       error.hidden = false;
@@ -290,7 +833,7 @@
 
   // ---------- la ruta ----------
   function mostrarRuta({ animar = false } = {}) {
-    const { region } = estado;
+    const P = perfil();
     const rubro = rubroPorId[estado.rubro];
     const esTransporte = rubro.id === "transporte";
     const modos = Object.keys(N.modos).filter((m) => estado.modos.has(m));
@@ -298,11 +841,11 @@
     paradas.replaceChildren();
 
     const que = esTransporte ? listaHumana(modos.map((m) => minuscula(N.modos[m].n))) : minuscula(rubro.n);
-    $("#res-titulo").textContent = `Tu ruta: ${que} en ${nombreRegion[region]}`;
+    $("#res-titulo").textContent = `Tu ruta: ${que} en ${nombresDe(P.regiones)}`;
 
-    const pasos = [paradaPapeles(rubro, modos), paradaSeguros(rubro, modos, region)];
+    const pasos = [paradaPapeles(rubro, modos, P), paradaSeguros(rubro, modos, P)];
     if (esTransporte && modos.includes("drones")) pasos.push(paradaDrones());
-    pasos.push(paradaLicitaciones(rubro, region));
+    pasos.push(paradaLicitaciones(rubro, P));
     pasos.forEach((p, i) => {
       p.querySelector(".parada-marca").textContent = i + 1;
       paradas.append(p);
@@ -320,7 +863,7 @@
       el("button", {
         type: "button",
         class: "btn-cambio",
-        text: esTransporte ? `Ver el mismo mecanismo en Construcción, en ${nombreRegion[region]}` : "Volver a transporte, el rubro con guía completa",
+        text: esTransporte ? "Ver el mismo mecanismo en Construcción, en los mismos lugares" : "Volver a transporte, el rubro con guía completa",
         onclick: () => {
           elegirRubro(destino);
           if (destino === "transporte" && !estado.modos.size) estado.modos.add("fletes");
@@ -358,7 +901,34 @@
     return el("span", { class: `verif ${x.c}`, title: "Nivel de verificación del dato", text: x.t });
   }
 
-  function itemPapel(p, id, actualizar) {
+  // Dónde rige un papel, con los lugares del perfil. Solo para papeles con `aplica`.
+  function dondeAplica(p, P) {
+    if (!p.aplica) return null;
+    const caja = el("div", { class: "papel-donde" }, el("p", { text: p.donde || "" }));
+    if (p.aplica === "cada_local") {
+      const vistos = new Set();
+      const items = [];
+      for (const [l, rol] of [[P.registro, "donde está registrada tu empresa"], ...P.locales.map((x) => [x, "tu local"])]) {
+        if (!l || vistos.has(l.k)) continue;
+        vistos.add(l.k);
+        const lugar = l.cut ? lugarCompleto(l) : P.misma ? `Tu comuna en ${nombreRegion[l.region]}` : `Una comuna de ${nombreRegion[l.region]}`;
+        const nota = P.misma ? null : l.cut ? rol : `${rol}: dinos en qué comuna`;
+        items.push(el("li", {}, el("b", { text: lugar }), nota ? ` (${nota})` : null));
+      }
+      if (items.length) caja.append(el("ul", { class: "donde-lista" }, items));
+      else caja.append(el("p", { class: "donde-falta", text: "Marca arriba dónde está registrada tu empresa o dónde tienes local para decirte en qué comunas." }));
+    } else if (p.aplica === "domicilio") {
+      const l = P.registro;
+      caja.append(
+        l
+          ? el("p", {}, "Si el vehículo es de tu empresa: ", el("b", { text: `SEREMI de Salud de ${nombreRegion[l.region]}` }), ".")
+          : el("p", { class: "donde-falta", text: "Marca arriba dónde está registrada tu empresa para decirte cuál SEREMI." }),
+      );
+    }
+    return caja;
+  }
+
+  function itemPapel(p, id, actualizar, P) {
     const noConf = p.v === "no_confirmado";
     const li = el("li", { class: `papel${noConf ? " porconf" : ""}` });
     const meta = el(
@@ -366,7 +936,7 @@
       { class: "papel-meta" },
       insignia(p.v),
       el("span", { class: "norma" }, p.url ? el("a", { href: p.url, target: "_blank", rel: "noopener", text: p.norma }) : p.norma),
-      p.comuna ? el("span", { class: "norma", text: "Varía según tu comuna" }) : null,
+      p.comuna && !p.aplica ? el("span", { class: "norma", text: "Varía según tu comuna" }) : null,
       p.multa && !noConf ? el("span", { class: "sancion", text: `Si no lo tienes: ${p.multa}` }) : null,
     );
     if (noConf) {
@@ -385,11 +955,22 @@
       );
     }
     if (p.d) li.append(el("p", { class: "papel-d", text: p.d }));
+    const donde = dondeAplica(p, P);
+    if (donde) li.append(donde);
     li.append(meta);
     return li;
   }
 
-  function paradaPapeles(rubro, modos) {
+  // Primero lo que tiene regla territorial, agrupado por dónde rige; después el resto, como siempre.
+  const GRUPOS_APLICA = {
+    nacional: () => "Una sola vez, para todo el país",
+    domicilio: (P) => (P.registro ? `Donde está registrada tu empresa: ${lugarCompleto(P.registro)}` : "Donde está registrada tu empresa"),
+    cada_local: () => "En cada comuna donde tengas local, oficina o bodega",
+    operacion: (P) => `Donde operas: ${nombresDe(P.opera.size ? P.opera : P.regiones)}`,
+    vehiculo: () => "Por cada vehículo",
+  };
+
+  function paradaPapeles(rubro, modos, P) {
     const contador = el("span", { class: "faltan" });
     const lista = el("div");
     let total = 0;
@@ -406,14 +987,20 @@
       const ul = el("ul", { class: "papeles" });
       for (const p of nuevos) {
         vistos.add(p.t);
-        ul.append(itemPapel(p, `papel-${total++}`, actualizar));
+        ul.append(itemPapel(p, `papel-${total++}`, actualizar, P));
       }
       lista.append(ul);
     };
 
     const especificos = rubro.guia ? modos.flatMap((m) => N.permisos[m] || []) : N.extras[rubro.id] || [];
     const reemplazados = new Set(especificos.map((p) => p.reemplaza).filter(Boolean));
-    grupo("Para cualquier emprendimiento", N.comunes.filter((p) => !reemplazados.has(p.t)));
+    const condicion = { vende_fuera: P.vendeFuera };
+    const comunes = N.comunes.filter((p) => !reemplazados.has(p.t) && (!p.si || condicion[p.si]));
+    const todos = [...comunes, ...especificos];
+    for (const [aplica, tituloGrupo] of Object.entries(GRUPOS_APLICA)) {
+      grupo(tituloGrupo(P), todos.filter((p) => p.aplica === aplica));
+    }
+    grupo("Para cualquier emprendimiento", comunes);
     if (rubro.guia) {
       for (const m of modos) grupo(N.modos[m].n, N.permisos[m] || []);
     } else {
@@ -431,7 +1018,7 @@
     return parada("Papeles para operar", el("p", {}, "Marca lo que ya tienes. ", contador), lista);
   }
 
-  function paradaSeguros(rubro, modos, region) {
+  function paradaSeguros(rubro, modos, P) {
     const items = [];
     if (rubro.guia) {
       const ob = new Set();
@@ -446,10 +1033,12 @@
     } else {
       rubro.seguros.forEach((x) => items.push([x, "tipico"]));
     }
-    const grid = el("div", { class: "seguros" }, items.map(([id, tipo]) => tarjetaSeguro(id, tipo, region)));
-    const nota = rubro.guia
-      ? `Corredoras ordenadas por puntaje para ${nombreRegion[region]}.`
-      : `Seguros típicos del rubro, sugeridos por el equipo: no son exigencias legales. Corredoras ordenadas por puntaje para ${nombreRegion[region]}.`;
+    const grid = el("div", { class: "seguros" }, items.map(([id, tipo]) => tarjetaSeguro(id, tipo, P)));
+    const dondeCerca = P.misma
+      ? nombreRegion[estado.region]
+      : `donde está registrada tu empresa y donde operas: ${nombresDe(new Set(P.cercania.map((x) => x.region)))}`;
+    const orden_ = `Corredoras ordenadas por puntaje; la cercanía se mide contra ${dondeCerca}.`;
+    const nota = rubro.guia ? orden_ : `Seguros típicos del rubro, sugeridos por el equipo: no son exigencias legales. ${orden_}`;
     return parada(
       "Seguros y quién sabe de cada uno",
       el("p", { text: nota }),
@@ -462,7 +1051,7 @@
     const filas = [
       ["Experiencia", k.k.experiencia, 30],
       ["Foco", k.k.foco, 25],
-      ["Cercanía", k.cerc, 15],
+      ["Cercanía", k.cerca.puntos, 15],
       ["Trayectoria", k.k.trayectoria, 10],
     ];
     return el(
@@ -472,7 +1061,7 @@
     );
   }
 
-  function tarjetaSeguro(id, tipo, region) {
+  function tarjetaSeguro(id, tipo, P) {
     const s = N.seguros[id];
     const desc = estado.rubro === "transporte" && s.dt ? s.dt : s.d;
     const etiquetas = { ob: "Obligatorio", rec: "Recomendable", tipico: "Típico del rubro" };
@@ -486,7 +1075,7 @@
       card.append(el("p", { class: "fuente", text: "Lo vende cualquier aseguradora: no necesitas especialista." }));
       return card;
     }
-    const lista = ranking(id, region);
+    const lista = ranking(id, P);
     const buenos = lista.filter((k) => k.puntaje >= UMBRAL);
     const top = buenos[0] || lista[0];
     const bloque = el("div", { class: "corredor" });
@@ -495,8 +1084,9 @@
       bloque.append(el("p", { class: "sin-local", text: "No hay corredoras con datos suficientes en este ramo." }));
       return card;
     }
-    if (!especialistasEn(id, region)) {
-      bloque.append(el("p", { class: "sin-local", text: `En ${nombreRegion[region]} no hay especialistas en este seguro. Te mostramos la mejor del país.` }));
+    const cercanas = P.cercania.map((x) => x.region);
+    if (!cercanas.some((c) => especialistasEn(id, c))) {
+      bloque.append(el("p", { class: "sin-local", text: `No hay especialistas en este seguro en ${nombresDe(new Set(cercanas))}. Te mostramos la mejor del país.` }));
     }
     const relleno = el("span");
     relleno.style.width = `${top.puntaje}%`;
@@ -511,13 +1101,28 @@
         el("b", { text: `${top.puntaje}` }),
       ),
       componentes(top),
-      el("p", { class: "porque", text: porQue(top, id) }),
+      el("p", { class: "porque", text: porQue(top, id, P) }),
     );
     if (top.puntaje < UMBRAL) {
       bloque.append(el("p", { class: "sin-local", text: `Nadie llega a ${UMBRAL} puntos en este ramo: tómalo como referencia.` }));
     }
     if (s.debil) bloque.append(el("p", { class: "fuente", text: `Se mide con ${s.ramos.toLowerCase()}: no hay un ramo propio para drones.` }));
-    const resto = (buenos.length > 1 ? buenos : lista).filter((k) => k !== top).slice(0, 4);
+    // Si la mejor del ranking no está cerca, mostramos también la mejor que sí lo está.
+    // No cambia el orden: es la misma lista, con su puntaje.
+    const cerca = top.cerca.puntos ? null : (buenos.length ? buenos : lista).find((k) => k.cerca.puntos > 0);
+    if (cerca) {
+      bloque.append(
+        el(
+          "div",
+          { class: "cerca" },
+          el("p", { class: "fuente", text: "La mejor cerca de ti" }),
+          el("p", { class: "corredor-n", text: `${titulo(cerca.n)}: ${cerca.puntaje} puntos` }),
+          el("p", { class: "corredor-lugar", text: `${cerca.c}, ${nombreRegion[cerca.r]}` }),
+          el("p", { class: "porque", text: fraseCercania(cerca, P) }),
+        ),
+      );
+    }
+    const resto = (buenos.length > 1 ? buenos : lista).filter((k) => k !== top && k !== cerca).slice(0, 4);
     if (resto.length) {
       bloque.append(
         el(
@@ -605,35 +1210,73 @@
     );
   }
 
-  function paradaLicitaciones(rubro, region) {
-    const grupo = (D.licitaciones[rubro.id] || {})[region] || { total: 0, top: [] };
-    const muestra = grupo.top.slice(0, 5);
-    const cuerpo = muestra.length
-      ? el(
-          "ul",
-          { class: "licitaciones" },
-          muestra.map((l) =>
-            el(
-              "li",
-              { class: "lic" },
-              el("a", {
-                href: `https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?idlicitacion=${encodeURIComponent(l.id)}`,
-                target: "_blank",
-                rel: "noopener",
-                text: capitalizar(l.n),
-              }),
-              el("span", { class: `riesgo ${l.riesgo}`, title: `Puntaje de riesgo ${l.s} de 100`, text: `Riesgo ${l.riesgo.toLowerCase()}` }),
-              el("p", { class: "lic-o", text: `${titulo(l.o)}. Cerró el ${fechaCorta(l.cierre)}.` }),
-              el("p", { class: "lic-g", text: garantia(l.t) }),
-            ),
-          ),
-        )
-      : el("p", { class: "vacio", text: `No encontramos licitaciones de ${minuscula(rubro.n)} en ${nombreRegion[region]} en nuestra muestra. Revisa las regiones vecinas en el mapa.` });
+  // Por qué una región está en la lista de licitaciones: qué hace ahí la empresa.
+  function rolesEnRegion(P, c) {
+    if (P.misma) return "";
+    const roles = new Set(P.lugares.filter((l) => l.region === c).flatMap((l) => [...l.roles]));
+    const partes = [];
+    if (roles.has("opera")) partes.push("operas");
+    if (roles.has("vende")) partes.push("vendes");
+    return partes.length ? `Donde ${listaHumana(partes)}` : "";
+  }
+
+  function paradaLicitaciones(rubro, P) {
+    const regiones = enOrden(P.licitaciones);
+    const porRegion = (D.licitaciones[rubro.id] || {});
+    const varias = regiones.length > 1;
+    const porGrupo = varias ? 3 : 5;
+    let total = 0;
+    const bloques = regiones.map((c) => {
+      const grupo = porRegion[c] || { total: 0, top: [] };
+      total += grupo.total;
+      const muestra = grupo.top.slice(0, porGrupo);
+      const cuerpo = muestra.length
+        ? el("ul", { class: "licitaciones" }, muestra.map(itemLicitacion))
+        : el("p", { class: "vacio", text: `No encontramos licitaciones de ${minuscula(rubro.n)} en ${nombreRegion[c]} en nuestra muestra.` });
+      if (!varias) return cuerpo;
+      const por = rolesEnRegion(P, c);
+      return el(
+        "section",
+        { class: "lic-region", "aria-label": `Licitaciones en ${nombreRegion[c]}` },
+        el(
+          "div",
+          { class: "lic-region-cab" },
+          el("h4", { text: nombreRegion[c] }),
+          el("span", { text: `${fmt.format(grupo.total)} en la muestra${por ? `. ${por}` : ""}` }),
+        ),
+        cuerpo,
+      );
+    });
+    const vende = P.lugares.some((l) => l.roles.has("vende"));
+    const dondeT = P.misma ? "en tu región" : varias ? (vende ? "donde operas y vendes" : "donde operas") : `en ${nombreRegion[regiones[0]]}`;
     return parada(
-      `Licitaciones de ${minuscula(rubro.n)} en tu región`,
-      el("p", { text: `${fmt.format(grupo.total)} en nuestra muestra de 9.120 licitaciones de Mercado Público.` }),
-      cuerpo,
+      `Licitaciones de ${minuscula(rubro.n)} ${dondeT}`,
+      el(
+        "p",
+        {
+          text: varias
+            ? `${fmt.format(total)} en ${nombresDe(P.licitaciones)}, dentro de nuestra muestra de 9.120 licitaciones de Mercado Público.`
+            : `${fmt.format(total)} en nuestra muestra de 9.120 licitaciones de Mercado Público.${total ? "" : " Revisa las regiones vecinas en el mapa."}`,
+        },
+      ),
+      ...bloques,
       el("p", { class: "fuente nota-fuente", text: `Fuente: ${D.fuentes.licitaciones}. El riesgo es el puntaje de señales de alerta de LicitaCheck. Garantías según el DS 661/2024, art. 52.` }),
+    );
+  }
+
+  function itemLicitacion(l) {
+    return el(
+      "li",
+      { class: "lic" },
+      el("a", {
+        href: `https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?idlicitacion=${encodeURIComponent(l.id)}`,
+        target: "_blank",
+        rel: "noopener",
+        text: capitalizar(l.n),
+      }),
+      el("span", { class: `riesgo ${l.riesgo}`, title: `Puntaje de riesgo ${l.s} de 100`, text: `Riesgo ${l.riesgo.toLowerCase()}` }),
+      el("p", { class: "lic-o", text: `${titulo(l.o)}. Cerró el ${fechaCorta(l.cierre)}.` }),
+      el("p", { class: "lic-g", text: garantia(l.t) }),
     );
   }
 
@@ -696,7 +1339,7 @@
             onclick: () => elegirDesdeMapa(r.c),
             onkeydown: (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), elegirDesdeMapa(r.c)),
           },
-          el("th", { scope: "row", text: r.n }),
+          el("th", { scope: "row" }, el("span", { class: "mapa-n", text: r.n }), el("span", { class: "mapa-roles" })),
           cols.map((s) => {
             const n = especialistasEn(s, r.c);
             return el("td", { class: nivel(n), title: `${N.seguros[s].n} en ${r.n}: ${n === 0 ? "sin especialistas" : `${n} corredoras`}`, text: String(n) });
@@ -720,23 +1363,58 @@
     $("#terr-lede").textContent = frases.join(" ") || `En ${rubroN} hay especialistas en todas las regiones.`;
   }
 
+  // Selección múltiple: tocar una región la suma o la quita de donde operas.
   function elegirDesdeMapa(c) {
-    fijarRegion(c, { desdeMapa: true });
-    if ($("#resultado").hidden) $("#consulta").scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth" });
+    if (estado.misma && (!estado.region || estado.region === c)) {
+      estado.region = c;
+    } else {
+      pasarAVarias();
+      const ahi = estado.lugares.filter((l) => l.region === c);
+      if (ahi.some((l) => l.roles.has("opera"))) {
+        for (const l of ahi) {
+          l.roles.delete("opera");
+          l.manual = true;
+        }
+        estado.lugares = estado.lugares.filter((l) => l.roles.size);
+      } else {
+        const l = ahi.find((x) => !x.cut) || nuevoLugar(c, null, [], "usuario");
+        l.roles.add("opera");
+        l.manual = true;
+        if (!estado.lugares.includes(l)) estado.lugares.push(l);
+      }
+    }
+    cambio();
+    const anuncio = $("#mapa-anuncio");
+    if (anuncio) anuncio.textContent = resumenPerfil();
   }
 
+  // Cada región del perfil muestra qué tiene ahí la empresa.
   function pintarMapa() {
+    const P = perfil();
     for (const tr of document.querySelectorAll("#mapa tbody tr")) {
-      tr.classList.toggle("activa", Number(tr.dataset.region) === estado.region);
+      const c = Number(tr.dataset.region);
+      const roles = new Set(P ? P.lugares.filter((l) => l.region === c).flatMap((l) => [...l.roles]) : []);
+      tr.classList.toggle("activa", roles.size > 0);
+      const marcas = tr.querySelector(".mapa-roles");
+      marcas.replaceChildren(...ORDEN_ROLES.filter((r) => roles.has(r)).map((r) => el("span", { class: `rol-marca ${r}`, text: ROLES[r].n })));
+      tr.setAttribute("aria-label", roles.size ? `${nombreRegion[c]}: ${ORDEN_ROLES.filter((r) => roles.has(r)).map((r) => ROLES[r].n.toLowerCase()).join(", ")}` : nombreRegion[c]);
     }
   }
 
   // ---------- arranque ----------
   construirSelectorMapa();
   construirMapa();
+  pintarPerfil();
+  // El perfil guardado vuelve tal cual; si alcanza para una ruta, se muestra.
+  if (recuperar() && listo()) mostrarRuta();
   $("#terr-fuente").textContent = `Fuente: ${D.fuentes.corredores}. Licitaciones: ${D.fuentes.licitaciones}.`;
   const gen = new Date(D.generado);
-  $("#fuentes").textContent = `Fuentes: ${D.fuentes.corredores}; ${D.fuentes.licitaciones}; normativa revisada por el equipo el ${fechaCorta(N.revisado)}. Datos procesados el ${gen.toLocaleString("es-CL")}.`;
+  $("#fuentes").textContent = `Fuentes: ${D.fuentes.corredores}; ${D.fuentes.licitaciones}; normativa revisada por el equipo el ${fechaCorta(N.revisado)}; comunas: ${D.comunas.fuente}, revisadas el ${fechaCorta(D.comunas.as_of)}. Datos procesados el ${gen.toLocaleString("es-CL")}.`;
+  $("#comunas-fuente").append(
+    `Comunas: lista oficial de ${fmt.format(D.comunas.lista.length)} (Códigos Únicos Territoriales), transcrita por `,
+    el("a", { href: D.comunas.fuente_url, target: "_blank", rel: "noopener", text: "HL7 Chile" }),
+    `. ${VERIF[D.comunas.verificacion].t}, revisada el ${fechaCorta(D.comunas.as_of)}.`,
+  );
 
   import("https://cdn.jsdelivr.net/npm/motion@12/+esm")
     .then((m) => {
