@@ -1,4 +1,4 @@
-// Guía de Ruta: lógica del asistente. Sin dependencias; Motion se carga aparte
+// Hansel: lógica del asistente. Sin dependencias; Motion se carga aparte
 // y, si no llega (sin red), todo funciona igual pero sin animación.
 (() => {
   "use strict";
@@ -81,6 +81,11 @@
     // Seguros que la pyme ya tiene: la búsqueda de corredor es solo por lo que falta.
     tengoSeg: new Set(),
     buscandoCorredor: false,
+    // En qué etapa del formulario va la persona: 1 área, 2 negocio, 3 dónde, 4 ruta.
+    paso: 1,
+    // Permisos que la pyme ya tiene (por su nombre) y la etapa de la ruta en que va.
+    tengoPapel: new Set(),
+    rutaPaso: "papeles",
     mapaRubro: "transporte",
   };
   // Contactos públicos de cada corredora (ficha de la CMF). Si el archivo no
@@ -955,11 +960,16 @@
           condiciones: estado.condiciones,
           condManual: [...estado.condManual],
           tengoSeg: [...estado.tengoSeg],
+          paso: estado.paso,
+          tengoPapel: [...estado.tengoPapel],
+          rutaPaso: estado.rutaPaso,
         }),
       );
     } catch {
       /* sin localStorage (modo privado estricto): la web funciona igual, sin recordar */
     }
+    // Cada cambio puede abrir o cerrar etapas del formulario (o cambiar el resumen).
+    pintarEtapas();
   }
 
   function recuperar() {
@@ -990,10 +1000,16 @@
     for (const [id, v] of Object.entries(g.condiciones || {})) if (id in N.condiciones && typeof v === "boolean") estado.condiciones[id] = v;
     for (const id of g.condManual || []) if (id in N.condiciones) estado.condManual.add(id);
     estado.tengoSeg = new Set((g.tengoSeg || []).filter((id) => id in N.seguros));
+    estado.tengoPapel = new Set((g.tengoPapel || []).filter((t) => typeof t === "string"));
+    if (typeof g.rutaPaso === "string") estado.rutaPaso = g.rutaPaso;
     if (g.rubro in rubroPorId) elegirRubro(g.rubro);
+    // Se vuelve a la etapa guardada, salvo que falte algo de una anterior.
+    const pasoGuardado = Number.isInteger(g.paso) ? g.paso : 1;
+    estado.paso = Math.max(1, Math.min(pasoGuardado, pasoAlcanzable()));
     pintarChips();
     pintarIdeas();
     pintarPerfil();
+    pintarEtapas();
     return true;
   }
 
@@ -1013,7 +1029,10 @@
     estado.ideasOff.clear();
     estado.condManual.clear();
     estado.tengoSeg.clear();
+    estado.tengoPapel.clear();
+    estado.rutaPaso = "papeles";
     estado.buscandoCorredor = false;
+    estado.paso = 1;
     relato.value = "";
     for (const b of grilla.children) b.setAttribute("aria-pressed", "false");
     pintarChips();
@@ -1022,28 +1041,135 @@
     error.hidden = true;
     $("#agregar-error").hidden = true;
     $("#resultado").hidden = true;
-    form.scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth", block: "start" });
-    relato.focus({ preventScroll: true });
+    irAEtapa(1);
   });
 
   // Un rubro con guía necesita al menos una actividad: sin ella no sabemos qué permisos mostrar.
   const faltaActividad = () => rubroPorId[estado.rubro]?.guia && !modosActivos().length;
   const listo = () => estado.rubro && perfil() && !faltaActividad();
 
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const faltan = [];
-    if (!estado.rubro) faltan.push("a qué te dedicas (elige un área)");
-    else if (faltaActividad()) faltan.push(`${rubroPorId[estado.rubro].falta}: cuéntalo arriba`);
-    if (!perfil()) faltan.push(estado.misma ? "dónde está tu empresa (elige tu región)" : "dónde está tu empresa (agrega al menos un lugar y marca qué tienes ahí)");
-    if (faltan.length) {
-      error.textContent = `Para armar tu ruta nos falta saber ${faltan.join(" y ")}.`;
+  // ---------- el formulario por etapas ----------
+  // Cada etapa se guarda al tiro (guardar() corre con cada cambio), así que
+  // avanzar y volver nunca pierde nada. Solo se puede saltar hacia adelante
+  // hasta la primera etapa a la que le falta algo.
+  const ETAPAS = 4;
+  const etapas = [...form.querySelectorAll(".etapa")];
+  const botonesEtapa = [...form.querySelectorAll(".etapa-btn")];
+  const btnAtras = $("#atras");
+  const btnSiguiente = $("#siguiente");
+  const SIGUIENTE = { 1: "Siguiente: tu negocio", 2: "Siguiente: dónde estás", 3: "Ver mi ruta" };
+
+  // Qué le falta a la etapa n para darla por completa (null si nada).
+  function faltaEn(n) {
+    if (n === 1 && !estado.rubro) return "Elige el área a la que te dedicas para seguir.";
+    if (n === 2 && faltaActividad()) return `Para seguir nos falta saber ${rubroPorId[estado.rubro].falta}: cuéntalo en el cuadro o toca una actividad.`;
+    if (n === 3 && !perfil()) {
+      return estado.misma
+        ? "Para armar tu ruta nos falta saber dónde está tu empresa: elige tu región."
+        : "Para armar tu ruta nos falta saber dónde está tu empresa: agrega al menos un lugar y marca qué tienes ahí.";
+    }
+    return null;
+  }
+
+  // La etapa más lejana a la que se puede llegar con lo que ya está respondido.
+  function pasoAlcanzable() {
+    for (let n = 1; n < ETAPAS; n++) if (faltaEn(n)) return n;
+    return ETAPAS;
+  }
+
+  function pintarEtapas() {
+    if (!etapas.length) return;
+    const tope = pasoAlcanzable();
+    for (const s of etapas) s.hidden = Number(s.dataset.etapa) !== estado.paso;
+    for (const b of botonesEtapa) {
+      const n = Number(b.dataset.ir);
+      const hecho = n < estado.paso || (n <= tope && n !== estado.paso && !faltaEn(n));
+      b.classList.toggle("hecho", hecho && n !== ETAPAS);
+      b.disabled = n > tope;
+      if (n === estado.paso) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+      const nom = b.querySelector(".etapa-nom").textContent;
+      b.setAttribute("aria-label", `Paso ${n}, ${nom}${n === estado.paso ? " (estás aquí)" : hecho ? " (listo)" : ""}`);
+    }
+    [...$("#letrero-pasos").children].forEach((li, i) => {
+      li.classList.toggle("actual", i + 1 === estado.paso);
+      li.classList.toggle("hecho", i + 1 < estado.paso);
+    });
+    $("#etapas-avance").style.width = `${((estado.paso - 1) / (ETAPAS - 1)) * 100}%`;
+    btnAtras.hidden = estado.paso === 1;
+    $("#etapa-nav").hidden = estado.paso === ETAPAS;
+    btnSiguiente.textContent = SIGUIENTE[estado.paso] || "";
+    // El aviso se va solo cuando la persona completa lo que faltaba.
+    if (!error.hidden && !faltaEn(estado.paso)) error.hidden = true;
+    if (estado.paso === ETAPAS) pintarResumen();
+  }
+
+  // El resumen de la etapa 4: lo que la persona contestó, con un atajo para cambiar cada cosa.
+  function pintarResumen() {
+    const rubro = rubroPorId[estado.rubro];
+    const acts = modosActivos().map((m) => N.modos[m].n);
+    const texto = relato.value.trim();
+    const corto = texto.length > 140 ? `${texto.slice(0, 137).trimEnd()}…` : texto;
+    const filas = [
+      [1, "Tu área", rubro ? rubro.n : "—"],
+      [2, "Tu negocio", [corto ? `«${corto}»` : "Sin relato.", acts.length ? ` Actividades: ${listaHumana(acts.map(minuscula))}.` : ""].join("")],
+      [3, "Dónde", resumenPerfil() || "—"],
+    ];
+    $("#resumen-form").replaceChildren(
+      ...filas.map(([n, t, v]) =>
+        el(
+          "div",
+          { class: "resumen-fila" },
+          el("dt", { text: t }),
+          el("dd", {}, el("span", { text: v }), el("button", { type: "button", class: "btn-link", text: "Cambiar", "aria-label": `Cambiar ${t.toLowerCase()}`, onclick: () => irAEtapa(n) })),
+        ),
+      ),
+    );
+  }
+
+  function irAEtapa(n, { foco = true } = {}) {
+    const destino = Math.max(1, Math.min(n, ETAPAS));
+    form.dataset.dir = destino < estado.paso ? "atras" : "adelante";
+    estado.paso = destino;
+    error.hidden = true;
+    guardar();
+    if (!foco) return;
+    const h = form.querySelector(`.etapa[data-etapa="${estado.paso}"] .etapa-titulo`);
+    h?.focus({ preventScroll: true });
+    if (form.getBoundingClientRect().top < 0) form.scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth", block: "start" });
+  }
+
+  // Avanzar valida la etapa actual (y las anteriores); si falta algo, se queda y lo dice.
+  function avanzar() {
+    for (let n = 1; n <= estado.paso; n++) {
+      const falta = faltaEn(n);
+      if (!falta) continue;
+      if (n < estado.paso) irAEtapa(n);
+      error.textContent = falta;
       error.hidden = false;
       return;
     }
-    error.hidden = true;
+    if (estado.paso < ETAPAS - 1) return irAEtapa(estado.paso + 1);
+    irAEtapa(ETAPAS, { foco: false });
+    estado.rutaPaso = "papeles";
     mostrarRuta({ animar: true });
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    avanzar();
   });
+  btnAtras.addEventListener("click", () => irAEtapa(estado.paso - 1));
+  for (const b of botonesEtapa) {
+    b.addEventListener("click", () => {
+      const n = Number(b.dataset.ir);
+      if (n === ETAPAS && listo()) {
+        irAEtapa(ETAPAS, { foco: false });
+        mostrarRuta({ animar: true });
+      } else irAEtapa(n);
+    });
+  }
+  $("#ir-ruta").addEventListener("click", () => mostrarRuta({ animar: true }));
 
   // ---------- dictado por voz (Web Speech API, sin llaves) ----------
   // Tres cosas lo rompen y las tres fallaban en silencio: el navegador sin la
@@ -1287,13 +1413,18 @@
     const que = rubro.guia ? listaHumana(modos.map((m) => minuscula(N.modos[m].n))) : minuscula(rubro.n);
     $("#res-titulo").textContent = `Tu ruta: ${que} en ${nombresDe(P.regiones)}`;
 
-    const pasos = [paradaPapeles(rubro, modos, P), paradaSeguros(rubro, modos, P)];
-    if (esTransporte && modos.includes("drones")) pasos.push(paradaDrones());
-    pasos.push(paradaLicitaciones(rubro, P));
-    pasos.forEach((p, i) => {
+    const pasos = [
+      ["papeles", paradaPapeles(rubro, modos, P)],
+      ["seguros", paradaSeguros(rubro, modos, P)],
+    ];
+    if (esTransporte && modos.includes("drones")) pasos.push(["drones", paradaDrones()]);
+    pasos.push(["licitaciones", paradaLicitaciones(rubro, P)]);
+    pasos.forEach(([llave, p], i) => {
+      p.dataset.ruta = llave;
       p.querySelector(".parada-marca").textContent = i + 1;
       paradas.append(p);
     });
+    armarEtapasRuta(pasos.map(([llave]) => llave));
 
     const nPapeles = paradas.querySelectorAll(".papel:not(.porconf)").length;
     const nSeguros = paradas.querySelectorAll(".seguro").length;
@@ -1310,6 +1441,7 @@
         text: `Ver el mismo mecanismo en ${rubroPorId[destino].n}, en los mismos lugares`,
         onclick: () => {
           elegirRubro(destino);
+          estado.rutaPaso = "papeles";
           // Sin actividad no hay ruta: se prende la de por defecto del rubro destino.
           if (!modosActivos().length) estado.modos.add(modosDe(destino).find((m) => N.modos[m].porDefecto) || modosDe(destino)[0]);
           pintarChips();
@@ -1326,6 +1458,79 @@
     }
   }
 
+  // ---------- la ruta por etapas ----------
+  // Igual que el formulario: una parada a la vista, con Atrás y Siguiente. Lo
+  // que la pyme marca (permisos, seguros) se guarda al tiro, así que ir y
+  // volver no pierde nada; la etapa en que va también se guarda.
+  const NOMBRE_RUTA = { papeles: "Permisos y trámites", seguros: "Seguros y corredor", drones: "Drones", licitaciones: "Licitaciones" };
+  const llavesRuta = () => [...$("#paradas").children].map((p) => p.dataset.ruta);
+
+  function armarEtapasRuta(llaves) {
+    if (!llaves.includes(estado.rutaPaso)) estado.rutaPaso = llaves[0];
+    $("#ruta-etapas").replaceChildren(
+      ...llaves.map((k, i) =>
+        el(
+          "li",
+          {},
+          el(
+            "button",
+            { type: "button", class: "etapa-btn", "data-ruta": k, onclick: () => irARuta(k) },
+            el("span", { class: "etapa-n", text: String(i + 1) }),
+            el("span", { class: "etapa-nom", text: NOMBRE_RUTA[k] }),
+          ),
+        ),
+      ),
+    );
+    for (const p of $("#paradas").children) {
+      const i = llaves.indexOf(p.dataset.ruta);
+      const ant = llaves[i - 1];
+      const sig = llaves[i + 1];
+      p.append(
+        el(
+          "div",
+          { class: "etapa-nav ruta-nav" },
+          ant
+            ? el("button", { type: "button", class: "btn-atras", text: "Atrás", onclick: () => irARuta(ant) })
+            : el("button", { type: "button", class: "btn-atras", text: "Cambiar mis datos", onclick: volverAlFormulario }),
+          sig
+            ? el("button", { type: "button", class: "btn-primario", text: `Siguiente: ${minuscula(NOMBRE_RUTA[sig])}`, onclick: () => irARuta(sig) })
+            : el("p", { class: "ruta-fin", text: "Llegaste al final de tu ruta. Lo que marcaste queda guardado en este navegador." }),
+        ),
+      );
+    }
+    pintarEtapasRuta();
+  }
+
+  function pintarEtapasRuta() {
+    const llaves = llavesRuta();
+    const actual = llaves.indexOf(estado.rutaPaso);
+    for (const p of $("#paradas").children) p.hidden = p.dataset.ruta !== estado.rutaPaso;
+    for (const b of $("#ruta-etapas").querySelectorAll(".etapa-btn")) {
+      const i = llaves.indexOf(b.dataset.ruta);
+      b.classList.toggle("hecho", i < actual);
+      if (i === actual) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+      b.setAttribute("aria-label", `Etapa ${i + 1} de tu ruta, ${NOMBRE_RUTA[b.dataset.ruta]}${i === actual ? " (estás aquí)" : ""}`);
+    }
+    $("#ruta-avance").style.width = `${llaves.length > 1 ? (actual / (llaves.length - 1)) * 100 : 100}%`;
+  }
+
+  function irARuta(k) {
+    const ll = llavesRuta();
+    $("#paradas").dataset.dir = ll.indexOf(k) < ll.indexOf(estado.rutaPaso) ? "atras" : "adelante";
+    estado.rutaPaso = k;
+    guardar();
+    pintarEtapasRuta();
+    const nav = $("#ruta-nav-etapas");
+    if (nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth", block: "start" });
+    $(`#paradas > [data-ruta="${k}"] h3`)?.focus({ preventScroll: true });
+  }
+
+  function volverAlFormulario() {
+    form.scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth", block: "start" });
+    form.querySelector(`.etapa[data-etapa="${estado.paso}"] .etapa-titulo`)?.focus({ preventScroll: true });
+  }
+
   function listaHumana(xs, y = "y") {
     if (xs.length <= 1) return xs.join("");
     // "fletes y mudanzas, y drones": si un elemento ya trae "y", la coma evita la ambigüedad.
@@ -1338,7 +1543,7 @@
       "li",
       { class: "parada" },
       el("span", { class: "parada-marca", "aria-hidden": "true" }),
-      el("div", { class: "parada-cab" }, el("h3", { text: titulo }), bajada),
+      el("div", { class: "parada-cab" }, el("h3", { text: titulo, tabindex: "-1" }), bajada),
       ...contenido,
     );
   }
@@ -1390,7 +1595,7 @@
 
   function itemPapel(p, id, actualizar, P) {
     const noConf = p.v === "no_confirmado";
-    const li = el("li", { class: `papel${noConf ? " porconf" : ""}` });
+    const li = el("li", { class: `papel${noConf ? " porconf" : ""}${!noConf && estado.tengoPapel.has(p.t) ? " tengo" : ""}` });
     const meta = el(
       "p",
       { class: "papel-meta" },
@@ -1406,8 +1611,11 @@
         el("input", {
           type: "checkbox",
           id,
+          checked: estado.tengoPapel.has(p.t),
           onchange: (e) => {
+            e.target.checked ? estado.tengoPapel.add(p.t) : estado.tengoPapel.delete(p.t);
             li.classList.toggle("tengo", e.target.checked);
+            guardar();
             actualizar();
           },
         }),
@@ -1595,7 +1803,7 @@
       `${empresa} (${rubroPyme()}, en ${lugarPyme(P)}) busca corredor para estos seguros:`,
       ...seguros.map((s) => `  • ${N.seguros[s.id].n}: ${s.puntaje} de ${PUNTAJE_MAXIMO} puntos para ti en este seguro.`),
       "",
-      "Saliste recomendada en Guía de Ruta por lo que intermedias en esos seguros según la CMF. Pagar no cambia ese puntaje.",
+      "Saliste recomendada en Hansel por lo que intermedias en esos seguros según la CMF. Pagar no cambia ese puntaje.",
       "",
       "Contacto:",
       `  ${contactoPyme.nombre || "[Tu nombre]"}`,
@@ -1603,7 +1811,7 @@
       "",
       `${empresa} autorizó compartir estos datos contigo para que la contactes y le cotices. Úsalos solo para eso.`,
       "",
-      "Guía de Ruta",
+      "Hansel",
     ];
     return { asunto, cuerpo: lineas.join("\n") };
   }
@@ -1805,7 +2013,7 @@
           { class: "consentimiento", for: `ok-${k.rut}` },
           ok,
           el("span", {
-            text: `Acepto que Guía de Ruta le envíe a ${nombre} el nombre de mi empresa, mi nombre, mi correo y mi teléfono, mi rubro, dónde opero y los seguros que me faltan, para que me contacte y me cotice. Puedo retirar este permiso cuando quiera.`,
+            text: `Acepto que Hansel le envíe a ${nombre} el nombre de mi empresa, mi nombre, mi correo y mi teléfono, mi rubro, dónde opero y los seguros que me faltan, para que me contacte y me cotice. Puedo retirar este permiso cuando quiera.`,
           }),
         ),
         boton,
@@ -2387,7 +2595,6 @@
     if (!motion || sinMovimiento) return;
     const { animate, stagger } = motion;
     animate(sec.querySelector(".res-cab"), { opacity: [0, 1], y: [8, 0] }, { duration: 0.35 });
-    animate(sec.querySelector(".ruta-linea"), { scaleY: [0, 1] }, { duration: 1.1, ease: [0.4, 0, 0.2, 1] });
     animate(sec.querySelectorAll(".parada-marca"), { scale: [0.4, 1], opacity: [0, 1] }, { delay: stagger(0.22, { startDelay: 0.15 }), type: "spring", bounce: 0.4, duration: 0.5 });
     animate(sec.querySelectorAll(".parada > :not(.parada-marca)"), { opacity: [0, 1] }, { delay: stagger(0.06, { startDelay: 0.25 }), duration: 0.4 });
     animate(sec.querySelectorAll(".barra-p span"), { scaleX: [0, 1] }, { delay: stagger(0.08, { startDelay: 0.6 }), duration: 0.7, ease: "easeOut" });
@@ -2519,6 +2726,7 @@
     // Ciudades y Territorio.
     $("#territorio").hidden = corr || !v;
     $("#metodo").hidden = !v;
+    $("#nosotros").hidden = !v;
     // Mientras se elige el lado, el menu apunta a secciones ocultas: se esconde,
     // o el teclado pasa por enlaces que no llevan a ninguna parte.
     $("header nav").hidden = !v;
@@ -2530,7 +2738,7 @@
     if (corr) {
       $("#resultado").hidden = true;
       pintarCorredor();
-    } else if (v && listo()) {
+    } else if (v && listo() && estado.paso === ETAPAS) {
       mostrarRuta();
     }
     if (v) {
@@ -2921,17 +3129,152 @@
   }
 
   function pintarCorredor() {
-    const lista = $("#corr-lista");
-    if (!lista.children.length) {
-      lista.replaceChildren(...[...indiceCorredoras().values()].map((f) => el("option", { value: f.n })));
-    }
     pintarHuecos();
     pintarDemanda();
   }
 
-  $("#soy-pyme").addEventListener("click", () => mostrarLado("pyme", { foco: true }));
-  $("#soy-corredor").addEventListener("click", () => mostrarLado("corredor", { foco: true }));
-  $("#cambiar-lado").addEventListener("click", () => mostrarLado(lado === "corredor" ? "pyme" : "corredor", { foco: true }));
+  // ---------- pantalla de carga al elegir lado ----------
+  // Los datos ya están en el navegador: la carga es corta y dice qué se está
+  // armando, con los números reales de los datos (no inventados).
+  const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+  let cargandoAhora = false;
+
+  function pasosDeCarga(v) {
+    const nComunas = fmt.format(D.comunas.lista.length);
+    const nSeguros = Object.keys(N.seguros).length;
+    const nCorr = fmt.format(new Set(Object.values(D.corredores.seguros).flatMap((l) => l.map((c) => c.rut))).size);
+    return v === "corredor"
+      ? {
+          t: "Preparando tu vista de corredor",
+          pasos: [`Leyendo lo que intermedian ${nCorr} corredoras, ramo por ramo (CMF)`, "Calculando puntajes sobre 80", `Buscando regiones sin especialistas entre ${nComunas} comunas`],
+        }
+      : {
+          t: "Preparando tu ruta de pyme",
+          pasos: [`Cargando permisos y ${nSeguros} seguros, cada uno con su norma`, `Midiendo ${nCorr} corredoras por lo que de verdad venden (CMF)`, `Ubicando tus ${nComunas} comunas posibles`],
+        };
+  }
+
+  async function elegirLado(v) {
+    if (cargandoAhora) return;
+    if (sinMovimiento) return mostrarLado(v, { foco: true });
+    cargandoAhora = true;
+    const capa = $("#cargando");
+    const { t, pasos } = pasosDeCarga(v);
+    $("#cargando-t").textContent = t;
+    const items = pasos.map((x) => el("li", { text: x }));
+    $("#cargando-pasos").replaceChildren(...items);
+    capa.hidden = false;
+    capa.classList.remove("sale");
+    // Un cuadro para que el navegador pinte el estado inicial antes de animar.
+    await esperar(30);
+    capa.classList.add("entra");
+    for (const li of items) {
+      await esperar(330);
+      li.classList.add("listo");
+    }
+    await esperar(260);
+    mostrarLado(v, { foco: true });
+    window.scrollTo({ top: 0, behavior: "auto" });
+    capa.classList.add("sale");
+    await esperar(420);
+    capa.hidden = true;
+    capa.classList.remove("entra", "sale");
+    cargandoAhora = false;
+    revelarVista();
+  }
+
+  // Lo que aparece al cambiar de vista entra en cascada, no de golpe.
+  function revelarVista() {
+    if (!motion || sinMovimiento) return;
+    const { animate, stagger } = motion;
+    const corr = lado === "corredor";
+    const piezas = corr
+      ? document.querySelectorAll("#corredor > h2, #corredor > .lede, #corredor .corr-busca, #corredor .corr-bloque")
+      : document.querySelectorAll(".letrero, .consulta");
+    animate(piezas, { opacity: [0, 1], y: [18, 0] }, { delay: stagger(0.08), duration: 0.5, ease: [0.22, 1, 0.36, 1] });
+  }
+
+  // ---------- quiénes somos ----------
+  // Las cifras salen de los mismos datos que usa la web, no se escriben a mano.
+  (() => {
+    const nCorr = new Set(Object.values(D.corredores.seguros).flatMap((l) => l.map((c) => c.rut))).size;
+    const cifras = [
+      [fmt.format(nCorr), "corredoras medidas por lo que de verdad venden"],
+      [fmt.format(Object.keys(D.corredores.seguros).length), "ramos de seguro con puntaje propio"],
+      [fmt.format(Object.keys(N.modos).length), "actividades con sus permisos y su norma"],
+      [fmt.format(D.comunas.lista.length), "comunas, todas las de Chile"],
+    ];
+    $("#nos-cifras").replaceChildren(...cifras.map(([n, t]) => el("div", { class: "nos-cifra" }, el("dt", { text: t }), el("dd", { text: n }))));
+  })();
+  for (const b of document.querySelectorAll("[data-ir-lado]")) {
+    b.addEventListener("click", () => {
+      const v = b.dataset.irLado;
+      if (v !== lado) return elegirLado(v);
+      const destino = v === "corredor" ? $("#corredor") : form;
+      destino.scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth", block: "start" });
+    });
+  }
+
+  $("#soy-pyme").addEventListener("click", () => elegirLado("pyme"));
+  $("#soy-corredor").addEventListener("click", () => elegirLado("corredor"));
+  $("#cambiar-lado").addEventListener("click", () => elegirLado(lado === "corredor" ? "pyme" : "corredor"));
+
+  // ---------- acabado: revelar al hacer scroll, brillo que sigue al cursor ----------
+  if (!sinMovimiento) {
+    document.documentElement.classList.add("con-movimiento");
+    const revelables = document.querySelectorAll(
+      ".seccion > h2, .seccion > .lede, .criterio, .ejemplo, .metodo-pie, .tabla-scroll, .leyenda, .mapa-sel, .pie-in, .nos-banner, .nos-historia, .nos-cifra, .nos-valores li, .nos-persona, .nos-cierre",
+    );
+    if ("IntersectionObserver" in window) {
+      const obs = new IntersectionObserver(
+        (entradas) => {
+          for (const e of entradas) {
+            if (!e.isIntersecting) continue;
+            e.target.classList.add("visto");
+            obs.unobserve(e.target);
+          }
+        },
+        { rootMargin: "0px 0px -8% 0px" },
+      );
+      revelables.forEach((n, i) => {
+        n.classList.add("revela");
+        n.style.setProperty("--retraso", `${(i % 4) * 70}ms`);
+        obs.observe(n);
+      });
+    }
+  }
+  // El brillo sigue al cursor: se le pasa la posición del puntero a cada
+  // elemento que brilla bajo él (también a los que lo contienen, como el
+  // formulario detrás de un botón de área). Es luz, no movimiento: funciona
+  // aunque el sistema pida reducir animaciones. Un cuadro por vez, con rAF.
+  const BRILLAN = ".puerta-op, .seguro, .criterio, .corr-bloque, .consulta, .letrero, .btn-primario, .area, .papel, .resumen-form, .corr-ficha";
+  let punteroPendiente = null;
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.pointerType === "touch") return;
+      const listo = punteroPendiente === null;
+      punteroPendiente = e;
+      if (!listo) return;
+      requestAnimationFrame(() => {
+        const ev = punteroPendiente;
+        punteroPendiente = null;
+        let t = ev.target instanceof Element ? ev.target.closest(BRILLAN) : null;
+        while (t) {
+          const r = t.getBoundingClientRect();
+          t.style.setProperty("--mx", `${ev.clientX - r.left}px`);
+          t.style.setProperty("--my", `${ev.clientY - r.top}px`);
+          t = t.parentElement?.closest(BRILLAN) || null;
+        }
+      });
+    },
+    { passive: true },
+  );
+  // La barra superior gana sombra apenas la página baja.
+  const barra = $(".barra");
+  const sombraBarra = () => barra.classList.toggle("baja", window.scrollY > 8);
+  window.addEventListener("scroll", sombraBarra, { passive: true });
+  sombraBarra();
   // El logo vuelve a la puerta: "¿eres una pyme o un corredor?". Se olvida el
   // lado guardado para que recargar la pagina no te devuelva a la vista anterior.
   $(".marca").addEventListener("click", (e) => {
@@ -2947,11 +3290,138 @@
     h.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: sinMovimiento ? "auto" : "smooth" });
   });
-  $("#corr-ver").addEventListener("click", verCorredora);
-  $("#corr-nombre").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
+  $("#corr-ver").addEventListener("click", () => {
+    cerrarCombo();
+    verCorredora();
+  });
+
+  // ---------- buscador de corredoras (en vez del datalist del navegador) ----------
+  // El datalist nativo no se puede diseñar: muestra la razón social en
+  // mayúsculas, sin contexto, con el estilo del sistema. Este muestra el nombre
+  // legible, dónde está su casa matriz y su ramo más fuerte, y resalta lo escrito.
+  const inCorr = $("#corr-nombre");
+  const panelCorr = $("#corr-combo");
+  const listaCorr = $("#corr-opciones");
+  const GENERICAS = new Set(["CORREDORES", "CORREDORA", "CORREDOR", "DE", "Y", "SEGUROS", "SOCIEDAD", "ASESORIA", "ASESORIAS", "LIMITADA", "SPA", "LTDA", "S.A.", "E.I.R.L.", "EMPRESA", "COMERCIAL"]);
+  let opcionesCorr = [];
+  let activaCorr = -1;
+
+  function inicialesCorredora(n) {
+    const palabras = n.toUpperCase().split(/\s+/).filter((w) => /\p{L}/u.test(w));
+    const propias = palabras.filter((w) => !GENERICAS.has(w));
+    const base = propias.length ? propias : palabras;
+    return (base[0]?.[0] || "") + (base[1]?.[0] || "");
+  }
+
+  // Resalta el trozo buscado sin depender de tildes ni mayúsculas.
+  function resaltar(texto, q) {
+    if (!q) return [texto];
+    const i = normalizar(texto).indexOf(normalizar(q));
+    if (i < 0) return [texto];
+    return [texto.slice(0, i), el("mark", { text: texto.slice(i, i + q.length) }), texto.slice(i + q.length)];
+  }
+
+  function candidatasCorr(q) {
+    const todas = [...indiceCorredoras().values()];
+    const nq = normalizar(q.trim());
+    if (!nq) {
+      // Sin texto: las de mayor puntaje en su mejor ramo, como punto de partida.
+      return { cab: "Las de mayor puntaje en su mejor ramo", lista: todas.sort((a, b) => b.ramos[0].b - a.ramos[0].b).slice(0, 6) };
+    }
+    const con = todas
+      .map((f) => ({ f, i: normalizar(f.n).indexOf(nq) }))
+      .filter((x) => x.i >= 0)
+      // Primero las que empiezan con lo escrito, luego por dónde aparece, luego por nombre.
+      .sort((a, b) => (b.i === 0) - (a.i === 0) || a.i - b.i || a.f.n.localeCompare(b.f.n));
+    return { cab: con.length ? `${fmt.format(con.length)} ${con.length === 1 ? "coincidencia" : "coincidencias"}` : "", lista: con.slice(0, 8).map((x) => x.f), total: con.length };
+  }
+
+  function abrirCombo() {
+    const q = inCorr.value;
+    const { cab, lista, total } = candidatasCorr(q);
+    opcionesCorr = lista;
+    activaCorr = -1;
+    inCorr.removeAttribute("aria-activedescendant");
+    $("#corr-combo-cab").textContent = cab;
+    listaCorr.replaceChildren(
+      ...lista.map((f, i) => {
+        const mejor = f.ramos[0];
+        const comuna = f.com ? titulo(f.com) : null;
+        const lugar = [comuna && comuna.charAt(0).toUpperCase() + comuna.slice(1), nombreRegion[f.r]].filter(Boolean).join(", ");
+        const ramo = N.seguros[mejor.ramo]?.n || mejor.ramo;
+        return el(
+          "li",
+          {
+            id: `corr-op-${i}`,
+            role: "option",
+            class: "combo-op",
+            "aria-selected": "false",
+            onmousedown: (e) => e.preventDefault(),
+            onclick: () => elegirCorredora(f),
+            onmousemove: () => marcarCorr(i, false),
+          },
+          el("span", { class: "combo-ini", "aria-hidden": "true", text: inicialesCorredora(f.n) }),
+          el(
+            "span",
+            { class: "combo-txt" },
+            el("span", { class: "combo-n" }, resaltar(titulo(f.n), q.trim())),
+            el("span", { class: "combo-m" }, lugar || "Sin región informada", el("span", { class: "combo-ramo", text: `Fuerte en ${minuscula(ramo)}` })),
+          ),
+          el("span", { class: "combo-pts", title: "Puntaje base en su mejor ramo (sin cercanía), sobre 65" }, el("b", { text: String(puntosBase(mejor.k)) }), el("small", { text: "pts" })),
+        );
+      }),
+    );
+    if (!lista.length) listaCorr.append(el("li", { class: "combo-vacio", role: "presentation", text: "Ninguna corredora con ese nombre entre las que intermedian más de M$20.000 al año en un ramo de pyme." }));
+    const nTotal = indiceCorredoras().size;
+    $("#corr-combo-pie").textContent =
+      total > lista.length ? `Mostrando ${lista.length} de ${fmt.format(total)}. Escribe más para afinar.` : `${fmt.format(nTotal)} corredoras con datos. Fuente: CMF, FECU por ramos.`;
+    panelCorr.hidden = false;
+    inCorr.setAttribute("aria-expanded", "true");
+  }
+
+  function cerrarCombo() {
+    panelCorr.hidden = true;
+    inCorr.setAttribute("aria-expanded", "false");
+    inCorr.removeAttribute("aria-activedescendant");
+    activaCorr = -1;
+  }
+
+  function marcarCorr(i, desplazar = true) {
+    activaCorr = i;
+    [...listaCorr.querySelectorAll(".combo-op")].forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+    const li = $(`#corr-op-${i}`);
+    if (li) {
+      inCorr.setAttribute("aria-activedescendant", li.id);
+      if (desplazar) li.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function elegirCorredora(f) {
+    inCorr.value = titulo(f.n);
+    cerrarCombo();
+    $("#corr-error").hidden = true;
+    pintarFicha(f);
+  }
+
+  inCorr.addEventListener("focus", abrirCombo);
+  inCorr.addEventListener("input", abrirCombo);
+  inCorr.addEventListener("blur", () => setTimeout(cerrarCombo, 80));
+  inCorr.addEventListener("keydown", (e) => {
+    const n = opcionesCorr.length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
+      if (panelCorr.hidden) abrirCombo();
+      if (!n) return;
+      const paso = e.key === "ArrowDown" ? 1 : -1;
+      marcarCorr((activaCorr + paso + n) % n);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (!panelCorr.hidden && activaCorr >= 0) return elegirCorredora(opcionesCorr[activaCorr]);
+      cerrarCombo();
       verCorredora();
+    } else if (e.key === "Escape" && !panelCorr.hidden) {
+      e.preventDefault();
+      cerrarCombo();
     }
   });
 
@@ -2962,6 +3432,7 @@
   // El perfil guardado vuelve tal cual; la ruta se muestra despues, cuando ya
   // sabemos de que lado esta la persona.
   const habiaPerfil = recuperar();
+  pintarEtapas();
   let ladoGuardado = null;
   try {
     ladoGuardado = localStorage.getItem(LLAVE_LADO);
@@ -2969,7 +3440,7 @@
     /* sin localStorage: se pregunta de nuevo */
   }
   mostrarLado(ladoGuardado === "pyme" || ladoGuardado === "corredor" ? ladoGuardado : null);
-  if (habiaPerfil && lado === "pyme" && listo()) mostrarRuta();
+  if (habiaPerfil && lado === "pyme" && listo() && estado.paso === ETAPAS) mostrarRuta();
   $("#terr-fuente").textContent = `Fuente: ${D.fuentes.corredores}. Licitaciones: ${D.fuentes.licitaciones}.`;
   const gen = new Date(D.generado);
   $("#fuentes").textContent = `Fuentes: ${D.fuentes.corredores}; ${D.fuentes.licitaciones}; normativa revisada por el equipo el ${fechaCorta(N.revisado)}; comunas: ${D.comunas.fuente}, revisadas el ${fechaCorta(D.comunas.as_of)}. Datos procesados el ${gen.toLocaleString("es-CL")}.`;

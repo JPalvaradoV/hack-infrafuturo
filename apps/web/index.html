@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Guía de Ruta: permisos, seguros y licitaciones para pymes en Chile</title>
+  <title>Hansel: permisos, seguros y quién sabe de cada uno, en tu comuna</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <meta name="description" content="Dinos a qué te dedicas y dónde operas: te mostramos los permisos que necesitas, los seguros que te exigen o te convienen, qué corredor conoce cada uno y las licitaciones abiertas a las que puedes postular. Cada dato con su norma y su fuente.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,13 +16,13 @@
 
   <header class="barra">
     <div class="barra-in">
-      <a class="marca" href="#" aria-label="Guía de Ruta, inicio">
-        <svg class="escudo" viewBox="0 0 32 36" aria-hidden="true"><path d="M3 3h26v17c0 7-6 11-13 13C9 31 3 27 3 20z"/></svg>
-        Guía de Ruta
+      <a class="marca" href="#" aria-label="Hansel, inicio">
+        <svg class="escudo" viewBox="0 0 56 56" aria-hidden="true"><defs><clipPath id="clip-escudo-barra"><path d="M5 7.5 28 1.3 51 7.5V28.1C51 38.1 41.6 48.1 28 54.7 14.4 48.1 5 38.1 5 28.1Z"/></clipPath></defs><path class="escudo-placa" d="M5 7.5 28 1.3 51 7.5V28.1C51 38.1 41.6 48.1 28 54.7 14.4 48.1 5 38.1 5 28.1Z"/><g clip-path="url(#clip-escudo-barra)"><path class="escudo-flecha" d="M42.4 13 38.7 33 33.8 27.5 9.8 51.5 1.9 47.6 27.9 21.6 22.4 16.7Z"/></g><circle class="escudo-punto" cx="27" cy="28.5" r="2.6"/></svg>
+        Hansel
       </a>
       <button type="button" id="cambiar-lado" class="btn-lado" hidden></button>
       <nav aria-label="Secciones">
-        <a href="#consulta">Asistente</a>
+        <a href="#nosotros">Quiénes somos</a>
         <a href="#metodo">Cómo elegimos</a>
       </nav>
     </div>
@@ -51,48 +52,69 @@
         <p class="letrero-sub">Para pymes y emprendimientos de cualquier rubro</p>
         <h1 id="titulo">¿A qué te dedicas y&nbsp;dónde?</h1>
         <p class="letrero-txt">Te mostramos los permisos que necesitas para operar, los seguros que te exigen o te convienen y qué corredor conoce de verdad cada uno. Cada dato con su norma, su fuente y su fecha.</p>
-        <ol class="letrero-pasos">
+        <ol class="letrero-pasos" id="letrero-pasos" aria-hidden="true">
           <li>Elige tu área</li>
           <li>Describe tu negocio</li>
+          <li>Dinos dónde operas</li>
           <li>Revisa tu ruta</li>
         </ol>
       </div>
 
       <form id="consulta" class="consulta" novalidate>
-        <fieldset class="paso">
-          <legend class="etq">¿A qué te dedicas?</legend>
-          <div id="rubros" class="areas" role="group" aria-label="Áreas"></div>
-        </fieldset>
+        <nav class="etapas" aria-label="Pasos del formulario">
+          <ol id="etapas">
+            <li><button type="button" class="etapa-btn" data-ir="1"><span class="etapa-n">1</span><span class="etapa-nom">Tu área</span></button></li>
+            <li><button type="button" class="etapa-btn" data-ir="2"><span class="etapa-n">2</span><span class="etapa-nom">Tu negocio</span></button></li>
+            <li><button type="button" class="etapa-btn" data-ir="3"><span class="etapa-n">3</span><span class="etapa-nom">Dónde</span></button></li>
+            <li><button type="button" class="etapa-btn" data-ir="4"><span class="etapa-n">4</span><span class="etapa-nom">Tu ruta</span></button></li>
+          </ol>
+          <div class="etapas-barra" aria-hidden="true"><span id="etapas-avance"></span></div>
+        </nav>
 
-        <label class="etq" for="relato">Describe tu negocio con tus palabras</label>
-        <div class="relato-caja">
-          <textarea id="relato" rows="3" placeholder="Ej.: Tengo una camioneta en Temuco y hago fletes para tiendas"></textarea>
-          <button type="button" id="dictar" class="btn-mic" hidden aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12Z"/></svg>
-            <span>Dictar</span>
-          </button>
-        </div>
-        <p id="dictado-aviso" class="dictado-aviso" role="status" hidden></p>
-        <!-- El botón aparece solo si el servidor tiene la llave (ver app.js,
-             ALMACEN.despertar). Sin llave la web funciona igual con palabras
-             clave, así que no se ofrece lo que no se puede hacer. -->
-        <button type="button" id="afinar" class="btn-ia" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.6 4.6L18.2 8.2 13.6 9.8 12 14.4 10.4 9.8 5.8 8.2 10.4 6.6zM18 14l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9zM5.5 14.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>
-          <span>Afinar con IA</span>
-        </button>
-        <p id="ia-aviso" class="dictado-aviso ia-aviso" role="status" hidden></p>
-        <p class="casos" id="casos">Prueba con </p>
+        <section class="etapa" data-etapa="1" aria-labelledby="etapa1-t">
+          <p class="etapa-cuenta">Paso 1 de 4</p>
+          <h2 class="etapa-titulo" id="etapa1-t" tabindex="-1">¿A qué te dedicas?</h2>
+          <p class="etapa-ayuda">Elige el área más cercana a lo que haces. Si no estás seguro, en el paso siguiente lo cuentas con tus palabras.</p>
+          <div id="rubros" class="areas" role="group" aria-labelledby="etapa1-t"></div>
+        </section>
 
-        <fieldset class="entendi">
-          <legend>Lo que entendimos <span class="nota">Toca para corregir</span></legend>
-          <div id="ideas-bloque">
-            <p class="ideas-vacio" id="ideas-vacio">Todavía no hay nada. Cuéntanos tu negocio arriba y aquí aparece lo que entendimos.</p>
-            <div id="ideas" class="chips" role="group" aria-label="Lo que entendimos de tu relato" aria-live="polite"></div>
-            <p class="nota ideas-nota" id="ideas-nota" hidden>Revisa que te entendimos. Las actividades cambian los papeles de tu ruta; las demás señales, todavía no.</p>
+        <section class="etapa" data-etapa="2" aria-labelledby="etapa2-t" hidden>
+          <p class="etapa-cuenta">Paso 2 de 4</p>
+          <h2 class="etapa-titulo" id="etapa2-t" tabindex="-1">Describe tu negocio</h2>
+          <label class="etq" for="relato">Cuéntalo con tus palabras</label>
+          <div class="relato-caja">
+            <textarea id="relato" rows="3" placeholder="Ej.: Tengo una camioneta en Temuco y hago fletes para tiendas"></textarea>
+            <button type="button" id="dictar" class="btn-mic" hidden aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12Z"/></svg>
+              <span>Dictar</span>
+            </button>
           </div>
+          <p id="dictado-aviso" class="dictado-aviso" role="status" hidden></p>
+          <!-- El botón aparece solo si el servidor tiene la llave (ver app.js,
+               ALMACEN.despertar). Sin llave la web funciona igual con palabras
+               clave, así que no se ofrece lo que no se puede hacer. -->
+          <button type="button" id="afinar" class="btn-ia" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.6 4.6L18.2 8.2 13.6 9.8 12 14.4 10.4 9.8 5.8 8.2 10.4 6.6zM18 14l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9zM5.5 14.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>
+            <span>Afinar con IA</span>
+          </button>
+          <p id="ia-aviso" class="dictado-aviso ia-aviso" role="status" hidden></p>
+          <p class="casos" id="casos">Prueba con </p>
 
+          <fieldset class="entendi">
+            <legend>Lo que entendimos <span class="nota">Toca para corregir</span></legend>
+            <div id="ideas-bloque">
+              <p class="ideas-vacio" id="ideas-vacio">Todavía no hay nada. Cuéntanos tu negocio arriba y aquí aparece lo que entendimos.</p>
+              <div id="ideas" class="chips" role="group" aria-label="Lo que entendimos de tu relato" aria-live="polite"></div>
+              <p class="nota ideas-nota" id="ideas-nota" hidden>Revisa que te entendimos. Las actividades cambian los papeles de tu ruta; las demás señales, todavía no.</p>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="etapa" data-etapa="3" aria-labelledby="etapa3-t" hidden>
+          <p class="etapa-cuenta">Paso 3 de 4</p>
+          <h2 class="etapa-titulo" id="etapa3-t" tabindex="-1">¿Dónde está tu empresa?</h2>
           <div class="perfil">
-            <p class="etq etq-chica" id="perfil-t">¿Dónde está tu empresa?</p>
+            <p class="sr" id="perfil-t">Cómo está repartida tu empresa</p>
             <div class="segmentos" role="group" aria-labelledby="perfil-t">
               <button type="button" id="p-misma" aria-pressed="true">Todo en la misma región</button>
               <button type="button" id="p-varias" aria-pressed="false">En varias regiones</button>
@@ -127,10 +149,21 @@
             <p id="perfil-resumen" class="perfil-resumen" aria-live="polite"></p>
             <p id="comunas-fuente" class="fuente"></p>
           </div>
-        </fieldset>
+        </section>
+
+        <section class="etapa" data-etapa="4" aria-labelledby="etapa4-t" hidden>
+          <p class="etapa-cuenta">Paso 4 de 4</p>
+          <h2 class="etapa-titulo" id="etapa4-t" tabindex="-1">Tu ruta está lista</h2>
+          <p class="etapa-ayuda">Esto es lo que nos contaste. Si cambias algo, la ruta se rehace sola.</p>
+          <dl id="resumen-form" class="resumen-form"></dl>
+          <button type="button" id="ir-ruta" class="btn-primario">Ver mi ruta</button>
+        </section>
 
         <p id="error" class="error" role="alert" hidden></p>
-        <button type="submit" class="btn-primario">Ver mi ruta</button>
+        <div class="etapa-nav" id="etapa-nav">
+          <button type="button" id="atras" class="btn-atras">Atrás</button>
+          <button type="submit" id="siguiente" class="btn-primario">Siguiente</button>
+        </div>
         <p class="guardado">
           Tu perfil se guarda en este navegador. Nadie lo ve: tus datos solo salen de acá si tú le envías una solicitud a una corredora.
           <button type="button" id="reiniciar" class="btn-link">Empezar de nuevo</button>
@@ -144,8 +177,11 @@
         <p id="res-resumen" class="res-resumen"></p>
         <div id="res-otro" class="res-otro"></div>
       </header>
+      <nav class="etapas ruta-etapas" id="ruta-nav-etapas" aria-label="Etapas de tu ruta">
+        <ol id="ruta-etapas"></ol>
+        <div class="etapas-barra" aria-hidden="true"><span id="ruta-avance"></span></div>
+      </nav>
       <div class="ruta">
-        <span class="ruta-linea" aria-hidden="true"></span>
         <ol id="paradas" class="paradas"></ol>
       </div>
     </section>
@@ -157,10 +193,17 @@
       <div class="corr-busca">
         <label for="corr-nombre">Busca tu corredora por nombre</label>
         <div class="fila-input">
-          <input id="corr-nombre" list="corr-lista" autocomplete="off" placeholder="Ej.: Massi, Best Brokers, Ojeda">
+          <div class="combo">
+            <svg class="combo-lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <input id="corr-nombre" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="corr-opciones" autocomplete="off" spellcheck="false" placeholder="Ej.: Massi, Best Brokers, Ojeda">
+            <div id="corr-combo" class="combo-panel" hidden>
+              <p class="combo-cab" id="corr-combo-cab"></p>
+              <ul id="corr-opciones" class="combo-lista" role="listbox" aria-labelledby="corr-combo-cab"></ul>
+              <p class="combo-pie" id="corr-combo-pie"></p>
+            </div>
+          </div>
           <button type="button" id="corr-ver" class="btn-agregar">Ver mi puntaje</button>
         </div>
-        <datalist id="corr-lista"></datalist>
         <p id="corr-error" class="error" role="alert" hidden></p>
         <p class="fuente">La búsqueda es por nombre dentro del registro de la CMF. Si operas con varias razones sociales, busca cada una.</p>
       </div>
@@ -246,6 +289,85 @@
         <p class="aviso">¿Por qué sobre 80 y no sobre 100? Faltan dos cosas que todavía no podemos medir: con cuántas aseguradoras trabaja (15 puntos) y si tiene sanciones de la CMF (5). No las inventamos: cuando tengamos los datos, se suman.</p>
       </div>
     </section>
+
+    <section id="nosotros" class="nosotros" aria-labelledby="nos-titulo">
+      <header class="nos-banner">
+        <div class="nos-banner-txt">
+          <p class="nos-eyebrow">Quiénes somos</p>
+          <h2 id="nos-titulo">Dos amigos que se cansaron de que una pyme no supiera a quién llamar</h2>
+          <p class="nos-lede">Somos Martin y José Pablo, compañeros en la Universidad del Desarrollo y de los mejores amigos. Construimos Hansel para que cualquier pyme sepa qué necesita para operar y qué corredor sabe de verdad de su seguro, cerca de su comuna.</p>
+          <div class="nos-ops">
+            <button type="button" class="btn-primario nos-cta" data-ir-lado="pyme">Arma tu ruta</button>
+            <a class="nos-link" href="#metodo">Cómo elegimos a las corredoras →</a>
+          </div>
+        </div>
+        <figure class="nos-foto">
+          <img src="img/equipo.jpg" width="1100" height="1639" loading="lazy" decoding="async" alt="Martin y José Pablo, el equipo de Hansel, de terno y sonriendo en una oficina con ventana.">
+          <figcaption>Martin y José Pablo · Hack Infra Futuro 2026</figcaption>
+        </figure>
+      </header>
+
+      <div class="nos-cuerpo">
+        <div class="nos-historia">
+          <div>
+            <p class="nos-kicker">Por qué existimos</p>
+            <h3>El dato que nadie juntaba</h3>
+          </div>
+          <div class="nos-historia-txt">
+            <p>La CMF <strong>puede</strong> subdividir su registro de corredores por ramo de seguro y <strong>no lo hace</strong> (art. 58 del DFL 251). Por eso hoy una pyme no tiene cómo saber quién sabe de su seguro: ve una lista de nombres, sin saber cuál conoce su rubro ni cuál está cerca.</p>
+            <p>Nosotros lo calculamos con lo que cada corredora <strong>intermedia de verdad</strong> en cada ramo, según lo que ella misma informa a la CMF. Y lo cruzamos con los permisos que pide cada actividad, con su norma y su fuente, bajado a la comuna.</p>
+            <p>El nombre viene del cuento: <strong>Hansel marcaba el camino</strong> para volver por la ruta correcta. Las migas se las comieron los pájaros; las piedras no se pierden. Por eso cada dato de Hansel lleva su fuente y su fecha.</p>
+          </div>
+        </div>
+
+        <dl class="nos-cifras" id="nos-cifras" aria-label="Hansel en números"></dl>
+
+        <div class="nos-valores">
+          <p class="nos-kicker">Lo que creemos</p>
+          <ul>
+            <li><h4>Cada dato con su fuente</h4><p>Norma, URL, fecha y nivel de verificación. Lo que no confirmamos, lo decimos.</p></li>
+            <li><h4>Pagar no cambia el puntaje</h4><p>Una corredora puede pagar por aparecer en una región y un ramo, nunca por subir en la lista.</p></li>
+            <li><h4>Gratis para la pyme</h4><p>Sin registrarse. Sus datos solo salen si ella le escribe a una corredora.</p></li>
+            <li><h4>Primero el territorio</h4><p>Comuna y región antes que promedios nacionales: ahí se ve dónde faltan especialistas.</p></li>
+          </ul>
+        </div>
+
+        <div class="nos-equipo">
+          <p class="nos-kicker">El equipo</p>
+          <h3>Compañeros de la u, amigos de siempre</h3>
+          <div class="nos-personas">
+            <article class="nos-persona">
+              <span class="nos-av" aria-hidden="true">JP</span>
+              <div>
+                <h4>José Pablo Alvarado Valin</h4>
+                <p class="nos-rol">Datos y puntaje</p>
+                <p>Estudia Ingeniería Civil Industrial e Ingeniería Civil Informática e Innovación Tecnológica en la Universidad del Desarrollo. Es uno de los mejores amigos de Martin desde la universidad. Armó el contrato de datos, la base curada de permisos y seguros, y el puntaje por ramo con la FECU de la CMF. Antes hizo LicitaCheck, así que ya sabía leer los datos públicos del Estado.</p>
+                <a class="nos-in" href="https://www.linkedin.com/in/jpalvaradovalin/" target="_blank" rel="noopener">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4v11H3v-11Zm6.5 0h3.8v1.5h.05c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.78 2.5 4.78 5.75v5.7h-4v-5.05c0-1.2-.02-2.75-1.73-2.75-1.73 0-2 1.3-2 2.66v5.14h-4v-11Z"/></svg>
+                  LinkedIn
+                </a>
+              </div>
+            </article>
+            <article class="nos-persona">
+              <span class="nos-av nos-av-b" aria-hidden="true">M</span>
+              <div>
+                <h4>Martin Espinoza</h4>
+                <p class="nos-rol">Producto y demo</p>
+                <p>Compañero de José Pablo en la UDD. Diseñó la experiencia: el formulario por etapas, la ruta, el dictado por voz, el buscador de corredoras y la vista de la corredora.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="nos-cierre">
+          <p>¿Tienes una pyme o eres corredor? Hansel es para los dos.</p>
+          <div class="nos-ops">
+            <button type="button" class="btn-primario" data-ir-lado="pyme">Soy una pyme</button>
+            <button type="button" class="nos-btn-sec" data-ir-lado="corredor">Soy un corredor</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="pie">
@@ -255,6 +377,15 @@
       <p class="fuente">Hecho para Hack Infra Futuro 2026, track Sociedad, Ciudades y Territorio.</p>
     </div>
   </footer>
+
+  <div id="cargando" class="cargando" role="status" aria-live="polite" hidden>
+    <div class="cargando-caja">
+      <svg class="cargando-escudo" viewBox="0 0 56 56" aria-hidden="true"><defs><clipPath id="clip-escudo-carga"><path d="M5 7.5 28 1.3 51 7.5V28.1C51 38.1 41.6 48.1 28 54.7 14.4 48.1 5 38.1 5 28.1Z"/></clipPath></defs><path class="escudo-placa" d="M5 7.5 28 1.3 51 7.5V28.1C51 38.1 41.6 48.1 28 54.7 14.4 48.1 5 38.1 5 28.1Z"/><g clip-path="url(#clip-escudo-carga)"><path class="escudo-flecha cargando-flecha" d="M42.4 13 38.7 33 33.8 27.5 9.8 51.5 1.9 47.6 27.9 21.6 22.4 16.7Z"/></g><circle class="escudo-punto cargando-punto" cx="27" cy="28.5" r="2.6"/></svg>
+      <p class="cargando-t" id="cargando-t"></p>
+      <ul class="cargando-pasos" id="cargando-pasos"></ul>
+      <div class="cargando-barra" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
 
   <script src="data/normativa.js"></script>
   <script src="data/generado.js"></script>
