@@ -10,8 +10,8 @@ hacer fetch).
 
 El puntaje de corredores que se calcula acá es PROVISIONAL: usa los componentes
 para los que ya hay datos (experiencia, foco y trayectoria; la cercanía la suma
-el navegador según la región de la pyme). Cuando exista ``PuntajeRamo`` en
-packages/core, este script debe leerlo en vez de calcularlo.
+el navegador según la región de la pyme). Cuando J3 deje ``PuntajeRamo``
+calculado en packages/core, este script debe leerlo en vez de calcularlo.
 
 Uso:  uv run python apps/web/scripts/build_data.py
 """
@@ -23,7 +23,7 @@ import json
 import math
 import re
 from bisect import bisect_left
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -32,7 +32,8 @@ CSV_CORREDORES = RAIZ / "data/curated/corredores_pj_ramos_202512.csv"
 SEED = RAIZ / "data/seed/graph_data.json"
 SALIDA = RAIZ / "apps/web/data/generado.js"
 
-# Seguro que necesita la pyme -> ramos CMF que lo intermedian.
+# Seguro -> ramos CMF que lo intermedian. Las claves calzan con
+# NORMATIVA.seguros en data/normativa.js.
 SEGUROS: dict[str, list[int]] = {
     "carga": [17],
     "rc": [15],
@@ -40,17 +41,31 @@ SEGUROS: dict[str, list[int]] = {
     "accidentes": [31, 110, 210],
     "dron": [12],
     "garantia": [24],
+    "incendio": [1, 3],
+    "terremoto": [4, 6],
+    "perdida": [2, 5],
+    "robo": [8],
+    "cristales": [9],
+    "trc": [21],
+    "contratista": [20],
+    "maquinaria": [22],
+    "electronico": [23],
+    "rc_prof": [14],
+    "agricola": [35],
+    "casco_mar": [11],
+    "carga_mar": [18],
 }
-# Ramos que son subtotales, no se suman a la cartera.
-RAMOS_TOTAL = {99, 100, 200}
+RAMOS_TOTAL = {99, 100, 200}  # subtotales: no se suman a la cartera
 PRIMA_MINIMA_MS = 20_000  # filtro duro: M$20.000 al año en el ramo
 PESO_EXPERIENCIA = 30
 PESO_FOCO = 25
 PESO_TRAYECTORIA = 10
 FOCO_TOPE = 0.5
 TRAYECTORIA_ANIOS = 20
+TOP_NACIONAL = 40  # se guardan las mejores del país...
+TOP_REGIONAL = 8  # ...y las mejores de cada región, para rankear con cercanía
+LICITACIONES_POR_REGION = 6
 
-# Nombres del seed -> código CMF de región.
 REGIONES_SEED = {
     "Región de Arica y Parinacota": 15,
     "Región de Tarapacá": 1,
@@ -70,16 +85,61 @@ REGIONES_SEED = {
     "Región de Magallanes y de la Antártica": 12,
 }
 
+# Rubro -> categorías (nivel1) de Mercado Público que le calzan. Transporte y
+# pesca usan además un patrón sobre el nombre, porque su categoría es amplia.
+RUBROS_NIVEL1: dict[str, set[str]] = {
+    "transporte": set(),
+    "construccion": {
+        "Servicios de construcción y mantenimiento",
+        "Obras",
+        "Obras MINVU",
+        "Artículos para estructuras, obras y construcciones",
+    },
+    "comercio": {
+        "Equipos, accesorios y suministros de oficina",
+        "Ropa, maletas y productos de aseo personal",
+        "Muebles y mobiliario",
+        "Muebles, accesorios, electrodomésticos y productos electrónicos",
+        "Equipos y suministros de limpieza",
+        "Productos de papel",
+    },
+    "gastronomia": {"Alimentos, bebidas y tabaco"},
+    "agro": {
+        "Servicios agrícolas, pesqueros, forestales y relacionados con la fauna",
+        "Artículos para plantas y animales",
+    },
+    "pesca": set(),
+    "manufactura": {
+        "Servicios de producción y fabricación industrial",
+        "Artículos de fabricación y producción",
+        "Maquinaria para fabricación y transformación industrial",
+    },
+    "turismo": {"Servicios de Viajes, alimentación, alojamiento y entretenimiento"},
+    "servicios": {
+        "Servicios profesionales, administrativos y consultorías de gestión empresarial",
+        "Servicios basados en ingeniería, ciencias sociales y tecnología de la información",
+        "Tecnologías de la información, telecomunicaciones y radiodifusión",
+        "Servicios editoriales, de diseño, publicidad, gráficos y artistas",
+        "Consultoria",
+    },
+    "salud": {
+        "Salud, servicios sanitarios y alimentación",
+        "Servicios de cuidado personal y domésticos",
+    },
+}
 PATRON_LOGISTICA = re.compile(
     r"\bflete|mudanza|traslado de (carga|bienes|mobiliario|materiales|enseres|mercader)"
     r"|transporte de (carga|materiales|mercader|insumos|alimentos|bienes|productos|agua)"
     r"|servicio de transporte|despacho|distribuci[oó]n de|courier|encomienda|\bdron",
     re.IGNORECASE,
 )
-PATRON_EXCLUIR = re.compile(
+PATRON_EXCLUIR_LOGISTICA = re.compile(
     r"pasajero|escolar|estudiante|alumno|niñ|escuela|funcionario|paciente|personal"
     r"|no despacho|conductor|acercamiento|movilizaci|cash|actividad",
     re.IGNORECASE,
+)
+PATRON_PESCA = re.compile(
+    r"\bpesca\b|pesquer|acuícol|acuicul|embarcaci|\blancha|marítim", re.IGNORECASE
 )
 
 
@@ -90,13 +150,12 @@ def _anio(fecha: str) -> int | None:
         return None
 
 
-def corredores() -> dict:
+def _carteras() -> dict[str, dict]:
     cartera: dict[str, dict] = {}
     with CSV_CORREDORES.open(encoding="utf-8") as f:
         for fila in csv.DictReader(f):
-            rut = fila["rut"]
             c = cartera.setdefault(
-                rut,
+                fila["rut"],
                 {
                     "nombre": fila["nombre"].strip(),
                     "region": int(fila["region"]) if fila["region"] else None,
@@ -114,9 +173,14 @@ def corredores() -> dict:
                 continue
             c["ramos"][ramo] += prima
             c["total"] += prima
+    return cartera
 
+
+def corredores() -> dict:
+    cartera = _carteras()
     hoy = date.today().year
-    salida: dict[str, list] = {}
+    seguros: dict[str, list] = {}
+    conteos: dict[str, dict[int, int]] = {}
     for seguro, ramos in SEGUROS.items():
         candidatos = []
         for rut, c in cartera.items():
@@ -132,11 +196,9 @@ def corredores() -> dict:
             pct = bisect_left(logs, math.log(prima)) / max(len(logs) - 1, 1)
             foco = prima / c["total"] if c["total"] else 0.0
             anios = hoy - c["anio"] if c["anio"] else 0
-            base = (
-                PESO_EXPERIENCIA * pct
-                + PESO_FOCO * min(foco, FOCO_TOPE) / FOCO_TOPE
-                + PESO_TRAYECTORIA * min(anios / TRAYECTORIA_ANIOS, 1)
-            )
+            exp = PESO_EXPERIENCIA * pct
+            fo = PESO_FOCO * min(foco, FOCO_TOPE) / FOCO_TOPE
+            tr = PESO_TRAYECTORIA * min(anios / TRAYECTORIA_ANIOS, 1)
             filas.append(
                 {
                     "rut": rut,
@@ -146,43 +208,65 @@ def corredores() -> dict:
                     "a": c["anio"],
                     "p": round(prima),
                     "f": round(foco, 3),
-                    "pc": round(pct, 3),
-                    "b": round(base, 2),
+                    # componentes del puntaje (PuntajeRamo.componentes)
+                    "k": {
+                        "experiencia": round(exp, 1),
+                        "foco": round(fo, 1),
+                        "trayectoria": round(tr, 1),
+                    },
+                    "b": round(exp + fo + tr, 2),
                 }
             )
         filas.sort(key=lambda x: -x["b"])
-        salida[seguro] = filas
-    return {"seguros": salida, "total_corredoras": len(cartera)}
+        conteos[seguro] = dict(Counter(x["r"] for x in filas if x["r"]))
+        guardar = {x["rut"] for x in filas[:TOP_NACIONAL]}
+        por_region: dict[int, int] = defaultdict(int)
+        for x in filas:
+            if por_region[x["r"]] < TOP_REGIONAL:
+                guardar.add(x["rut"])
+                por_region[x["r"]] += 1
+        seguros[seguro] = [x for x in filas if x["rut"] in guardar]
+    return {"seguros": seguros, "conteos": conteos, "total_corredoras": len(cartera)}
 
 
-def licitaciones() -> list[dict]:
+def _rubros_de(lic: dict) -> list[str]:
+    nombre = lic["nombre"]
+    rubros = [r for r, cats in RUBROS_NIVEL1.items() if lic.get("nivel1") in cats]
+    es_logistica = lic.get("nivel2") == "Transporte de correo y carga" or bool(
+        PATRON_LOGISTICA.search(nombre)
+    )
+    if es_logistica and not PATRON_EXCLUIR_LOGISTICA.search(nombre):
+        rubros.append("transporte")
+    if PATRON_PESCA.search(nombre):
+        rubros.append("pesca")
+    return rubros
+
+
+def licitaciones() -> dict:
     datos = json.loads(SEED.read_text(encoding="utf-8"))
-    filas = []
+    grupos: dict[str, dict[int, list]] = defaultdict(lambda: defaultdict(list))
     for lic in datos["licitaciones"]:
-        texto = lic["nombre"]
-        es_logistica = lic.get("nivel2") == "Transporte de correo y carga" or bool(
-            PATRON_LOGISTICA.search(texto)
-        )
-        if not es_logistica or PATRON_EXCLUIR.search(texto):
-            continue
         region = REGIONES_SEED.get(lic.get("region") or "")
         if region is None:
             continue
-        filas.append(
-            {
-                "id": lic["id"],
-                "n": lic["nombre"].strip(),
-                "o": lic["organismo"].strip(),
-                "r": region,
-                "t": lic.get("tipo") or "",
-                "cierre": lic.get("fecha_cierre") or "",
-                "m": lic.get("monto"),
-                "riesgo": lic["riesgo"],
-                "s": lic["score"],
-            }
-        )
-    filas.sort(key=lambda x: x["cierre"], reverse=True)
-    return filas
+        fila = {
+            "id": lic["id"],
+            "n": lic["nombre"].strip(),
+            "o": lic["organismo"].strip(),
+            "t": lic.get("tipo") or "",
+            "cierre": lic.get("fecha_cierre") or "",
+            "riesgo": lic["riesgo"],
+            "s": lic["score"],
+        }
+        for rubro in _rubros_de(lic):
+            grupos[rubro][region].append(fila)
+    salida: dict[str, dict] = {}
+    for rubro, regiones in grupos.items():
+        salida[rubro] = {}
+        for region, filas in regiones.items():
+            filas.sort(key=lambda x: x["cierre"], reverse=True)
+            salida[rubro][region] = {"total": len(filas), "top": filas[:LICITACIONES_POR_REGION]}
+    return salida
 
 
 def main() -> None:
@@ -203,11 +287,10 @@ def main() -> None:
         f"window.DATOS = {cuerpo};\n",
         encoding="utf-8",
     )
-    conteo = {k: len(v) for k, v in datos["corredores"]["seguros"].items()}
-    print(
-        f"OK {SALIDA.relative_to(RAIZ)}: corredores {conteo}, "
-        f"licitaciones {len(datos['licitaciones'])}"
-    )
+    corr = {k: len(v) for k, v in datos["corredores"]["seguros"].items()}
+    lics = {k: sum(r["total"] for r in v.values()) for k, v in datos["licitaciones"].items()}
+    kb = SALIDA.stat().st_size // 1024
+    print(f"OK {SALIDA.relative_to(RAIZ)} ({kb} KB)\n  corredores {corr}\n  licitaciones {lics}")
 
 
 if __name__ == "__main__":
