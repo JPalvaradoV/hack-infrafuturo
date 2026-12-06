@@ -1,6 +1,7 @@
 # Estado del proyecto — el primer archivo que hay que leer
 
-> Actualizado el 2026-12-06, después de mergear J1.
+> Actualizado el 2026-12-06, después de mergear J1 y de ampliar el alcance a
+> todos los rubros (acordado entre JP y Martin, PR #17).
 > **Si abres una sesión nueva de Claude, esto es lo único que tienes que leer
 > para estar al día.** Los demás documentos son el detalle.
 
@@ -16,13 +17,28 @@ la norma y la URL de cada uno, por texto y por voz.
 ramo). El argumento no es "no hay competencia" —Maxxa, Simplee y LicitaLAB
 existen— sino que **nadie lo junta ni lo baja a la comuna**.
 
-**Alcance congelado: un solo rubro, logística.** Terrestre es el núcleo; drones
-van como semáforo (rojo en delivery urbano, que hoy no es legal por la DAN 151);
-marítimo queda fuera. **No se agregan rubros durante la noche.**
+**Alcance: todos los rubros, explicados con transporte.** La web parte con una
+grilla de 10 áreas (transporte, construcción, comercio, gastronomía, agro,
+pesca, manufactura, turismo, servicios profesionales y salud) más "Otro". Hay
+dos niveles de profundidad:
+
+- **Todos los rubros:** seguros típicos del rubro con el corredor mejor
+  puntuado (CMF), licitaciones del rubro en su región (seed) y los papeles
+  comunes con fuente (inicio de actividades y patente municipal). Sale de
+  datos, no de investigación nueva.
+- **Solo transporte:** la guía completa de permisos, multas y semáforo de
+  drones. Terrestre es el núcleo; drones van como semáforo (rojo en delivery
+  urbano, que hoy no es legal por la DAN 151); marítimo queda fuera.
+
+Los otros rubros dicen "guía detallada en preparación". **No se agregan
+permisos de otros rubros sin fuente verificada**: se amplió la cobertura de
+datos, no la de normativa.
 
 **Caso de la demo:** un fletero de Victoria a Temuco multado con $2,4 millones y
 6 días de clausura por llevar carga sin guía de despacho. La Araucanía tiene
-66,1% de informalidad y 17 corredoras con ramo Transporte Terrestre.
+66,1% de informalidad y 17 corredoras con ramo Transporte Terrestre. Al final,
+un clic cambia a Construcción en la misma región: el mismo mecanismo, otro
+rubro.
 
 ## Dónde vamos
 
@@ -30,10 +46,22 @@ marítimo queda fuera. **No se agregan rubros durante la noche.**
 |---|---|
 | **J1** contrato (Permiso, Seguro, Corredor, PuntajeRamo) | ✅ mergeado, 63 tests |
 | **J2** base curada de logística | pendiente — issue #12 |
-| **J3** puntaje de corredores | **de Martin**, autorizado en `core` — issue #13 |
+| **J3** puntaje de corredores | **de Martin**, autorizado en `core` — issue #13. Hoy la web usa uno provisional (ver abajo) |
 | **J4** herramientas + mcp-server | pendiente — issue #14 |
 | **J5** cachear normas | pendiente — issue #15 |
-| **M1–M6** web, voz, demo | de Martin |
+| **M1** web: grilla de áreas, ruta y mapa territorial | PR #17 abierto, falta revisión de JP |
+| **M2–M6** voz, demo | de Martin. El dictado usa hoy la Web Speech API del navegador |
+
+### Lo que quedó abierto con el cambio de alcance
+
+- **Enum `Rubro`:** solo tiene logística. La web usa sus propios ids
+  (`construccion`, `gastronomia`…). Decide JP si entran al contrato.
+- **Puntaje provisional en la web:** `apps/web/scripts/build_data.py` calcula
+  experiencia, foco y trayectoria; la cercanía la suma el navegador según la
+  región de la pyme. Faltan acceso a aseguradoras y conducta, y se reescala
+  sobre 80. Cuando J3 exista en `core`, la web lo lee en vez de calcularlo.
+- **Seguros típicos por rubro:** criterio del equipo, no exigencia legal, y la
+  web lo dice. Falta que un corredor lo revise.
 
 ## Las tres reglas que no se rompen
 
@@ -59,6 +87,8 @@ explicación**. Detalle en `docs/RUBRICA.md`.
 - `docs/DECISION-PIVOTE.md` — qué construimos y por qué, con las condiciones
 - `docs/RUBRICA.md` — cómo nos evalúan y qué implica
 - `docs/CONTRATO-J1-PARA-MARTIN.md` — el contrato y lo que cambia para la web
+- `apps/web/README.md` — cómo correr la web, qué es provisional y cómo muestra
+  la verificación de cada dato
 - `docs/CONTEXTO-INICIAL.md` — ⚠️ **escrito antes del pivote**. Sirve para el
   estado del repo y las trampas del dataset, no para el rumbo del producto
 
@@ -112,8 +142,9 @@ uv sync && uv run pytest        # tienen que pasar 63
 bash scripts/llaves.sh          # pide y verifica las llaves, sin mostrarlas
 ```
 
-Llaves verificadas: **Anthropic, Croma, Velum (Inkling 2 Mini) y Mistral**.
-Pendiente: ElevenLabs. Firecrawl no la dieron — se reemplaza con `httpx`.
+Llaves verificadas: **Anthropic, Croma, Velum (Inkling 2 Mini), Mistral y
+ElevenLabs** (6-dic, plan creator, 131.000 caracteres sin usar).
+Firecrawl no la dieron — se reemplaza con `httpx`.
 
 **Claude para el chat y la voz. Velum y Mistral para trabajo masivo offline**
 donde un humano revisa la salida.
