@@ -2,7 +2,13 @@
 
 Entradas (solo lectura):
 - data/curated/corredores_pj_ramos_202512.csv  (CMF, intermediación por ramo, dic-2025)
-- data/seed/graph_data.json                    (snapshot de 9.120 licitaciones)
+- data/seed/graph_data.json                    (snapshot de 9.120 licitaciones, todas cerradas)
+- cache/licitaciones_abiertas.json             (las ABIERTAS, si ya se bajaron)
+
+Las del seed sirven como contexto ("en tu rubro y tu región se licitaron N"),
+nunca como lista para postular: la última cerró el 2026-08-21. Las abiertas las
+baja ``fetch_abiertas.py`` a ``cache/``; si el archivo no existe, el sitio
+funciona igual y lo dice.
 - data/curated/comunas_cut.json                (346 comunas con su código CUT)
 
 Salida: un archivo .js que asigna ``window.DATOS``. Es .js y no .json para que
@@ -31,6 +37,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[3]
 CSV_CORREDORES = RAIZ / "data/curated/corredores_pj_ramos_202512.csv"
 SEED = RAIZ / "data/seed/graph_data.json"
+ABIERTAS = RAIZ / "cache/licitaciones_abiertas.json"
 COMUNAS = RAIZ / "data/curated/comunas_cut.json"
 SALIDA = RAIZ / "apps/web/data/generado.js"
 
@@ -244,6 +251,119 @@ def _rubros_de(lic: dict) -> list[str]:
     return rubros
 
 
+# Las abiertas vienen de la API OCDS, que no entrega el nivel1 del seed: solo
+# titulo, descripcion y el codigo UNSPSC del item. Asi que se clasifican por
+# palabras, igual que ya se hacia con transporte y pesca. Las palabras salen de
+# los mismos nombres de categoria que mapea RUBROS_NIVEL1, para no inventar un
+# vocabulario nuevo. Eso deja falsos positivos, y la web lo dice.
+PATRONES_RUBRO: dict[str, re.Pattern[str]] = {
+    "construccion": re.compile(
+        r"construcc|obras?\b|edificaci|pavimenta|mejoramiento (de )?(depend|infraestruct|sede)"
+        r"|reposici[oó]n|ampliaci[oó]n de|conservaci[oó]n (de )?(vial|camino)|alcantarillado"
+        r"|agua potable rural|urbanizaci",
+        re.IGNORECASE,
+    ),
+    "comercio": re.compile(
+        r"suministro de (articulos|insumos|utiles|mobiliario|vestuario)|utiles de (oficina|aseo)"
+        r"|mobiliario|vestuario|articulos de (escritorio|aseo)|papeleria",
+        re.IGNORECASE,
+    ),
+    "gastronomia": re.compile(
+        r"alimentaci[oó]n|raciones|servicio de casino|v[ií]veres|abarrotes|panaderia|catering",
+        re.IGNORECASE,
+    ),
+    "agro": re.compile(
+        r"agricol|forestal|riego|fertilizante|semilla|ganad|pecuari|vivero|poda|fitosanitari",
+        re.IGNORECASE,
+    ),
+    "manufactura": re.compile(
+        r"fabricaci[oó]n|maestranza|confecci[oó]n de|maquinaria industrial|soldadura|torneria",
+        re.IGNORECASE,
+    ),
+    "turismo": re.compile(
+        r"alojamiento|hoteler|hospedaje|servicio de turismo|camping|guia tur[ií]stic",
+        re.IGNORECASE,
+    ),
+    "servicios": re.compile(
+        r"consultor[ií]a|asesor[ií]a|estudio de|servicios profesionales|desarrollo de software"
+        r"|soporte inform|licencias de software|dise[nñ]o (grafico|de)|publicidad|capacitaci[oó]n"
+        r"|servicios? de (aseo|limpieza|vigilancia|seguridad)|mantenci[oó]n de (depend|oficina)",
+        re.IGNORECASE,
+    ),
+    "salud": re.compile(
+        r"insumos? m[eé]dic|farmac|medicamento|dental|kinesiolog|cesfam|hospital|cl[ií]nic",
+        re.IGNORECASE,
+    ),
+}
+
+
+def _rubros_abiertos(lic: dict) -> list[str]:
+    """Rubros de una licitacion abierta, por palabras del titulo y la descripcion."""
+    texto = f"{lic.get('nombre') or ''} {lic.get('descripcion') or ''}"
+    rubros = [r for r, patron in PATRONES_RUBRO.items() if patron.search(texto)]
+    if PATRON_LOGISTICA.search(texto) and not PATRON_EXCLUIR_LOGISTICA.search(texto):
+        rubros.append("transporte")
+    if PATRON_PESCA.search(texto):
+        rubros.append("pesca")
+    return rubros
+
+
+def abiertas() -> dict:
+    """Las licitaciones que todavia se pueden postular, por rubro y region.
+
+    Sin el archivo de cache devuelve ``{"hay": False}``: el sitio tiene que
+    poder decir "no las tenemos" en vez de mostrar cerradas como si sirvieran.
+    """
+    if not ABIERTAS.exists():
+        return {"hay": False}
+    bruto = json.loads(ABIERTAS.read_text(encoding="utf-8"))
+    hoy = date.today()
+    grupos: dict[str, dict[int, list]] = defaultdict(lambda: defaultdict(list))
+    vigentes = 0
+    sin_rubro = 0
+    for lic in bruto.get("licitaciones") or []:
+        cierre = lic.get("fecha_cierre") or ""
+        try:
+            if date.fromisoformat(cierre) <= hoy:
+                continue
+        except ValueError:
+            continue
+        region = REGIONES_SEED.get((lic.get("region") or "").strip())
+        if region is None:
+            continue
+        vigentes += 1
+        fila = {
+            "id": lic["id"],
+            "n": (lic.get("nombre") or "").strip(),
+            "o": (lic.get("organismo") or "").strip(),
+            "t": lic.get("tipo") or "",
+            "cierre": cierre,
+        }
+        rubros = _rubros_abiertos(lic)
+        if not rubros:
+            sin_rubro += 1
+        for rubro in rubros:
+            grupos[rubro][region].append(fila)
+    salida: dict[str, dict] = {}
+    for rubro, regiones in grupos.items():
+        salida[rubro] = {}
+        for region, filas in regiones.items():
+            # Primero la que cierra antes: es la que hay que mirar hoy.
+            filas.sort(key=lambda x: x["cierre"])
+            salida[rubro][region] = {"total": len(filas), "top": filas[:LICITACIONES_POR_REGION]}
+    return {
+        "hay": True,
+        "fuente": bruto.get("fuente", ""),
+        "fuente_url": bruto.get("fuente_url", ""),
+        "consultado_en": bruto.get("consultado_en", ""),
+        "revisadas": bruto.get("candidatas_revisadas", 0),
+        "no_leidas": bruto.get("no_leidas", 0),
+        "vigentes": vigentes,
+        "sin_rubro": sin_rubro,
+        "por_rubro": salida,
+    }
+
+
 def licitaciones() -> dict:
     datos = json.loads(SEED.read_text(encoding="utf-8"))
     grupos: dict[str, dict[int, list]] = defaultdict(lambda: defaultdict(list))
@@ -293,6 +413,7 @@ def main() -> None:
         },
         "corredores": corredores(),
         "licitaciones": licitaciones(),
+        "abiertas": abiertas(),
         "comunas": comunas(),
     }
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
@@ -306,6 +427,12 @@ def main() -> None:
     lics = {k: sum(r["total"] for r in v.values()) for k, v in datos["licitaciones"].items()}
     kb = SALIDA.stat().st_size // 1024
     print(f"OK {SALIDA.relative_to(RAIZ)} ({kb} KB)\n  corredores {corr}\n  licitaciones {lics}")
+    ab = datos["abiertas"]
+    if ab["hay"]:
+        por = {k: sum(r["total"] for r in v.values()) for k, v in ab["por_rubro"].items()}
+        print(f"  abiertas {ab['vigentes']} vigentes, {ab['sin_rubro']} sin rubro: {por}")
+    else:
+        print("  abiertas: sin cache/licitaciones_abiertas.json (corre fetch_abiertas.py)")
 
 
 if __name__ == "__main__":

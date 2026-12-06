@@ -1430,20 +1430,86 @@
     return partes.length ? `Donde ${listaHumana(partes)}` : "";
   }
 
+  // Dias que faltan para una fecha, contando desde hoy a medianoche: lo que una
+  // persona entiende por "me quedan 3 dias", no horas exactas.
+  function diasHasta(iso) {
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const fin = new Date(`${iso}T00:00:00`);
+    return Math.round((fin - hoy) / 86400000);
+  }
+
+  function plazo(iso) {
+    const d = diasHasta(iso);
+    if (d <= 0) return { t: "Cierra hoy", c: "ya" };
+    if (d === 1) return { t: "Cierra mañana", c: "ya" };
+    if (d <= 7) return { t: `Cierra en ${d} días`, c: "pronto" };
+    return { t: `Cierra en ${d} días`, c: "" };
+  }
+
+  // Una licitacion ABIERTA: lo que importa es el plazo y que garantia te van a
+  // pedir. No lleva riesgo de LicitaCheck porque ese puntaje no esta calculado
+  // para las abiertas, y no se inventa.
+  function itemAbierta(l) {
+    const p = plazo(l.cierre);
+    return el(
+      "li",
+      { class: "lic abierta" },
+      el("a", {
+        href: `https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?idlicitacion=${encodeURIComponent(l.id)}`,
+        target: "_blank",
+        rel: "noopener",
+        text: capitalizar(l.n),
+      }),
+      el("span", { class: `plazo ${p.c}`, title: `Cierra el ${fechaCorta(l.cierre)}`, text: p.t }),
+      el("p", { class: "lic-o", text: `${titulo(l.o || "Organismo sin dato")}. Cierra el ${fechaCorta(l.cierre)}.` }),
+      el("p", { class: "lic-g", text: garantia(l.t) }),
+    );
+  }
+
   function paradaLicitaciones(rubro, P) {
     const regiones = enOrden(P.licitaciones);
-    const porRegion = (D.licitaciones[rubro.id] || {});
+    const AB = D.abiertas || { hay: false };
+    const abiertasDe = (AB.por_rubro || {})[rubro.id] || {};
+    const cerradasDe = D.licitaciones[rubro.id] || {};
     const varias = regiones.length > 1;
     const porGrupo = varias ? 3 : 5;
     let total = 0;
+    let totalCerradas = 0;
+
     const bloques = regiones.map((c) => {
-      const grupo = porRegion[c] || { total: 0, top: [] };
+      const grupo = abiertasDe[c] || { total: 0, top: [] };
+      const cerradas = cerradasDe[c] || { total: 0, top: [] };
       total += grupo.total;
-      const muestra = grupo.top.slice(0, porGrupo);
-      const cuerpo = muestra.length
-        ? el("ul", { class: "licitaciones" }, muestra.map(itemLicitacion))
-        : el("p", { class: "vacio", text: `No encontramos licitaciones de ${minuscula(rubro.n)} en ${nombreRegion[c]} en nuestra muestra.` });
-      if (!varias) return cuerpo;
+      totalCerradas += cerradas.total;
+      const partes = [];
+      if (grupo.top.length) {
+        partes.push(el("ul", { class: "licitaciones" }, grupo.top.slice(0, porGrupo).map(itemAbierta)));
+      } else {
+        partes.push(
+          el("p", {
+            class: "vacio",
+            text: AB.hay
+              ? `Hoy no tenemos ninguna abierta de ${minuscula(rubro.n)} en ${nombreRegion[c]}. Eso no significa que no haya: la lista que bajamos está incompleta.`
+              : `Todavía no bajamos las licitaciones abiertas. Corre apps/web/scripts/fetch_abiertas.py para tenerlas.`,
+          }),
+        );
+      }
+      // Las cerradas son contexto, nunca una lista para postular: van plegadas,
+      // dicen que cerraron y conservan el riesgo de LicitaCheck, que solo existe
+      // para ellas.
+      if (cerradas.total) {
+        partes.push(
+          el(
+            "details",
+            { class: "otros" },
+            el("summary", { text: `Contexto: ${fmt.format(cerradas.total)} ya cerradas en ${nombreRegion[c]}` }),
+            el("p", { class: "papel-d", text: "Cerradas: no se puede postular. Sirven para ver cuánto se licita de tu rubro acá y con qué señales de alerta." }),
+            el("ul", { class: "licitaciones" }, cerradas.top.slice(0, 3).map(itemLicitacion)),
+          ),
+        );
+      }
+      if (!varias) return partes;
       const por = rolesEnRegion(P, c);
       return el(
         "section",
@@ -1452,25 +1518,29 @@
           "div",
           { class: "lic-region-cab" },
           el("h4", { text: nombreRegion[c] }),
-          el("span", { text: `${fmt.format(grupo.total)} en la muestra${por ? `. ${por}` : ""}` }),
+          el("span", { text: `${fmt.format(grupo.total)} abiertas${por ? `. ${por}` : ""}` }),
         ),
-        cuerpo,
+        ...partes,
       );
     });
+
     const vende = P.lugares.some((l) => l.roles.has("vende"));
     const dondeT = P.misma ? "en tu región" : varias ? (vende ? "donde operas y vendes" : "donde operas") : `en ${nombreRegion[regiones[0]]}`;
+    const bajada = AB.hay
+      ? `${fmt.format(total)} abiertas a las que todavía puedes postular, de la que cierra antes a la que cierra después.` +
+        (totalCerradas ? ` Además, ${fmt.format(totalCerradas)} ya cerradas, como contexto.` : "")
+      : "No tenemos las abiertas: lo que hay es la muestra de 9.120 licitaciones ya cerradas, que sirve de contexto y no para postular.";
+    const fuentes = [AB.hay ? `Abiertas: ${AB.fuente}, consultadas el ${fechaCorta((AB.consultado_en || "").slice(0, 10))}.` : "", `Cerradas: ${D.fuentes.licitaciones}. El riesgo es el puntaje de señales de alerta de LicitaCheck.`, "Garantías según el DS 661/2024, art. 52."];
+    const aviso =
+      AB.hay && AB.no_leidas
+        ? `La lista de abiertas está incompleta a propósito: de ${fmt.format(AB.revisadas)} licitaciones en proceso que revisamos, ${fmt.format(AB.no_leidas)} no se pudieron leer porque la API corta el paso. Lo decimos en vez de dar la lista por completa.`
+        : "";
     return parada(
-      `Licitaciones de ${minuscula(rubro.n)} ${dondeT}`,
-      el(
-        "p",
-        {
-          text: varias
-            ? `${fmt.format(total)} en ${nombresDe(P.licitaciones)}, dentro de nuestra muestra de 9.120 licitaciones de Mercado Público.`
-            : `${fmt.format(total)} en nuestra muestra de 9.120 licitaciones de Mercado Público.${total ? "" : " Revisa las regiones vecinas en el mapa."}`,
-        },
-      ),
-      ...bloques,
-      el("p", { class: "fuente nota-fuente", text: `Fuente: ${D.fuentes.licitaciones}. El riesgo es el puntaje de señales de alerta de LicitaCheck. Garantías según el DS 661/2024, art. 52.` }),
+      `Licitaciones de ${minuscula(rubro.n)} abiertas ${dondeT}`,
+      el("p", { text: bajada }),
+      ...bloques.flat(),
+      aviso ? el("p", { class: "aviso-dato", text: aviso }) : null,
+      el("p", { class: "fuente nota-fuente", text: fuentes.filter(Boolean).join(" ") }),
     );
   }
 
@@ -1485,7 +1555,7 @@
         text: capitalizar(l.n),
       }),
       el("span", { class: `riesgo ${l.riesgo}`, title: `Puntaje de riesgo ${l.s} de 100`, text: `Riesgo ${l.riesgo.toLowerCase()}` }),
-      el("p", { class: "lic-o", text: `${titulo(l.o)}. Cerró el ${fechaCorta(l.cierre)}.` }),
+      el("p", { class: "lic-o", text: `${titulo(l.o)}. Cerró el ${fechaCorta(l.cierre)}: ya no se puede postular.` }),
       el("p", { class: "lic-g", text: garantia(l.t) }),
     );
   }

@@ -543,6 +543,19 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .btn-cond.no { background: var(--blanco); color: var(--asfalto-2); border-color: var(--linea); }
 .btn-cond:focus-visible { outline: 3px solid var(--asfalto); outline-offset: 2px; }
 
+/* Plazo de una licitacion abierta: lo primero que mira la pyme */
+.plazo {
+  font-size: 0.78rem; font-weight: 800; border-radius: 4px; white-space: nowrap;
+  padding: 0.1rem 0.45rem 0; background: var(--ruta-claro); color: var(--ruta-osc);
+}
+.plazo.pronto { background: var(--senal-claro); color: #6b5000; }
+.plazo.ya { background: var(--senal); color: var(--asfalto); }
+.aviso-dato {
+  margin-top: 0.7rem; font-size: 0.9rem; background: var(--papel);
+  border-left: 3px solid var(--linea); padding: 0.5rem 0.7rem;
+  border-radius: 0 var(--r-chico) var(--r-chico) 0;
+}
+
 /* Licitaciones agrupadas por región */
 .lic-region + .lic-region, .parada-cab + .lic-region { margin-top: 1.1rem; }
 .lic-region-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; margin-bottom: 0.5rem; }
