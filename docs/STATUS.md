@@ -6,6 +6,7 @@
 - [sáb 05-dic] Martin primera versión de apps/web (Guía de Ruta): asistente, ruta de papeles/seguros/corredores, semáforo de drones y mapa territorial
 - [dom 06-dic] Martin apps/web abierta a 10 rubros con grilla de áreas; transporte sigue con guía completa; verificación y componentes del puntaje visibles
 - [dom 06-dic] Martin apps/web con perfil territorial: lugares con rol (registrada, local, opera, vende), lista oficial de 346 comunas (CUT) en `data/curated/comunas_cut.json`, papeles agrupados por dónde aplican (`aplica`), cercanía contra varias regiones y licitaciones por región; el perfil queda en localStorage
+- [dom 06-dic] JP apps/web con los arreglos de la revisión del PR #17 (autorizado por Martin): el puntaje del corredor deja de reescalarse a 100 y se muestra **sobre 80** con el umbral en 40, y sus componentes suman exactamente el titular; cada papel muestra la fecha en que se revisó el dato; los papeles sin enlace a la norma dejan de decir `texto_leido`; `garantia()` ya no afirma que no se exige garantía cuando no reconoce el tramo; las tres luces del semáforo de drones citan su fuente
 
 ## En curso
 -

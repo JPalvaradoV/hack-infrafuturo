@@ -191,7 +191,13 @@ window.NORMATIVA = {
         v: "texto_leido",
         multa: "Infracción grave: 1 a 1,5 UTM (Ley 18.290, art. 200 N°18)",
       },
-      { t: "Licencia clase B", d: "Hasta 3.500 kg de peso bruto.", norma: "Ley 18.290 de Tránsito", v: "secundaria" },
+      {
+        t: "Licencia clase B",
+        d: "Hasta 3.500 kg de peso bruto vehicular. Sobre eso necesitas A4 profesional.",
+        norma: "Ley 18.290 de Tránsito, art. 12",
+        url: "https://www.chileatiende.gob.cl/fichas/20592",
+        v: "secundaria",
+      },
       {
         t: "Remolque inscrito en el Registro Civil",
         d: "Solo si tu remolque pesa 3.860 kg o más. Sin el certificado no puedes hacer la revisión técnica.",
@@ -207,7 +213,10 @@ window.NORMATIVA = {
         t: "Lo que te debe dar la plataforma",
         d: "Seguro de bienes de mínimo 50 UF al año, casco, rodilleras y coderas certificados, y capacitación.",
         norma: "Código del Trabajo, art. 152 quinquies F (Ley 21.431)",
-        v: "texto_leido",
+        // inv-6 §1.1 lo marca [CONFIRMADO], pero no dejo la URL del texto de la
+        // norma. Sin enlace no mostramos texto_leido: queda secundaria hasta que
+        // tengamos el enlace a LeyChile.
+        v: "secundaria",
       },
       {
         t: "Cotizar para quedar cubierto por accidentes del trabajo",
@@ -255,12 +264,19 @@ window.NORMATIVA = {
     ],
     drones: [
       { t: "Certificado de operador (AOC)", d: "Sin AOC la DGAC no autoriza operaciones comerciales desde 2021.", norma: "DAN 119 y DAN 137", url: "https://www.chileatiende.gob.cl/fichas/4484/1/pdf", v: "texto_leido" },
-      { t: "Registro de cada dron en la DGAC", d: "Con fabricante, modelo, número de serie y peso máximo de despegue.", norma: "DAN 151", v: "secundaria" },
+      {
+        t: "Registro de cada dron en la DGAC",
+        d: "Con fabricante, modelo, número de serie y peso máximo de despegue.",
+        norma: "DAN 151, cap. C (151.201 a 151.205)",
+        url: "https://www.academiadronchile.cl/dan-151-norma-drones-areas-pobladas/",
+        v: "secundaria",
+      },
       { t: "Credencial de piloto", d: "30 horas teóricas y 5 prácticas. Dura 36 meses.", norma: "DAN 151 y DAN 137", url: "https://www.diariooficial.interior.gob.cl/publicaciones/2025/03/05/44091/01/2616296.pdf", v: "secundaria" },
       {
         t: "Autorización por zona en SIGO",
         d: "Para cada zona y período. Soltar objetos requiere autorización aparte.",
-        norma: "DAN 151",
+        norma: "DAN 151, 151.101(b) y 151.103(g)(9)",
+        url: "https://www.academiadronchile.cl/dan-151-norma-drones-areas-pobladas/",
         v: "secundaria",
         // inv-7, paso 5: autorización de operación en SIGO para cada zona y período.
         aplica: "operacion",
@@ -322,9 +338,26 @@ window.NORMATIVA = {
 
   drones: {
     zonas: {
-      despoblada: { luz: "verde", t: "Puedes operar", d: "En faenas de zonas no pobladas, con AOC, dron registrado, credencial y RC aprobada por la JAC. Ahí vuela el 80–85% de las operaciones autorizadas." },
-      rural: { luz: "amarillo", t: "Solo como operación experimental", d: "Delivery rural autorizado caso a caso. Precedente: Walmart Chile con Osiris en Laja, septiembre de 2026." },
-      urbana: { luz: "rojo", t: "Hoy no hay vía legal", d: "El delivery urbano con drones no está permitido. La DAN 151 Ed. 4 sigue en borrador." },
+      // Cada cifra afirmada acá lleva su fuente a la vista: el 80-85% y el caso de
+      // Laja son datos de terceros, no lectura de norma (inv-7 §5 y §2).
+      despoblada: {
+        luz: "verde",
+        t: "Puedes operar",
+        d: "En faenas de zonas no pobladas, con AOC, dron registrado, credencial y RC aprobada por la JAC. Ahí vuela el 80–85% de las operaciones autorizadas.",
+        fuente: { t: "Presentación de la DGAC ante la CLAC, abril de 2026", url: "https://clac-lacac.org/wp-content/uploads/2026/04/GE61-Pr02.pdf" },
+      },
+      rural: {
+        luz: "amarillo",
+        t: "Solo como operación experimental",
+        d: "Delivery rural autorizado caso a caso. Precedente: Walmart Chile con Osiris en Laja, septiembre de 2026.",
+        fuente: { t: "Emol, 8 de septiembre de 2026", url: "https://www.emol.com/noticias/Economia/2026/09/08/1210842/drones-delivery-chile-supermercados.html" },
+      },
+      urbana: {
+        luz: "rojo",
+        t: "Hoy no hay vía legal",
+        d: "El delivery urbano con drones no está permitido. La DAN 151 Ed. 4 sigue en borrador.",
+        fuente: { t: "Borrador DAN 151 Ed. 4 (DGAC), en consulta y no vigente", url: "https://www.dgac.gob.cl/wp-content/uploads/2026/04/DAN-151-ED4-24MAR2026-Opinin.pdf" },
+      },
     },
     rcMinimaUfPorKg: 2.5,
     responsabilidadUfPorKg: 5,
