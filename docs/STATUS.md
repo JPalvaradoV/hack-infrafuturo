@@ -23,6 +23,8 @@
 
 - [dom 06-dic] JP `docs/ARRANQUE-SESION.md`: el protocolo para abrir una sesión nueva — los comandos de `git` y `gh` para ver el estado real antes de opinar, cómo va el trabajo de Martin (últimos PRs #17 y #19, nada empujado desde el 5-dic 23:36) y los cinco puntos que están esperando su respuesta, el foco vigente con sus tres decisiones pendientes, y las trampas conocidas. Enlazado desde `docs/ESTADO.md`
 
+- [dom 06-dic] Martin apps/web con acabado profesional (Newsreader + Instrument Sans, textos revisados) y el flujo de la pyme a la corredora: "Ya lo tengo" en cada seguro, "Buscar corredor para lo que me falta" con el contacto público de la CMF (`fetch_contactos_cmf.py` → `data/contactos.js`), solicitud con consentimiento explícito y bandeja de solicitudes en la vista del corredor (correo simulado en la demo); sale el mapa "Dónde faltan especialistas" y "Cómo elegimos" se explica en cuatro criterios con un ejemplo. Borrador legal en `docs/TERMINOS-BORRADOR.md`
+
 ## En curso
 - La demanda **pyme por pyme** en la vista de corredora. Falta decidir backend o
   casos sembrados (ver `docs/DECISION-FOCO-SEGUROS.md`)

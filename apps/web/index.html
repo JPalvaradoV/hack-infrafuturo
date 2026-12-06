@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Guía de Ruta · Permisos, seguros y corredores para emprendimientos</title>
-  <meta name="description" content="Dinos a qué te dedicas y dónde: te mostramos los papeles que necesitas, los seguros que te exigen o te convienen y qué corredor sabe de cada uno, con datos de la CMF.">
+  <title>Guía de Ruta: permisos, seguros y licitaciones para pymes en Chile</title>
+  <meta name="description" content="Dinos a qué te dedicas y dónde operas: te mostramos los permisos que necesitas, los seguros que te exigen o te convienen, qué corredor conoce cada uno y las licitaciones abiertas a las que puedes postular. Cada dato con su norma y su fuente.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -22,7 +22,6 @@
       <button type="button" id="cambiar-lado" class="btn-lado" hidden></button>
       <nav aria-label="Secciones">
         <a href="#consulta">Asistente</a>
-        <a href="#territorio">Por región</a>
         <a href="#metodo">Cómo elegimos</a>
       </nav>
     </div>
@@ -31,31 +30,31 @@
   <main>
     <section id="puerta" class="puerta" aria-labelledby="puerta-t" hidden>
       <h1 id="puerta-t">¿Eres una pyme o un corredor de seguros?</h1>
-      <p class="lede">Los dos miran los mismos datos desde lados distintos. Elige el tuyo y te mostramos lo que te sirve.</p>
+      <p class="lede">Trabajamos con los mismos datos públicos para los dos, pero cada uno necesita ver algo distinto. Elige tu perfil y te mostramos lo que te sirve.</p>
       <div class="puerta-ops" role="group" aria-labelledby="puerta-t">
         <button type="button" id="soy-pyme" class="puerta-op" aria-labelledby="soy-pyme-n" aria-describedby="soy-pyme-d">
           <span class="puerta-n" id="soy-pyme-n">Soy una pyme</span>
-          <span class="puerta-d" id="soy-pyme-d">Qué papeles necesito, qué seguros me exigen, qué corredor sabe del mío y qué licitaciones puedo postular.</span>
-          <span class="puerta-g">Gratis, sin cuenta</span>
+          <span class="puerta-d" id="soy-pyme-d">Los permisos que necesitas para operar, los seguros que te exigen, qué corredor conoce cada uno y las licitaciones abiertas a las que puedes postular.</span>
+          <span class="puerta-g">Gratis y sin registrarte</span>
         </button>
         <button type="button" id="soy-corredor" class="puerta-op" aria-labelledby="soy-corr-n" aria-describedby="soy-corr-d">
           <span class="puerta-n" id="soy-corr-n">Soy un corredor</span>
-          <span class="puerta-d" id="soy-corr-d">Cómo sales en el ranking de tu ramo, en qué regiones no hay especialistas y qué demanda hay por territorio.</span>
+          <span class="puerta-d" id="soy-corr-d">Tu posición en el ranking de cada ramo, las regiones donde no hay especialistas y la demanda de pymes en cada territorio.</span>
           <span class="puerta-g">Pagar no cambia tu puntaje</span>
         </button>
       </div>
-      <p class="fuente">Puedes cambiar de lado cuando quieras, arriba a la derecha. Lo guardamos solo en este navegador.</p>
+      <p class="fuente">Puedes cambiar de perfil cuando quieras desde la barra superior. Tu elección se guarda solo en este navegador.</p>
     </section>
 
     <section class="portada" aria-labelledby="titulo">
       <div class="letrero">
-        <p class="letrero-sub">Para emprendimientos de cualquier rubro</p>
+        <p class="letrero-sub">Para pymes y emprendimientos de cualquier rubro</p>
         <h1 id="titulo">¿A qué te dedicas y&nbsp;dónde?</h1>
-        <p class="letrero-txt">Te mostramos los papeles que necesitas para operar, los seguros que te exigen o te convienen y qué corredor sabe de verdad de cada uno. Cada dato con su norma y su fuente.</p>
+        <p class="letrero-txt">Te mostramos los permisos que necesitas para operar, los seguros que te exigen o te convienen y qué corredor conoce de verdad cada uno. Cada dato con su norma, su fuente y su fecha.</p>
         <ol class="letrero-pasos">
           <li>Elige tu área</li>
-          <li>Cuéntanos tu trabajo</li>
-          <li>Sigue tu ruta</li>
+          <li>Describe tu negocio</li>
+          <li>Revisa tu ruta</li>
         </ol>
       </div>
 
@@ -65,7 +64,7 @@
           <div id="rubros" class="areas" role="group" aria-label="Áreas"></div>
         </fieldset>
 
-        <label class="etq" for="relato">Cuéntalo como se lo dirías a alguien</label>
+        <label class="etq" for="relato">Describe tu negocio con tus palabras</label>
         <div class="relato-caja">
           <textarea id="relato" rows="3" placeholder="Ej.: Tengo una camioneta en Temuco y hago fletes para tiendas"></textarea>
           <button type="button" id="dictar" class="btn-mic" hidden aria-pressed="false">
@@ -124,7 +123,7 @@
         <p id="error" class="error" role="alert" hidden></p>
         <button type="submit" class="btn-primario">Ver mi ruta</button>
         <p class="guardado">
-          Guardamos tu perfil solo en este navegador: no tenemos servidor y nadie más lo ve.
+          Tu perfil se guarda solo en este navegador. No tenemos servidor y nadie más puede verlo.
           <button type="button" id="reiniciar" class="btn-link">Empezar de nuevo</button>
         </p>
       </form>
@@ -143,8 +142,8 @@
     </section>
 
     <section id="corredor" class="seccion vista-corredor" aria-labelledby="corr-titulo" hidden>
-      <h2 id="corr-titulo">Tu lugar en el mapa de los seguros de pyme</h2>
-      <p class="lede">La CMF <strong>no subdivide su registro por ramos</strong>, aunque el art. 58 del DFL 251 la faculta para hacerlo. Por eso una pyme no tiene cómo saber quién sabe de verdad de su seguro. Nosotros lo calculamos con lo que cada corredora intermedia de hecho en cada ramo.</p>
+      <h2 id="corr-titulo">Tu posición entre los corredores de seguros para pymes</h2>
+      <p class="lede">La CMF <strong>no subdivide su registro por ramos</strong>, aunque el art. 58 del DFL 251 la faculta para hacerlo. Por eso una pyme no tiene cómo saber quién domina de verdad su seguro. Nosotros lo medimos con lo que cada corredora intermedia efectivamente en cada ramo.</p>
 
       <div class="corr-busca">
         <label for="corr-nombre">Busca tu corredora por nombre</label>
@@ -154,18 +153,18 @@
         </div>
         <datalist id="corr-lista"></datalist>
         <p id="corr-error" class="error" role="alert" hidden></p>
-        <p class="fuente">Buscamos por nombre dentro del registro de la CMF. Si tienes varias razones sociales, prueba con cada una.</p>
+        <p class="fuente">La búsqueda es por nombre dentro del registro de la CMF. Si operas con varias razones sociales, busca cada una.</p>
       </div>
 
       <div id="corr-ficha" class="corr-ficha" aria-live="polite"></div>
 
       <div class="corr-bloques">
         <article class="corr-bloque" aria-labelledby="corr-huecos-t">
-          <h3 id="corr-huecos-t">Dónde no hay nadie de tu ramo</h3>
+          <h3 id="corr-huecos-t">Regiones sin especialistas en tu ramo</h3>
           <div id="corr-huecos-c"></div>
         </article>
         <article class="corr-bloque" aria-labelledby="corr-demanda-t">
-          <h3 id="corr-demanda-t">Cuánta demanda hay, por territorio</h3>
+          <h3 id="corr-demanda-t">Demanda de pymes por territorio</h3>
           <div id="corr-demanda-c"></div>
         </article>
       </div>
@@ -174,14 +173,14 @@
         <h3 id="corr-precio-t">Qué cuesta aparecer</h3>
         <p><strong>3 UF al mes por región y ramo</strong>, con tope de corredores por casilla para que la recomendación siga sirviendo, y un mínimo de contactos garantizado: si no se cumple, se descuenta.</p>
         <p class="compromiso"><strong>Pagar no cambia tu puntaje.</strong> Pagas por aparecer en una región y un ramo, nunca por subir en el ranking. Si no alcanzas 40 de los 80 puntos posibles, no te recomendamos aunque pagues.</p>
-        <p class="fuente">Precio de referencia del equipo (rango 2,5 a 4 UF), no una tarifa publicada: ver <code>docs/investigacion-pivote/inv-10-mercado.md</code>. Para la pyme siempre es gratis.</p>
+        <p class="fuente">Precio de referencia en evaluación, dentro de un rango de 2,5 a 4 UF (estudio de mercado del equipo, inv-10). No es una tarifa publicada. Para la pyme el servicio es siempre gratis.</p>
       </article>
     </section>
 
     <section id="territorio" class="seccion" aria-labelledby="terr-titulo">
       <h2 id="terr-titulo">Dónde faltan especialistas</h2>
       <p id="terr-lede" class="lede"></p>
-      <label class="mapa-sel">Ver el rubro
+      <label class="mapa-sel">Rubro
         <select id="mapa-rubro"></select>
       </label>
       <div class="leyenda" aria-hidden="true">
@@ -203,26 +202,39 @@
 
     <section id="metodo" class="seccion" aria-labelledby="met-titulo">
       <h2 id="met-titulo">Cómo elegimos al corredor de cada seguro</h2>
-      <div class="metodo">
-        <div class="metodo-txt">
-          <p class="lede">Por lo que intermedia de verdad en ese ramo, no por su tamaño ni por su nombre. Recomendamos solo a quien saca 40 de los 80 puntos posibles o más.</p>
-          <p class="compromiso"><strong>Pagar no cambia el puntaje.</strong> El corredor paga por aparecer en una región y un ramo, nunca por subir en el ranking. Es gratis para la pyme.</p>
-          <p class="aviso">Este puntaje es provisional: hoy podemos medir 4 de sus 6 componentes, así que <strong>el máximo posible es 80, no 100</strong>. No lo reescalamos, porque eso daría por promedio lo que no sabemos: los componentes que ves en cada tarjeta suman exactamente el puntaje que muestra. Los otros dos se suman cuando estén los datos.</p>
-        </div>
-        <div class="tabla-scroll">
-        <table class="pesos">
-          <caption class="sr">Componentes del puntaje</caption>
-          <thead><tr><th scope="col">Componente</th><th scope="col">Cómo se mide</th><th scope="col" class="n">Peso</th><th scope="col">Estado</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Experiencia en el ramo</th><td>Percentil nacional de la prima que intermedia en ese ramo</td><td class="n">30</td><td><span class="estado ok">En uso</span></td></tr>
-            <tr><th scope="row">Foco</th><td>Qué parte de su cartera es ese ramo, con tope en 50%</td><td class="n">25</td><td><span class="estado ok">En uso</span></td></tr>
-            <tr><th scope="row">Cercanía</th><td>Misma región suma 15; región vecina, 7</td><td class="n">15</td><td><span class="estado ok">En uso</span></td></tr>
-            <tr><th scope="row">Acceso a aseguradoras</th><td>Con cuántas compañías del ramo coloca pólizas</td><td class="n">15</td><td><span class="estado pend">Pendiente</span></td></tr>
-            <tr><th scope="row">Trayectoria</th><td>Años en el registro de la CMF</td><td class="n">10</td><td><span class="estado ok">En uso</span></td></tr>
-            <tr><th scope="row">Conducta</th><td>Sin sanciones de la CMF en 5 años</td><td class="n">5</td><td><span class="estado pend">Pendiente</span></td></tr>
-          </tbody>
-        </table>
-        </div>
+      <p class="lede">Para cada seguro miramos lo que cada corredora hace de verdad, según lo que ella misma informa a la CMF, y le damos puntos en cuatro cosas. Recomendamos solo a quien llega a <strong>40 de 80</strong>.</p>
+
+      <ol class="criterios">
+        <li class="criterio">
+          <span class="criterio-pts">30</span>
+          <div><h3>Cuánto vende de ese seguro</h3>
+          <p>La comparamos con todas las corredoras del país que venden ese seguro. Las que más primas mueven en él sacan cerca de 30; una del medio, cerca de 15.</p></div>
+        </li>
+        <li class="criterio">
+          <span class="criterio-pts">25</span>
+          <div><h3>Cuánto de su negocio es ese seguro</h3>
+          <p>Si la mitad o más de lo que vende es ese seguro, saca los 25: es especialista. Si es una parte chica de su negocio, saca menos.</p></div>
+        </li>
+        <li class="criterio">
+          <span class="criterio-pts">15</span>
+          <div><h3>Si está cerca de ti</h3>
+          <p>15 si su casa matriz está en una región donde está registrada tu empresa o donde operas, y 7 si está en una región vecina.</p></div>
+        </li>
+        <li class="criterio">
+          <span class="criterio-pts">10</span>
+          <div><h3>Cuántos años lleva</h3>
+          <p>Medio punto por cada año en el registro de la CMF. Con 20 años o más saca los 10.</p></div>
+        </li>
+      </ol>
+
+      <div class="ejemplo">
+        <p class="ejemplo-t">Un ejemplo</p>
+        <p>Una corredora de Concepción que está entre las que más venden póliza de garantía en el país (<b>28</b>), que vende casi solo eso (<b>25</b>), con casa matriz en tu región (<b>15</b>) y 12 años en el registro (<b>6</b>) suma <b>74 de 80</b>. Se la recomendamos a una constructora de Biobío para ese seguro.</p>
+      </div>
+
+      <div class="metodo-pie">
+        <p class="compromiso"><strong>Pagar no cambia el puntaje.</strong> Una corredora puede pagar por aparecer en una región y un ramo, pero nunca por subir en la lista. Para la pyme es gratis.</p>
+        <p class="aviso">¿Por qué sobre 80 y no sobre 100? Faltan dos cosas que todavía no podemos medir: con cuántas aseguradoras trabaja (15 puntos) y si tiene sanciones de la CMF (5). No las inventamos: cuando tengamos los datos, se suman.</p>
       </div>
     </section>
   </main>
@@ -237,6 +249,7 @@
 
   <script src="data/normativa.js"></script>
   <script src="data/generado.js"></script>
+  <script src="data/contactos.js" onerror="void 0"></script>
   <script src="app.js"></script>
 </body>
 </html>
