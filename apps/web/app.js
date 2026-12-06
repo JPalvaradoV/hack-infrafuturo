@@ -1774,9 +1774,20 @@
 
   // La corredora recomendada para un seguro: la misma regla que la tarjeta.
   function recomendadaPara(id, P) {
-    const lista = ranking(id, P);
-    return lista.filter((k) => k.puntaje >= UMBRAL)[0] || lista[0] || null;
+    return elegida(ranking(id, P));
   }
+
+  // La tarjeta principal es la mejor que está cerca de la pyme. Si no hay
+  // ninguna cerca, la mejor del ranking. Sobre los que pasan el umbral, si hay.
+  function elegida(lista) {
+    const base = lista.filter((k) => k.puntaje >= UMBRAL);
+    const pool = base.length ? base : lista;
+    return pool.find((k) => k.cerca.puntos > 0) || pool[0] || null;
+  }
+
+  // La que más coloca este seguro en Chile: la de mayor prima intermediada en el
+  // ramo según la FECU, sin mirar cercanía. Es un dato, no un juicio de calidad.
+  const queMasColoca = (lista) => lista.reduce((m, k) => (!m || k.p > m.p ? k : m), null);
 
   function lugarPyme(P) {
     if (P.misma) {
@@ -2028,7 +2039,7 @@
       refrescar();
       hijos.push(tarjeta);
     }
-    hijos.splice(2, 0, el("p", { class: "fuente", text: "La recomendada para cada seguro es la de mayor puntaje, la misma de su tarjeta. Sus datos de contacto son los públicos de su ficha en la CMF." }), form);
+    hijos.splice(2, 0, el("p", { class: "fuente", text: "La recomendada para cada seguro es la mejor cerca de ti, la misma de su tarjeta. Sus datos de contacto son los públicos de su ficha en la CMF." }), form);
     caja.replaceChildren(...hijos);
   }
 
@@ -2090,7 +2101,7 @@
     }
     const lista = ranking(id, P);
     const buenos = lista.filter((k) => k.puntaje >= UMBRAL);
-    const top = buenos[0] || lista[0];
+    const top = elegida(lista);
     const bloque = el("div", { class: "corredor" });
     card.append(bloque);
     if (!top) {
@@ -2104,7 +2115,7 @@
     const relleno = el("span");
     relleno.style.width = `${Math.round((top.puntaje / PUNTAJE_MAXIMO) * 100)}%`;
     bloque.append(
-      el("p", { class: "fuente", text: "Te recomendamos" }),
+      el("p", { class: "fuente", text: top.cerca.puntos ? "La mejor cerca de ti" : "Te recomendamos" }),
       el("p", { class: "corredor-n", text: titulo(top.n) }),
       el("p", { class: "corredor-lugar", text: `${top.c}, ${nombreRegion[top.r] || "región sin dato"}` }),
       el(
@@ -2121,9 +2132,9 @@
       bloque.append(el("p", { class: "sin-local", text: `Nadie llega a ${UMBRAL} de ${PUNTAJE_MAXIMO} puntos en este ramo: tómalo como referencia.` }));
     }
     if (s.debil) bloque.append(el("p", { class: "fuente", text: `Se mide con ${s.ramos.toLowerCase()}: no hay un ramo propio para drones.` }));
-    // Si la mejor del ranking no está cerca, mostramos también la mejor que sí lo está.
-    // No cambia el orden: es la misma lista, con su puntaje.
-    const cerca = top.cerca.puntos ? null : (buenos.length ? buenos : lista).find((k) => k.cerca.puntos > 0);
+    // Abajo va siempre la que más coloca este seguro en Chile (sin cercanía).
+    // Es la de mayor prima en el ramo, venga de donde venga.
+    const nacional = queMasColoca(lista);
 
     // Por qué recomendamos a una de lejos. Antes esto solo se podía deducir
     // leyendo "Cómo elegimos al corredor", abajo en la página: la pregunta se
@@ -2138,36 +2149,28 @@
           `Su casa matriz está en ${nombreRegion[top.r] || "una región sin dato"}, no en ${nombresDe(P.regiones)}.`,
         ),
       );
-      const d = cerca && diferencia(top, cerca);
-      if (d) {
-        caja.append(
-          el(
-            "p",
-            {},
-            `La mejor que sí está cerca es ${titulo(cerca.n)}, con ${cerca.puntaje} de ${PUNTAJE_MAXIMO}. `,
-            `La diferencia está en ${d.nombre}: ${fmt.format(d.a)} contra ${fmt.format(d.b)}.`,
-          ),
-        );
-      }
       caja.append(
         el("p", { class: "fuente", text: "La CMF solo registra la casa matriz, no las sucursales: una corredora puede tener oficina cerca de ti y no aparecer así acá (inv-9)." }),
       );
       bloque.append(caja);
     }
 
-    if (cerca) {
+    if (nacional) {
+      const misma = nacional === top;
       bloque.append(
         el(
           "div",
           { class: "cerca" },
-          el("p", { class: "fuente", text: "La mejor cerca de ti" }),
-          el("p", { class: "corredor-n", text: `${titulo(cerca.n)}: ${cerca.puntaje} de ${PUNTAJE_MAXIMO}` }),
-          el("p", { class: "corredor-lugar", text: `${cerca.c}, ${nombreRegion[cerca.r]}` }),
-          el("p", { class: "porque", text: fraseCercania(cerca, P) }),
+          el("p", { class: "fuente", text: "La que más coloca este seguro en Chile" }),
+          misma
+            ? el("p", { class: "porque", text: `Es esta misma: ${titulo(top.n)} es también la que más coloca este seguro en todo el país.` })
+            : el("p", { class: "corredor-n", text: titulo(nacional.n) }),
+          misma ? null : el("p", { class: "corredor-lugar", text: `${nacional.c}, ${nombreRegion[nacional.r] || "región sin dato"}` }),
+          el("p", { class: "porque", text: `En 2025 intermedió ${millones(nacional.p)} en este ramo, según la FECU de la CMF.` }),
         ),
       );
     }
-    const resto = (buenos.length > 1 ? buenos : lista).filter((k) => k !== top && k !== cerca).slice(0, 4);
+    const resto = (buenos.length > 1 ? buenos : lista).filter((k) => k !== top && k !== nacional).slice(0, 4);
     if (resto.length) {
       bloque.append(
         el(
@@ -3270,6 +3273,36 @@
     },
     { passive: true },
   );
+  // Quiénes somos es una vista aparte: con #nosotros en la dirección se muestra
+  // sola, y cualquier otro destino la cierra y vuelve a la página de siempre.
+  function vistaNosotros() {
+    const solo = location.hash === "#nosotros";
+    document.body.classList.toggle("solo-nos", solo);
+    const link = $('header nav a[href="#nosotros"]');
+    if (solo) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+    if (solo) {
+      window.scrollTo({ top: 0 });
+      const h = $("#nos-titulo");
+      h.setAttribute("tabindex", "-1");
+      h.focus({ preventScroll: true });
+      return;
+    }
+    // El navegador intentó bajar al ancla mientras estaba oculta: se repite.
+    const destino = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (destino) destino.scrollIntoView();
+  }
+  window.addEventListener("hashchange", vistaNosotros);
+  vistaNosotros();
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target.closest("[data-salir-nos], #nosotros [data-ir-lado]") : null;
+    if (!t || !document.body.classList.contains("solo-nos")) return;
+    if (t.matches("[data-salir-nos]")) e.preventDefault();
+    history.pushState(null, "", location.pathname + location.search);
+    vistaNosotros();
+    window.scrollTo({ top: 0 });
+  });
+
   // La barra superior gana sombra apenas la página baja.
   const barra = $(".barra");
   const sombraBarra = () => barra.classList.toggle("baja", window.scrollY > 8);
